@@ -1,0 +1,8 @@
+# gitleaks 설정: 기본 규칙을 쓰고, 데이터 필드 이름(예: "lodging_per10k")이 API 키로 오인되는 경우만 예외로 둔다.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "lens/metric field names such as key: \"hospital_per10k\""
+regexTarget = "match"
+regexes = ['''key"?\s*(:|==)\s*"[a-z][a-z0-9_]*"''']

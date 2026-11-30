@@ -1,0 +1,28 @@
+/* logos.js: city emblem in the panel banner, company/institution/university lists, tooltip logos */
+.cp-banner .cp-logo { float: left; width: 52px; height: 52px; margin: 2px 12px 4px 0; border-radius: 50%; object-fit: contain;
+  background: #fbfaf6; padding: 5px; border: 2px solid var(--prov); }
+.cp-banner::after { content: ""; display: block; clear: both; }
+
+.lg-sec h4 { margin: 10px 0 6px; font-size: 12px; font-weight: 600; color: var(--pearl-dim); }
+.lg-sec h4:first-of-type { margin-top: 0; }
+.lg-sec h4 small { font-weight: 400; margin-left: 4px; }
+.lg-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.lg-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lg-item span { display: flex; flex-direction: column; min-width: 0; }
+.lg-item b { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-item small { color: var(--pearl-dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.lg-logo, .lg-tip-logo { flex: none; width: 30px; height: 30px; border-radius: 6px; object-fit: contain; background: #fbfaf6; padding: 3px; }
+.lg-fallback { display: inline-grid; place-items: center; background: var(--lacquer-2); color: var(--pearl-dim); padding: 0; }
+.lg-fallback[data-kind="company"] { border: 1px solid var(--production); }
+.lg-fallback[data-kind="public"] { border: 1px solid var(--health); }
+.lg-fallback[data-kind="university"] { border: 1px solid var(--science); }
+
+#tooltip .lg-tip { display: flex; gap: 10px; align-items: flex-start; }
+#tooltip .lg-tip-logo { width: 40px; height: 40px; }
+#tooltip > .lg-tip-logo { float: left; margin: 0 8px 4px 0; }
+#tooltip .lg-credit { margin-top: 4px; max-width: 240px; }
+
+/* 대한민국 정부 상징 in the top bar, replacing the hex seal */
+.brand .seal { width: 22px; height: 22px; clip-path: none; background: url(../assets/logos/nation/korea.png) center / contain no-repeat; }
+.brand .seal::after { display: none; }

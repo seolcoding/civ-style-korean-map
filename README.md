@@ -1,0 +1,122 @@
+# 칸칸대한민국 — 공공데이터로 만든 문명 스타일 대한민국 지도
+
+인구, 일자리, 집값, 출산율, 통근 흐름까지. 통계청·SGIS·한국은행 등 공개 데이터를 **1km 육각 칸 4만 개**에 담아, 전략 게임 지도처럼 둘러보는 대한민국 지도입니다.
+
+**▶ 바로 써 보기: https://kankan-korea.pages.dev**  ·  테스트 버전(dev 브랜치): https://dev.kankan-korea.pages.dev
+
+![사용법 데모](docs/media/demo.gif)
+
+> 고화질 영상: [docs/media/demo.mp4](docs/media/demo.mp4)
+
+Andrej Karpathy 의 [usaciv](https://karpathy.ai/usaciv/) (미국 공공데이터로 만든 문명 스타일 지도)에서 영감을 받아, 한국 공공데이터로 처음부터 다시 만들었습니다.
+
+## 간단 사용법
+
+| 하고 싶은 것 | 방법 |
+| --- | --- |
+| 지도 움직이기 | 마우스 휠·핀치로 확대, 끌어서 이동. 오른쪽 아래 미니맵을 누르면 그 자리로 |
+| 우리 동네 찾기 | 위쪽 검색창에 "강남구", "ㅁㅇ"(초성)처럼 입력 → Enter. 도시 패널에 인구·산출·전국 순위가 나옵니다 |
+| 다른 지표 보기 | 왼쪽 **렌즈** 목록에서 인구밀도, 집값, 출산율, 소멸위험, 통근 흐름 등 선택. 범례에 색이 뜻하는 구간과 상·하위 5곳이 나옵니다 |
+| 비교 단위 바꾸기 | 범례의 "비교 단위"에서 자동 / 시도 / 시군구 |
+| 시간 여행 | 시간 렌즈를 고르면 위에 연도 슬라이더가 나옵니다. ▶ 로 재생, "변화"를 켜면 첫 해 대비 증감 |
+| 추천 장면 | 위쪽 **장면** 메뉴: 서울 아파트값, 강남 통근권, 시도 출산율, 반도체 도시 등 |
+| 공유 | 🔗 링크 복사, 카드 이미지(9:16 스토리, 4:5 피드) 저장. 받은 사람은 같은 화면을 봅니다 |
+| 더 보기 | 조언자(지역별 해설), 도시 일람(230개 시군구를 표와 산점도로) |
+
+| 도시 패널 | 시간 여행 |
+| --- | --- |
+| ![도시 패널](docs/media/city-panel.png) | ![시간 여행](docs/media/timeline.png) |
+
+## 데이터 → 게임 개념
+
+| 게임 | 데이터 |
+| --- | --- |
+| 나라 / 도 | 대한민국 / 16개 시도 (전남광주통합특별시 포함) |
+| 도시 | 기초자치단체 230곳 (시·군·자치구). 일반구는 시의 구역 |
+| 지형 | 고도 평균·기복 → 초원·평원·구릉·산, 인구밀도 → 시가지 |
+| 식량 | 경지면적 |
+| 생산 | 광업·제조·에너지·건설 종사자 |
+| 금 | 지역내총생산(GRDP) |
+| 과학 | 정보통신·전문과학·교육 종사자 |
+| 문화 | 예술·여가·숙박음식 종사자 |
+| 시민 | 주민등록인구, 연령 구성 |
+| 교역로 | 통근, 인구 이동, 철도 화물, SRT 여객 |
+| 불가사의 | 유네스코 세계유산, 국가지정 국가유산 |
+
+## 구조
+
+```
+web/        정적 웹앱 (빌드 없음). index.html, js/(Canvas 2D 모듈), css/, data/(가공된 데이터), assets/logos/
+  c/, s/, og/  시군구·장면별 공유 페이지와 미리보기 카드 (tools/build_share.mjs 가 만듦)
+scripts/    데이터 파이프라인 (Python). 공공 API → web/data/*.json
+tools/      공유 페이지·카드 생성 (Node)
+tests/      Playwright 테스트 (데이터 정합, 렌즈, 모바일, 공유, 성능)
+docs/       공유 링크 구조(SHARE.md), 데모 영상
+```
+
+서버에서 계산하는 것은 없습니다. 미리 계산한 정적 파일을 브라우저가 단계별로 받아 그립니다(첫 화면 약 1초, 조작 가능까지 약 3초).
+
+## 로컬에서 실행
+
+```bash
+git clone https://github.com/seolcoding/civ-style-korean-map.git
+cd civ-style-korean-map/web
+python3 -m http.server 8765
+# http://localhost:8765
+```
+
+키도 빌드도 필요 없습니다.
+
+## 테스트
+
+```bash
+cd tests
+npm ci
+npx playwright install chromium
+npx playwright test            # web/ 를 포트 8799 로 띄워서 약 110개 테스트
+CIV_URL=https://kankan-korea.pages.dev npx playwright test   # 배포된 사이트 점검
+```
+
+출시 기준은 [tests/RELEASE.md](tests/RELEASE.md) 에 있습니다.
+
+## 데이터 다시 만들기
+
+저장소에는 가공된 결과(`web/data/`)만 들어 있고, 원자료(`raw/`)와 중간 산출물(`build/`)은 들어 있지 않습니다. 직접 다시 만들려면 API 키가 필요합니다. 키마다 용도와 발급 방법은 [.env.example](.env.example) 에 자세히 적혀 있습니다.
+
+```bash
+cp .env.example .env      # 키 채우기
+set -a; source .env; set +a
+uv sync
+uv run python scripts/grid.py         # 행정동 경계 + 인구 → 헥스 격자
+uv run python scripts/dem.py          # 고도 타일 샘플링
+uv run python scripts/gridpop.py      # SGIS 1km 격자 인구·종사자
+uv run python scripts/sgis_jobs.py    # SGIS 일터 종사자
+uv run python scripts/extra.py        # 급여·학력·지목·재난·실거래가·기후
+uv run python scripts/extra2.py       # 출산율·빈집·1인가구·외국인·의사·고용률
+uv run python scripts/sgis_themes.py  # SGIS 생활 지표 + lens_catalog.json
+uv run python scripts/ecos_regions.py # 한국은행 ECOS 시도 금고
+uv run python scripts/build.py        # 결합 → web/data/*.json
+uv run python scripts/timeline.py     # 연도별 시계열
+uv run python scripts/transport.py    # 철도 역 승하차, SRT
+uv run python scripts/flows.py        # 통근·인구이동·화물 흐름
+node tools/build_share.mjs            # 공유 페이지·카드 (tests 의 Playwright 사용)
+```
+
+## 브랜치와 배포
+
+- `main` → Cloudflare Pages 프로덕션 (https://kankan-korea.pages.dev). 보호 브랜치라 PR 로만 바뀝니다.
+- `dev` → Cloudflare Pages 프리뷰 (https://dev.kankan-korea.pages.dev). 작업과 PR 은 여기로.
+- GitHub Actions(`.github/workflows/ci.yml`)가 PR·push 마다 gitleaks 시크릿 스캔, 정적 검사, Playwright 테스트를 돌리고, 통과하면 push 된 브랜치를 배포합니다.
+
+## 기여
+
+이슈와 PR 환영합니다. [CONTRIBUTING.md](CONTRIBUTING.md) 를 봐 주세요. 데이터 오류 제보는 이슈의 "데이터 오류" 양식으로 받습니다.
+
+## 라이선스와 출처
+
+- **코드**: [MIT](LICENSE)
+- **데이터**: 통계청 KOSIS·SGIS, 행정안전부, 공공데이터포털, 한국은행 ECOS, 기상청, 국가유산청 등 공공데이터(공공누리 제1유형, 출처 표시)와 © OpenStreetMap 기여자(ODbL). 자세한 내용은 [DATA_LICENSE.md](DATA_LICENSE.md).
+- **로고**: 지자체·대학·기업·기관 로고는 각 권리자의 저작물·상표이며 **MIT 에 포함되지 않습니다**. 식별 목적으로만 표시하며, 삭제 요청은 이슈로 받습니다.
+- **영감**: [usaciv](https://karpathy.ai/usaciv/) by Andrej Karpathy
+
+이 지도는 공개 통계를 가공한 참고 자료이며 공식 통계가 아닙니다. Firaxis Games, 2K, Sid Meier's Civilization 시리즈와 관련이 없습니다.

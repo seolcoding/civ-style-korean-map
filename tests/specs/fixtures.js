@@ -1,0 +1,33 @@
+// Shared fixture: every test fails if the page logs a console error, throws, or a same-origin request fails.
+const base = require("@playwright/test");
+// Optional data files the app loads with a fallback; a 404 there is by design.
+const OPTIONAL = /\/data\/(transport|flows|logos)\.json$/;
+// requests to the site under test (local server or CIV_URL) must not fail
+const OWN = (u) => u.includes("127.0.0.1") || u.includes("localhost") || (process.env.CIV_URL && u.startsWith(new URL(process.env.CIV_URL).origin));
+const BAD = /NaN|undefined|Infinity|\bnull\b|\[object Object\]/;
+
+const test = base.test.extend({
+  errors: async ({ page }, use) => {
+    const errors = [];
+    page.on("console", (m) => { if (m.type() === "error" && !(m.text().includes("404") && OPTIONAL.test(m.location()?.url || ""))) errors.push(`console: ${m.text()}`); });
+    page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+    page.on("requestfailed", (r) => { if (!/ERR_ABORTED|NS_BINDING_ABORTED|cancelled/i.test(r.failure()?.errorText || "") && OWN(r.url())) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText || ""}`); });
+    page.on("response", (r) => { if (r.status() >= 400 && !OPTIONAL.test(r.url()) && OWN(r.url())) errors.push(`http ${r.status()}: ${r.url()}`); });
+    await use(errors);
+    base.expect(errors, "console/page errors").toEqual([]);
+  },
+});
+
+async function openApp(page, hash = "") {
+  await page.goto("/index.html" + (hash ? "#" + hash : ""));
+  await page.waitForFunction(() => window.__app && !document.getElementById("loading"));
+  // the map shows before the deferred data (panels, scenes, timeline); functional tests wait for all of it
+  await page.waitForLoadState("networkidle");
+}
+
+// Text with leaked JS placeholders, ignoring words such as "annulled".
+function badTokens(text) {
+  return (text.match(new RegExp(BAD.source, "g")) || []);
+}
+
+module.exports = { test, expect: base.expect, openApp, badTokens };

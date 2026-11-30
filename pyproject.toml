@@ -1,0 +1,5 @@
+[project]
+name = "korea-civ"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["shapely>=2", "pyproj", "numpy", "requests", "pillow", "openpyxl"]

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>칸칸대한민국 — 공공데이터로 한 칸씩 보는 대한민국 지도</title>
+<!-- The name is a working title: web/site.json is the source (name, tagline, description, disclaimer). app.js reads it at
+     run time; these static tags repeat it for crawlers and must be changed together with site.json. -->
+<meta name="description" content="인구, 일자리, 집값, 출산율, 통근 흐름까지. 통계청·SGIS·한국은행 등 공개 데이터를 1km 육각 칸 4만 개에 담은 대한민국 지도.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="칸칸대한민국">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="칸칸대한민국 — 한 칸씩 보는 대한민국 지도">
+<meta property="og:description" content="1 km 육각 칸 4만 개, 시·군·구 230곳. 인구·일자리·집값·출산율을 공공데이터로 본다. 우리 동네는 전국 몇 위일까.">
+<!-- Public address (Cloudflare Pages); keep in step with site.json base_url. og-image.png is 1200×630 with the title
+     inside the centre 800×400 that Kakao keeps. -->
+<link rel="canonical" href="https://kankan-korea.pages.dev/">
+<meta property="og:url" content="https://kankan-korea.pages.dev/">
+<meta property="og:image" content="https://kankan-korea.pages.dev/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="육각 칸으로 그린 대한민국 지도와 서비스 이름">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="칸칸대한민국 — 한 칸씩 보는 대한민국 지도">
+<meta name="twitter:description" content="1 km 육각 칸 4만 개, 시·군·구 230곳. 인구·일자리·집값·출산율을 공공데이터로 본다.">
+<meta name="twitter:image" content="https://kankan-korea.pages.dev/og-image.png">
+<meta name="theme-color" content="#17222c">
+<!-- The map comes up in stages (js/boot.js): the shell paints with this stylesheet; the first picture needs only the grid's
+     core (data/tiles/core.bin, ~28 KB gz) and the city banners (cities_core.json), so those and the small first-paint
+     modules are asked for first. boot.js then fetches what the interactive map needs and loads app.js; panels, time
+     series, routes, logos and web fonts come after the map answers (font-display: swap; the system font stands in). -->
+<link rel="stylesheet" href="css/style.css">
+<link rel="preload" href="data/tiles/manifest.json" as="fetch" crossorigin fetchpriority="high">
+<link rel="preload" href="data/tiles/core.bin" as="fetch" crossorigin fetchpriority="high">
+<link rel="preload" href="data/cities_core.json" as="fetch" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="js/boot.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/palettes.js">
+<link rel="modulepreload" href="js/banner.js">
+<link rel="modulepreload" href="js/stages.js">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5' fill='%2317222c' stroke='%23ea9602' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23d15d4d'/%3E%3C/svg%3E">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="seal" aria-hidden="true"></span><span class="brand-name">대한민국</span></div>
+  <div id="nation-yields" class="yields"></div>
+  <div class="search">
+    <input id="search" type="search" placeholder="우리 동네 찾기 — 예: 강남구, 사직동" autocomplete="off" spellcheck="false" aria-label="우리 동네 찾기 (시·군·구, 동 이름)" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+    <ul id="search-results" role="listbox" aria-label="찾은 곳"></ul>
+  </div>
+  <nav class="top-actions" aria-label="도구">
+    <div class="menu-wrap">
+      <button id="btn-scenes" class="tb-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="scene-menu" title="골라 둔 장면 보기"><span class="lbl">장면</span></button>
+      <div id="scene-menu" class="menu" role="menu" aria-label="장면" hidden></div>
+    </div>
+    <button id="btn-advisors" class="tb-btn" type="button" title="데이터에서 뽑은 관찰"><span class="lbl">조언자</span></button>
+    <button id="btn-explorer" class="tb-btn" type="button" title="모든 도시를 표와 산점도로"><span class="lbl">도시 일람</span></button>
+    <button id="btn-sources" class="tb-btn" type="button" title="자료 출처와 방법"><span class="lbl">알마낙</span></button>
+    <button id="btn-link" class="tb-btn" type="button" title="지금 화면으로 오는 링크 복사"></button>
+    <div class="menu-wrap share-wrap">
+      <button id="btn-share" class="tb-btn" type="button" title="지금 보이는 지도를 PNG로 저장"><span class="lbl">이미지 저장</span></button><button id="btn-share-more" class="tb-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="share-menu" aria-label="다른 비율로 저장" title="인스타·스토리·트위터 비율로 저장"></button>
+      <div id="share-menu" class="menu" role="menu" aria-label="저장할 비율" hidden></div>
+    </div>
+    <button id="btn-help" class="tb-btn" type="button" aria-label="단축키 도움말" title="단축키 (?)"></button>
+    <div class="menu-wrap more-wrap">
+      <button id="btn-more" class="tb-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="더 보기"></button>
+      <div id="more-menu" class="menu" role="menu" aria-label="더 보기" hidden></div>
+    </div>
+  </nav>
+</header>
+
+<main id="stage">
+  <canvas id="map" role="img" tabindex="0" aria-label="대한민국 헥스 지도" aria-describedby="map-how"></canvas>
+  <p id="map-how" class="sr-only">지도는 그림이다. 같은 값은 범례의 순위 목록과 ‘도시 일람’ 표에서 글로 읽을 수 있고, 검색으로 도시와 동을 바로 연다. 지도에 초점이 있으면 화살표로 옮기고 더하기·빼기로 확대·축소한다.</p>
+  <p id="map-status" class="sr-only" role="status" aria-live="polite"></p>
+  <canvas id="flow-layer" aria-hidden="true"></canvas>
+  <nav id="lens-dock" aria-label="렌즈"></nav>
+  <div id="legend" role="region" aria-label="범례" hidden></div>
+  <section id="scene-strip" aria-label="장면" hidden></section>
+  <canvas id="minimap" width="180" height="200" aria-hidden="true"></canvas>
+  <div id="timebar" role="group" aria-label="연도" hidden>
+    <button class="play" type="button" aria-label="재생"></button>
+    <div class="tb-main"><div class="year">2026</div><div class="sub muted"></div></div>
+    <input type="range" min="0" max="18" step="1" aria-label="연도">
+    <label class="tb-chg"><input type="checkbox" id="tb-change"><span>변화</span></label>
+  </div>
+  <div id="hint" role="note" hidden></div>
+  <div id="tooltip" role="tooltip" hidden></div>
+  <aside id="city-panel" aria-label="도시 정보" hidden></aside>
+  <button id="btn-about" type="button" class="site-foot" title="출처 표기, 면책, 오류 신고, 정정 기록">정보 · 출처</button>
+  <div id="loading" class="stages" role="status" aria-live="polite" data-step="0"><span class="st-pips" aria-hidden="true"><i class="now"></i><i></i><i></i><i></i></span><span class="st-text">지형 그리는 중</span></div>
+</main>
+
+<dialog id="sources-dialog" class="sheet" aria-labelledby="dlg-sources-t">
+  <header class="dlg-head"><h2 id="dlg-sources-t" tabindex="-1" autofocus>알마낙</h2><form method="dialog"><button class="icon-btn" aria-label="닫기"></button></form></header>
+  <div class="dlg-body">
+    <p class="dlg-lede">모든 수치는 공개 데이터다. 렌즈마다 어떤 자료를 썼는지, 경계가 바뀐 곳을 어떻게 다뤘는지 적었다.</p>
+    <div class="alm-body"></div>
+    <ul id="sources-list"></ul>
+  </div>
+</dialog>
+
+<dialog id="about-dialog" class="sheet" aria-labelledby="dlg-about-t">
+  <header class="dlg-head"><h2 id="dlg-about-t" tabindex="-1" autofocus>정보</h2><form method="dialog"><button class="icon-btn" aria-label="닫기"></button></form></header>
+  <div class="dlg-body about"></div>
+</dialog>
+
+<dialog id="advisors-dialog" class="sheet" aria-labelledby="dlg-adv-t">
+  <header class="dlg-head"><h2 id="dlg-adv-t" tabindex="-1" autofocus>조언자 보고</h2><form method="dialog"><button class="icon-btn" aria-label="닫기"></button></form></header>
+  <div class="dlg-body">
+    <p class="dlg-lede">지도에 담긴 데이터에서 바로 계산한 관찰이다. 도시 이름을 누르면 그 도시로 간다.</p>
+    <div class="body"></div>
+  </div>
+</dialog>
+
+<dialog id="explorer-dialog" class="sheet" aria-labelledby="dlg-ex-t">
+  <header class="dlg-head"><h2 id="dlg-ex-t" tabindex="-1" autofocus>도시 일람</h2><form method="dialog"><button class="icon-btn" aria-label="닫기"></button></form></header>
+  <div class="dlg-body">
+    <div class="ex-tools"><input type="search" placeholder="이름으로 거르기" aria-label="도시 이름으로 거르기"><select aria-label="시도"></select><span class="count muted"></span></div>
+    <div class="ex-split">
+      <div class="ex-scroll"><table aria-labelledby="dlg-ex-t"></table></div>
+      <figure class="ex-plot">
+        <div class="sc-tools"><label>가로 <select id="sc-x"></select></label><label>세로 <select id="sc-y"></select></label><label class="check"><input type="checkbox" id="sc-log"><span>로그 축</span></label></div>
+        <svg class="scatter" role="img" aria-label="도시 산점도"></svg>
+        <figcaption class="sc-r muted"></figcaption>
+      </figure>
+    </div>
+  </div>
+</dialog>
+
+<script type="module" src="js/boot.js"></script>
+</body>
+</html>

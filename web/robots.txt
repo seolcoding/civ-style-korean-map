@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kankan-korea.pages.dev/sitemap.xml

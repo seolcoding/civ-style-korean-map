@@ -1,0 +1,111 @@
+# 빌드·테스트·배포
+#   PR(main, dev 대상)과 push 마다: 시크릿 스캔 → 정적 검사 → Playwright 테스트
+#   main 에 push 되면 Cloudflare Pages 프로덕션, dev 에 push 되면 프리뷰(dev.<프로젝트>.pages.dev)로 배포
+# 배포에 필요한 Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)
+# 저장소 Variables(선택): CF_PAGES_PROJECT (기본 kankan-korea)
+name: ci
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: 시크릿 스캔 (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --config /repo/.gitleaks.toml --no-banner --redact --verbose
+
+  check:
+    name: 정적 검사 (JSON, JS, Python 문법)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: web/data JSON 검사
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib, sys
+          bad = 0
+          for p in pathlib.Path("web").rglob("*.json"):
+              try:
+                  json.loads(p.read_text(encoding="utf-8"))
+              except Exception as e:
+                  print(f"::error file={p}::{e}"); bad += 1
+          print("JSON files OK" if not bad else f"{bad} broken"); sys.exit(1 if bad else 0)
+          EOF
+      - name: JS 문법 검사
+        run: |
+          for f in web/js/*.js tools/*.mjs; do node --check "$f" || exit 1; done
+      - name: Python 문법 검사
+        run: python3 -m compileall -q scripts
+
+  test:
+    name: Playwright 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 테스트
+        run: npx playwright test --workers=2
+      - name: 실패 시 결과 보관
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: tests/test-results
+          retention-days: 7
+
+  deploy:
+    name: Cloudflare Pages 배포
+    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')
+    needs: [secrets, check, test]
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 배포
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CF_PAGES_PROJECT || 'kankan-korea' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN 이 없어 배포를 건너뜁니다"; exit 0; fi
+          npx --yes wrangler@4 pages deploy web \
+            --project-name "$PROJECT" \
+            --branch "${{ github.ref_name }}" \
+            --commit-hash "${{ github.sha }}" \
+            --commit-message "$(git log -1 --pretty=%s | head -c 300)" \
+            --commit-dirty=true
