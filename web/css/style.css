@@ -288,6 +288,35 @@ body.panel-open #timebar { right: calc(var(--panel-w) + var(--gap)); }
 #hint b { color: var(--nacre); font-weight: 600; }
 #hint .icon-btn { flex: none; pointer-events: auto; }
 body.panel-open #hint { right: calc(var(--panel-w) + var(--gap)); }
+/* 비교: what is in the comparison, at the top of the free part of the map (compare.js) */
+#compare-tray { position: absolute; top: var(--gap); left: calc(var(--dock-w) + 2 * var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); z-index: 3; width: fit-content; max-width: 640px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3); background: var(--float); border: 1px solid var(--nacre); border-radius: var(--r-2); font-size: var(--t-ui); }
+#compare-tray[hidden] { display: none; }
+body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
+.ct-k { color: var(--nacre); font-weight: 600; }
+.ct-chip { display: inline-flex; align-items: center; gap: 2px; padding-left: var(--s-2); background: var(--lacquer-3); border-radius: var(--r-1); white-space: nowrap; }
+.ct-chip button { all: unset; display: inline-grid; place-items: center; width: 24px; height: 24px; cursor: pointer; color: var(--pearl-dim); }
+.ct-chip button:hover, .ct-chip button:focus-visible { color: var(--pearl); }
+.ct-go { min-height: var(--tap); padding: 0 var(--s-3); border: 0; border-radius: var(--r-1); background: var(--nacre); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ct-go:disabled { background: var(--lacquer-3); color: var(--pearl-dim); cursor: default; }
+.cmp-scroll { overflow: auto; margin-top: var(--s-4); }
+.cmp-table { border-collapse: collapse; width: 100%; font-size: var(--t-small); }
+.cmp-table thead th { position: sticky; top: 0; z-index: 1; background: var(--lacquer-2); padding: var(--s-2); text-align: left; vertical-align: top; min-width: 120px; }
+.cmp-table thead td { position: sticky; top: 0; left: 0; z-index: 2; background: var(--lacquer-2); }
+.cmp-table thead th small { display: block; color: var(--pearl-dim); font-weight: 400; }
+.cmp-city { all: unset; cursor: pointer; font-size: var(--t-ui); font-weight: 600; text-decoration: underline; text-decoration-color: var(--nacre); text-underline-offset: 3px; }
+.cmp-city:focus-visible { outline: 2px solid var(--nacre); outline-offset: 2px; }
+.cmp-h { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-1); }
+.cmp-out { flex: none; margin: -6px -6px 0 0; }
+.cmp-table tbody th { position: sticky; left: 0; z-index: 1; width: 1%; background: var(--lacquer); text-align: left; font-weight: 400; color: var(--pearl-dim); padding: var(--s-2); white-space: nowrap; }
+.cmp-table td { padding: var(--s-2); border-top: 1px solid var(--line); vertical-align: top; }
+.cmp-table tbody th { border-top: 1px solid var(--line); }
+.cmp-table td b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.cmp-table td.top b { font-weight: 700; color: var(--nacre); }
+.cmp-table td small { display: block; color: var(--pearl-dim); font-size: var(--t-meta); }
+.cmp-table td.na { color: var(--pearl-dim); }
+.cmp-bar { display: block; height: 3px; margin: 3px 0 2px; background: var(--nacre); opacity: .55; border-radius: 2px; }
+.cmp-table td.top .cmp-bar { opacity: 1; }
 #timebar:not([hidden]) ~ #hint { display: none; }
 /* the tip lets the map show through: ink at 80% with a blur keeps pearl-dim text above 4.5:1 on the lightest tile */
 #tooltip { position: absolute; z-index: 4; pointer-events: none; max-width: 224px; padding: 6px 10px; background: rgb(15 23 30 / .8); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2);
@@ -622,6 +651,9 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
   #timebar, body.panel-open #timebar { left: var(--gap); right: var(--gap); top: var(--gap); max-width: none; gap: var(--s-2); padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1); }
   #timebar .year { font-size: 20px; }
   #hint, body.panel-open #hint { left: var(--gap); right: var(--gap); max-width: none; padding-left: var(--s-3); font-size: var(--t-small); }
+  .cmp-table tbody th { white-space: normal; min-width: 72px; max-width: 88px; font-size: var(--t-meta); }
+  .cmp-table thead th { min-width: 108px; }
+  #compare-tray, body.panel-open #compare-tray { left: var(--gap); right: var(--gap); max-width: none; font-size: var(--t-small); }
   .tb-chg { min-height: 44px; }
   #tooltip { max-width: min(224px, calc(100vw - 16px)); }
 

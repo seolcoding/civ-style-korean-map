@@ -1,6 +1,7 @@
 import { lucide } from "./icons.js";
 import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
+import { initCompare } from "./compare.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
 import { searchCities, searchDongs, matcher } from "./search.js";
@@ -660,7 +661,7 @@ export async function main() {
   // Banners follow the 비교 단위: one per 시도 (at its `centre`) in 시도 mode, cities otherwise. With a value lens on,
   // the chip shows that unit's value of the lens; 지형 and 행정구역 keep the Civ size number.
   // the floating panels, in canvas coordinates: a banner under one of them is moved (시도) or left out (city)
-  const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel"].map($);
+  const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel", "#compare-tray"].map($);
   function uiBoxes() {
     const o = canvas.getBoundingClientRect(), out = [];
     for (const el of UI_BOXES) { if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width && r.height) out.push([r.left - o.left - 2, r.top - o.top - 2, r.right - o.left + 2, r.bottom - o.top + 2]); }
@@ -979,6 +980,8 @@ export async function main() {
   }
   // ---- city panel ----
   const panel = $("#city-panel");
+  const compare = initCompare({ cities, YIELDS, provName: (c) => provById[c.province].name, dialog: $("#compare-dialog"), tray: $("#compare-tray"),
+    flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
   const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
@@ -1020,6 +1023,7 @@ export async function main() {
     const pc = PROV_COLORS[c.province];
     panel.style.setProperty("--prov", pc); panel.style.setProperty("--prov-ink", inkOn(pc));
     panel.innerHTML = cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, TL, T, FL, LG });
+    panel.querySelector(".cp-actions").append(compare.buttonFor(c));
     const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
@@ -1342,6 +1346,7 @@ export async function main() {
     if (L.series) { const y = TL.years[TL.clampYi(L)]; if (y !== L.years.at(-1)) st.y = y; if (TL.t.change) st.m = true; }
     if (flows.mode) st.f = flows.mode;
     if (state.unitPref !== "auto") st.u = state.unitPref;
+    if (compare.size) st.k = compare.ids().join(",");
     // camera as the world point at the centre of the view plus the scale, so it survives a different window size
     if (fitted && !camIsFit()) st.v = camV();
     return st;
@@ -1366,6 +1371,7 @@ export async function main() {
     if (c) { if (c !== state.selected) openCity(c); restoreDong(c, st.d || null, !st.v); }
     else if (pv) { if (pv !== state.province) openProvince(pv, false); }
     else if (state.selected || state.province) closeCity();
+    if (compare.set(st.k ? st.k.split(",") : []) && compare.size >= 2) compare.open(); // a link with k= opens the comparison
     setScene(sc);
     if (fitted) {
       if (sc) { if (sc.frame) frameCities(sc.frame); else if (vw <= 760) Object.assign(cam, fitCam(phoneCover())); else fit(); state.sceneCam = { ...cam }; } // phones: the whole country above the caption and the legend

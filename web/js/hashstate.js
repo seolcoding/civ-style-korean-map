@@ -16,6 +16,7 @@ export function parseHash(hash) {
   if (o.c) st.c = o.c;
   if (o.c && /^\d{6,12}$/.test(o.d || "")) st.d = o.d; // a 행정동 of that city
   if (o.p) st.p = o.p;
+  if (/^\d+(,\d+)*$/.test(o.k || "")) st.k = o.k; // 비교에 담은 시군구 (compare.js)
   if (o.y && Number.isFinite(+o.y)) st.y = +o.y;
   if (o.m === "1") st.m = true;
   if (o.f) st.f = o.f;
@@ -34,6 +35,7 @@ export function formatHash(st) {
   if (st.m) parts.push("m=1");
   if (st.f) parts.push("f=" + encodeURIComponent(st.f));
   if (st.u) parts.push("u=" + st.u);
+  if (st.k) parts.push("k=" + st.k);
   if (st.v) parts.push("v=" + st.v.join(","));
   if (!parts.length) return "#" + st.l;
   return "#l=" + encodeURIComponent(st.l) + "&" + parts.join("&");
