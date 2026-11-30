@@ -83,6 +83,8 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 #search-results li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); min-height: var(--tap); padding: 0 var(--s-2); border-radius: var(--r-1); cursor: pointer; }
 #search-results li[aria-selected="true"], #search-results li:hover { background: var(--lacquer-3); }
 #search-results li .muted { font-size: var(--t-small); }
+#search-results li.sr-back { color: var(--pearl-dim); font-size: var(--t-small); }
+#search-results li.sr-drill .muted { white-space: nowrap; }
 .top-actions { display: flex; align-items: center; gap: 2px; }
 .menu-wrap { position: relative; display: flex; }
 #btn-share-more { padding: 0 4px; margin-left: -2px; }
