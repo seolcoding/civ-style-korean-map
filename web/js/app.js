@@ -5,7 +5,9 @@ import { initCompare } from "./compare.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
-import { POWER, FAC, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
+import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
+import { placeBanners } from "./banners.js";
+import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
 import { initSearchBox, matcher } from "./search.js";
@@ -14,7 +16,7 @@ import { makeLenses, YIELDS, lensIcon, GROUP_ICONS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
-import { citySize, bannerLabel, measureBanner, makeMetros, paintBanner, paintPin } from "./banner.js";
+import { citySize, makeMetros } from "./banner.js";
 import { stage, stagesDone, handoff } from "./stages.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
@@ -521,8 +523,7 @@ export async function main() {
   }
   // decides where every banner goes (claiming the places in `placer`) and returns the function that paints them
   function layoutBanners() {
-    bannerHits = [];
-    const s = cam.s / K;
+    const s = cam.s / K, zoomedOut = s < 7;
     const V = view, L = V.base, unitP = V.kind === "p";
     const BV = V.stops && !V.bivar ? (V.agg ? V : L.unitVal ? viewOf(L, "c") : null) : null; // where a banner's figure comes from
     const figure = (c) => {
@@ -533,67 +534,15 @@ export async function main() {
       }
       return String(citySize(TL && !c.isMetro && L.series ? TL.popAt(c) : c.population));
     };
-    const hit = (b) => !placer.free(b);
-    const zoomedOut = s < 7, leads = [], todo = [];
-    // phones in 시도 mode: sixteen named banners do not fit a 390px map, so each 시도 gets a chip with its value alone on
-    // its pin, largest first; one that would cover another is left out (a tap on the 시도 and the ranking still reach it)
-    const compact = unitP && vw <= 760;
     // largest first, so the big places win a contested spot; the city that is open goes before all of them, and the
     // cities around it next, so its neighbours are named before a far-away big city takes the room
     const order = unitP ? provByPop : zoomedOut ? byPopOverview : byPop, first = !unitP && state.selected && order.includes(state.selected) ? state.selected : null;
     const head = first ? [first, ...neighboursOf(first).filter((c) => order.includes(c))] : [], inHead = new Set(head);
-    for (const c of first ? [...head, ...order.filter((c) => !inHead.has(c))] : order) {
-      const [x, y] = toScreen(G.cx[c.centre], G.cy[c.centre]);
-      if (x < -80 || y < -30 || x > vw + 80 || y > vh + 30) continue;
-      const big = unitP || c.population > 1e6;
-      const label = unitP ? c.short : bannerLabel(c);
-      const fig = figure(c);
-      const mb = measureBanner(ctx, label, fig, big), sizeW = mb.sizeW, h = mb.h; // (banner.js: the plate boot.js drew)
-      const w = compact ? sizeW : mb.w;
-      const logoW = compact ? 0 : unitP ? (vw > 760 && LG.provEntry(c.id) ? h * 0.95 : 0) : LG.cityEntry(c) ? h * 0.95 : 0; // (entry only: the image is fetched when the banner is actually drawn) // the emblem sits left of the banner
-      const gap = Math.max(4, s * 0.6);
-      // 시도 banners are all shown: one that would cover another moves below, right or left of its pin
-      const spots = [compact ? [x - w / 2, y - h / 2] : [x - w / 2, y - h - gap]];
-      if (compact) { /* on the pin or not at all */ }
-      else if (!unitP) { if (c === first || placer.boxes.some((q) => q.kind === "wonder" && Math.abs(q.box[0] + q.box[2] - 2 * x) < w + 24 && Math.abs(q.box[1] + q.box[3] - 2 * y) < 2 * (h + gap) + 24)) spots.push([x - w / 2, y + gap + 1], [x + gap + logoW, y - h / 2], [x - w - gap, y - h / 2]); } // beside or below its pin only when a wonder holds the place above (the open city may always)
-      else for (const d of [1, 2.2, 3.4, 4.6, 6, 8]) { // rings of places around the pin, nearest first
-        const dy = (h + 4) * d, dx = w / 2 + gap + logoW + (d - 1) * 14;
-        spots.push([x - w / 2, y + gap + dy - h - 4], [x + gap + logoW + (d - 1) * 14, y - h / 2], [x - w - gap - (d - 1) * 14, y - h / 2], [x - w / 2, y - gap - dy - (d > 1 ? 0 : h)],
-          [x - w / 2 + dx, y - h / 2 - dy], [x - w / 2 - dx, y - h / 2 - dy], [x - w / 2 + dx, y - h / 2 + dy], [x - w / 2 - dx, y - h / 2 + dy]);
-      }
-      let bx, by, box = null;
-      for (const [sx, sy] of spots) {
-        const b = [sx - 2 - logoW, sy - 2, sx + w + 2, sy + h + 2]; // left edge includes the logo emblem, if any
-        if (unitP && (((b[0] < 2 || b[2] > vw - 2) && x > 40 && x < vw - 40) || ((b[1] < 2 || b[3] > vh - 2) && y > 30 && y < vh - 30))) continue; // a 시도 banner stays whole on screen
-        if (!unitP && b[1] < 0 && b[3] > 0) continue; // never a name cut in half under the top bar
-        if (!hit(b)) { bx = sx; by = sy; box = b; break; }
-      }
-      if (!box) { if (!unitP || compact) continue; [bx, by] = spots[0]; box = [bx - 2 - logoW, by - 2, bx + w + 2, by + h + 2]; }
-      if (!unitP && s < 4 && c.population < 3e5) continue;
-      placer.add(box, c === first ? "selected" : "banner", c.name);
-      if (!compact) placer.tryPlace([x - 3, y - 3, x + 3, y + 3], "pin", c.name);
-      const pc = PROV_COLORS[unitP ? c.id : c.province] || "#777";
-      if (unitP && (bx !== spots[0][0] || by !== spots[0][1])) leads.push(() => { // a moved banner keeps a line to its pin
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(Math.min(bx + w, Math.max(bx, x)), Math.min(by + h, Math.max(by, y)));
-        ctx.strokeStyle = "rgba(15,23,30,.9)"; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = "rgba(232,239,233,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
-      });
-      if (compact) todo.push(() => {
-        ctx.fillStyle = pc; roundRect(bx, by, w, h, 4); ctx.fill();
-        ctx.strokeStyle = state.province === c ? "#e8efe9" : "rgba(15,23,30,.9)"; ctx.lineWidth = state.province === c ? 2 : 1.2; ctx.stroke();
-        ctx.fillStyle = inkOn(pc); ctx.font = `700 11.5px Pretendard Variable, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(fig, bx + w / 2, by + h / 2 + 0.5);
-      });
-      else todo.push(() => {
-      paintBanner(ctx, { bx, by, w, h, sizeW, big, fig, label, pc, on: unitP ? state.province === c : state.selected === c });
-      if (unitP) { if (logoW) LG.drawProvEmblem(ctx, c.id, bx - h * 0.5, by + h / 2, h * 0.44, pc); }
-      else LG.drawCityEmblem(ctx, c, bx - h * 0.5, by + h / 2, h * 0.44, pc);
-      paintPin(ctx, x, y, s, pc); // pin to the centre hex
-      });
-      bannerHits.push(unitP ? { box, prov: c } : { box, city: c });
-    }
-    return () => { for (const f of leads) f(); for (const f of todo) f(); };
+    const r = placeBanners(ctx, { order: first ? [...head, ...order.filter((c) => !inHead.has(c))] : order, first, unitP, figure, s, toScreen, G, vw, vh, placer, LG,
+      selected: state.selected, province: state.province });
+    bannerHits = r.hits;
+    return r.paint;
   }
-  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
   // ---- minimap ----
   const mm = $("#minimap"), mctx = mm.getContext("2d");
@@ -656,7 +605,7 @@ export async function main() {
     const b = bannerAt(mx, my), ic = !b && iconAt(mx, my), fl = !b && !ic && flows.mode && flows.flowAt(mx, my);
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
-    else if (b && b.city.isMetro) { tip.innerHTML = `<div class="t-head">${b.city.name}</div><div class="row"><span>인구</span><b>${fmt(b.city.population)}명</b></div><div class="t-sub">자치구 ${b.city.members.length}곳 · 눌러서 확대</div>`; placeTip(mx, my); }
+    else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
     else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else hideTip();
   });
   const endPointer = (e) => {
@@ -713,17 +662,7 @@ export async function main() {
   // ---- tooltip ----
   const tip = $("#tooltip");
   const TIP_KEYS = ["elev_max", "river", "temp", "precip", "heritage", "national_treasure", "median_age", "yields.food", "yields.production", "yields.gold", "yields.science", "yields.culture"];
-  // the tip sits diagonally off the pointer and flips at the edges, so it never covers the tile it describes
-  function placeTip(x, y, right = vw, bottom = vh) { // (right, bottom: the edge of what a panel leaves free)
-    tip.hidden = false;
-    const w = tip.offsetWidth, h = tip.offsetHeight, gap = 18;
-    let left = x + gap, top = y + gap;
-    if (left + w > right - 8) left = x - gap - w;
-    if (top + h > bottom - 8) top = y - gap - h;
-    tip.style.left = Math.max(8, left) + "px";
-    tip.style.top = Math.max(8, top) + "px";
-  }
-  function hideTip() { tip.hidden = true; }
+  const { place: placeTip, hide: hideTip } = makeTip(tip, () => [vw, vh]);
   // ---- touch: a tap has no hover, so the tile's unit, lens value and band show in a chip by the finger for two
   // seconds while the sheet opens; if the sheet (or the side panel) would cover the tapped place, the map moves it clear
   let chipTimer = 0, panAnim = 0;
@@ -759,7 +698,6 @@ export async function main() {
     const c = cityOfOwner(W.owner[i]), p = provByIdx[W.province[i]];
     const tname = { grassland: "초원(저지대)", plains: "평원", hills: "구릉", mountain: "산악" }[W.terrains[W.terrain[i]]];
     const feat = W.feature[i] === 1 ? " · 숲" : W.feature[i] === 2 ? " · 고산" : "";
-    const dens = W.pop[i] / W.hex_km2;
     let head = c ? c.name : "", row = "", sub = [];
     if (V.agg) {
       const r = V.kind === "p" ? p : c;
@@ -783,18 +721,7 @@ export async function main() {
     // fills in when they arrive (if the pointer is still on that tile).
     const missing = full ? TIP_KEYS.filter((k) => W.has(k) && !W.ready(k)) : [];
     if (missing.length) data.ensure(missing).then(() => { if (state.hover === i && !tip.hidden) showCellTip(i, x, y, full, right, bottom); }, () => {});
-    const park = W.park?.[i] >= 0 ? LY.parks[W.park[i]] : null, yl = W.yields || {};
-    const more = !full ? "" : `<div class="t-more">
-      <div class="row"><span>지형</span><span>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</span></div>
-      <div class="row"><span>고도</span><span>${fmt(W.elev[i])} m${W.elev_max ? ` (최고 ${fmt(W.elev_max[i])} m)` : ""}</span></div>
-      <div class="row"><span>인구</span><span>${fmt(W.pop[i])}명 · ${fmt(dens)}/km²</span></div>
-      ${W.river?.[i] ? `<div class="row"><span>하천</span><span>${W.river[i] === 2 ? "큰 강" : "강"}이 지난다</span></div>` : ""}
-      ${park ? `<div class="row"><span>보호구역</span><span>${park.name}${park.visitors ? ` · 연 ${fmtKo(park.visitors)}명` : ""}</span></div>` : ""}
-      ${W.temp && W.temp[i] != null ? `<div class="row"><span>기후</span><span>${W.temp[i].toFixed(1)}℃${W.precip ? ` · ${fmt(W.precip[i])} mm` : ""}</span></div>` : ""}
-      ${W.heritage?.[i] ? `<div class="row"><span>국가유산</span><span>${W.heritage[i]}건${W.national_treasure?.[i] ? ` (국보 ${W.national_treasure[i]})` : ""}</span></div>` : ""}
-      ${W.median_age && W.median_age[i] != null ? `<div class="row"><span>중위연령</span><span>${W.median_age[i].toFixed(1)}세</span></div>` : ""}
-      ${["food", "production", "gold", "science", "culture"].every((k) => yl[k]) ? `<div class="row yl">${["food", "production", "gold", "science", "culture"].map((k) => `<span>${ICON[k]} ${fmtKo(yl[k][i])}</span>`).join("")}</div>` : ""}
-      ${missing.length ? `<div class="t-sub" role="status">칸 정보를 더 불러오는 중…</div>` : ""}</div>`;
+    const more = full ? cellDetailHtml(i, { W, LY, ICON, kind: `${tname}${feat}${builtUp(i) ? " · 시가지" : ""}`, loading: missing.length > 0 }) : "";
     tip.innerHTML = `<div class="t-head">${head}</div>${row}<div class="t-sub">${sub.filter(Boolean).join(" · ")}</div>${more}`;
     placeTip(x, y, right, bottom);
   }
@@ -809,18 +736,7 @@ export async function main() {
     placeTip(x, y);
   }
   function showIconTip(h, x, y) {
-    const lgTip = h.unis ? null : LG.tip(h);
-    if (h.unis) tip.innerHTML = `<div class="t-head">대학 ${h.unis.length}곳</div><div class="t-sub">${h.unis.slice(0, 8).map((f) => f.name).join(" · ")}${h.unis.length > 8 ? " 외" : ""}</div><div class="t-sub">확대하면 하나씩 보인다</div>`;
-    else if (lgTip) tip.innerHTML = lgTip;
-    else if (h.wonder) {
-      const w = h.wonder;
-      tip.innerHTML = `<div class="t-head">${w.name}</div><div class="t-sub">불가사의 · 유네스코 세계유산 ${w.year}</div><div style="margin-top:4px">${w.blurb}</div><div class="t-sub" style="margin-top:4px">표시 위치: ${w.anchor}</div>`;
-    } else {
-      const f = h.f;
-      const [, , label] = f.kind === "power" ? POWER[f.source] || POWER.other : FAC[f.kind];
-      const extra = f.kind === "power" ? `<div class="row"><span>${label} 발전소</span><b>${f.mw ? fmt(f.mw) + " MW" : "용량 미상"}</b></div>` : f.iata ? `<div class="t-sub">${f.iata}</div>` : "";
-      tip.innerHTML = `${f.kind === "university" ? LG.univTipLogo(f.name) : ""}<div class="t-head">${f.name}</div><div class="t-sub">${f.kind === "power" ? "발전소" : label}</div>${extra}`;
-    }
+    tip.innerHTML = iconTipHtml(h, LG);
     placeTip(x, y);
   }
   // ---- city panel ----
