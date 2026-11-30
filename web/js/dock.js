@@ -1,0 +1,95 @@
+// The lens dock: lens buttons in collapsible groups (<details>) under a filter box, the trade-route buttons and the
+// map toggles. Closed groups are remembered in this browser. On phones it is a rail of lens chips along the bottom
+// whose handle opens the full grouped list as a sheet.
+import { lucide } from "./icons.js";
+import { matcher } from "./search.js";
+import { lensIcon, GROUP_ICONS } from "./lenses.js";
+import { UI } from "./palettes.js";
+
+const DOCK_KEY = "civ.dock.closed";
+
+// lenses(), flows(): the current lists (both grow when the deferred data arrives); state: the app state (lens,
+// showRoads); onLens(id), onFlow(mode), onRoads(on): what a press does; onOpen(): the sheet opened or closed
+export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, onRoads, onOpen }) {
+  let closedGroups = [];
+  try { closedGroups = JSON.parse(localStorage.getItem(DOCK_KEY) || "[]"); } catch { /* private mode */ }
+  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="렌즈 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>렌즈</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="렌즈 거르기" aria-label="렌즈 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 렌즈가 없다</p>`;
+  const handle = dock.querySelector(".dock-handle"), lensFilter = dock.querySelector("#lens-filter");
+  const group = (title, key = title) => {
+    const d = document.createElement("details");
+    d.className = "dock-group"; d.dataset.group = key; d.open = !closedGroups.includes(key);
+    d.innerHTML = `<summary>${lucide(GROUP_ICONS[key] || "layers", "currentColor", 13)}<h3>${title}</h3>${lucide("chevron-down", "currentColor", 13).replace('class="ico"', 'class="ico chev"')}</summary>`;
+    dock.append(d);
+    return d;
+  };
+  // (re)built when the deferred lenses and trade routes arrive
+  function build() {
+    dock.querySelectorAll(".dock-group").forEach((d) => d.remove());
+    const all = lenses(), F = flows();
+    for (const g of [...new Set(all.map((l) => l.group))]) {
+      const d = group(g);
+      for (const l of all.filter((x) => x.group === g)) {
+        const b = document.createElement("button");
+        b.className = "lens-btn"; b.type = "button"; b.dataset.id = l.id;
+        b.setAttribute("aria-pressed", String(l.id === state.lens));
+        b.innerHTML = `${lucide(lensIcon(l), l.accent || UI.pearlDim, 16)}<span class="nm">${l.name}</span>`;
+        b.onclick = () => onLens(l.id);
+        d.append(b);
+      }
+    }
+    if (Object.keys(F.MODES).length) {
+      group("교역로").insertAdjacentHTML("beforeend", Object.entries(F.MODES).map(([k, m]) =>
+        `<button class="lens-btn flow-btn" type="button" data-flow="${k}" aria-pressed="${F.mode === k}">${lucide(m.icon || "route", m.color || UI.pearl, 16)}<span class="nm">${m.name}</span></button>`).join(""));
+      dock.querySelectorAll(".flow-btn").forEach((b) => (b.onclick = () => onFlow(b.dataset.flow)));
+    }
+    group("지도 표시").insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-roads"${state.showRoads ? " checked" : ""}><span>고속도로·철도</span></label>`);
+    dock.querySelector("#tg-roads").onchange = (e) => onRoads(e.target.checked);
+  }
+  const isOpen = () => dock.classList.contains("open");
+  const railMode = () => isPhone() && !isOpen();
+  function sync() { for (const d of dock.querySelectorAll(".dock-group")) d.open = railMode() || lensFilter.value ? true : !closedGroups.includes(d.dataset.group); }
+  function setOpen(on) {
+    dock.classList.toggle("open", on); handle.setAttribute("aria-expanded", String(on)); sync(); onOpen?.();
+    if (on) dock.scrollTop = 0; else { dock.scrollTop = 0; dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }
+  }
+  handle.onclick = () => setOpen(!isOpen());
+  window.matchMedia("(max-width: 760px)").addEventListener("change", () => setOpen(false));
+  dock.addEventListener("toggle", (e) => {
+    if (!e.target.classList?.contains("dock-group") || lensFilter.value || railMode()) return;
+    closedGroups = [...dock.querySelectorAll(".dock-group:not([open])")].map((d) => d.dataset.group);
+    try { localStorage.setItem(DOCK_KEY, JSON.stringify(closedGroups)); } catch { /* ignore */ }
+  }, true);
+  function filter() {
+    const q = lensFilter.value.trim(), m = matcher(q);
+    let shown = 0;
+    for (const d of dock.querySelectorAll(".dock-group")) {
+      const btns = [...d.querySelectorAll(".lens-btn[data-id]")];
+      if (!btns.length) { d.hidden = !!q; continue; } // trade routes and map toggles hide while filtering
+      let n = 0;
+      for (const b of btns) { const ok = !q || m(b.textContent) >= 0; b.hidden = !ok; if (ok) n++; }
+      d.hidden = n === 0; shown += n;
+      d.open = q || railMode() ? true : !closedGroups.includes(d.dataset.group);
+    }
+    dock.querySelector(".dock-empty").hidden = shown > 0;
+  }
+  lensFilter.addEventListener("input", filter);
+  lensFilter.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { const b = dock.querySelector(".lens-btn[data-id]:not([hidden])"); if (b && lensFilter.value.trim()) onLens(b.dataset.id); }
+    else if (e.key === "Escape") { lensFilter.value = ""; filter(); lensFilter.blur(); }
+  });
+  // the lens on screen (busy: its tiles are still on their way)
+  const press = (id, busy = false) => dock.querySelectorAll(".lens-btn[data-id]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.id === id));
+    if (busy && b.dataset.id === id) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
+  });
+  // a lens picked by key or link must be visible in the dock; on a phone the open sheet closes on a pick
+  function reveal(id) {
+    const btn = dock.querySelector(`.lens-btn[data-id="${CSS.escape(id)}"]`), grp = btn?.closest("details");
+    if (grp && !grp.open) grp.open = true;
+    if (isOpen() && isPhone()) setOpen(false);
+    else if (railMode()) btn?.scrollIntoView({ inline: "center", block: "nearest" });
+  }
+  const pressFlow = (m) => dock.querySelectorAll(".flow-btn").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.flow === m)));
+  build();
+  return { el: dock, build, filter, setOpen, isOpen, press, reveal, pressFlow };
+}

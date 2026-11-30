@@ -7,12 +7,13 @@ import { initAbout } from "./about.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
 import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
 import { placeBanners } from "./banners.js";
+import { initDock } from "./dock.js";
 import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
-import { initSearchBox, matcher } from "./search.js";
+import { initSearchBox } from "./search.js";
 import { SHARE_FORMATS } from "./formats.js";
-import { makeLenses, YIELDS, lensIcon, GROUP_ICONS, bandOf } from "./lenses.js";
+import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
@@ -910,80 +911,13 @@ export async function main() {
   }
 
   // ---- lens dock + legend ----
-  // groups are collapsible (<details>), with a filter box on top; closed groups are remembered in this browser
-  const dock = $("#lens-dock");
-  const DOCK_KEY = "civ.dock.closed";
-  let closedGroups = [];
-  try { closedGroups = JSON.parse(localStorage.getItem(DOCK_KEY) || "[]"); } catch { /* private mode */ }
-  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="렌즈 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>렌즈</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="렌즈 거르기" aria-label="렌즈 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 렌즈가 없다</p>`;
-  const dockGroup = (title, key = title) => {
-    const d = document.createElement("details");
-    d.className = "dock-group"; d.dataset.group = key; d.open = !closedGroups.includes(key);
-    d.innerHTML = `<summary>${lucide(GROUP_ICONS[key] || "layers", "currentColor", 13)}<h3>${title}</h3>${lucide("chevron-down", "currentColor", 13).replace('class="ico"', 'class="ico chev"')}</summary>`;
-    dock.append(d);
-    return d;
-  };
   let flows = { MODES: {}, mode: null, setMode() {}, flowAt: () => null, describe: () => "" }; // (flows.js, with the routes, in upgrade())
-  // (re)built when the deferred lenses and trade routes arrive
-  function buildDock() {
-    dock.querySelectorAll(".dock-group").forEach((d) => d.remove());
-    for (const g of [...new Set(lenses.map((l) => l.group))]) {
-      const d = dockGroup(g);
-      for (const l of lenses.filter((x) => x.group === g)) {
-        const b = document.createElement("button");
-        b.className = "lens-btn"; b.type = "button"; b.dataset.id = l.id;
-        b.setAttribute("aria-pressed", String(l.id === state.lens));
-        b.innerHTML = `${lucide(lensIcon(l), l.accent || UI.pearlDim, 16)}<span class="nm">${l.name}</span>`;
-        b.onclick = () => { hint?.dismiss(); setLens(l.id); };
-        d.append(b);
-      }
-    }
-    if (Object.keys(flows.MODES).length) {
-      dockGroup("교역로").insertAdjacentHTML("beforeend", Object.entries(flows.MODES).map(([k, m]) =>
-        `<button class="lens-btn flow-btn" type="button" data-flow="${k}" aria-pressed="${flows.mode === k}">${lucide(m.icon || "route", m.color || UI.pearl, 16)}<span class="nm">${m.name}</span></button>`).join(""));
-      dock.querySelectorAll(".flow-btn").forEach((b) => (b.onclick = () => setFlow(flows.mode === b.dataset.flow ? null : b.dataset.flow)));
-    }
-    dockGroup("지도 표시").insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-roads"${state.showRoads ? " checked" : ""}><span>고속도로·철도</span></label>`);
-    $("#tg-roads").onchange = (e) => { state.showRoads = e.target.checked; draw(); };
-  }
-  buildDock();
-  // phones: the dock is a rail of lens chips along the bottom; its handle opens the full grouped list as a sheet
-  const dockHandle = dock.querySelector(".dock-handle");
-  const railMode = () => isPhone() && !dock.classList.contains("open");
-  function syncDock() { for (const d of dock.querySelectorAll(".dock-group")) d.open = railMode() || lensFilter.value ? true : !closedGroups.includes(d.dataset.group); }
-  function setDockOpen(on) {
-    dock.classList.toggle("open", on); dockHandle.setAttribute("aria-expanded", String(on)); syncDock(); updateScrim();
-    if (on) dock.scrollTop = 0; else { dock.scrollTop = 0; dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }
-  }
-  dockHandle.onclick = () => setDockOpen(!dock.classList.contains("open"));
-  window.matchMedia("(max-width: 760px)").addEventListener("change", () => setDockOpen(false));
-  dock.addEventListener("toggle", (e) => {
-    if (!e.target.classList?.contains("dock-group") || lensFilter.value || railMode()) return;
-    closedGroups = [...dock.querySelectorAll(".dock-group:not([open])")].map((d) => d.dataset.group);
-    try { localStorage.setItem(DOCK_KEY, JSON.stringify(closedGroups)); } catch { /* ignore */ }
-  }, true);
-  const lensFilter = $("#lens-filter");
-  function filterDock() {
-    const q = lensFilter.value.trim(), m = matcher(q);
-    let shown = 0;
-    for (const d of dock.querySelectorAll(".dock-group")) {
-      const btns = [...d.querySelectorAll(".lens-btn[data-id]")];
-      if (!btns.length) { d.hidden = !!q; continue; } // trade routes and map toggles hide while filtering
-      let n = 0;
-      for (const b of btns) { const ok = !q || m(b.textContent) >= 0; b.hidden = !ok; if (ok) n++; }
-      d.hidden = n === 0; shown += n;
-      d.open = q || railMode() ? true : !closedGroups.includes(d.dataset.group);
-    }
-    dock.querySelector(".dock-empty").hidden = shown > 0;
-  }
-  lensFilter.addEventListener("input", filterDock);
-  lensFilter.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const b = dock.querySelector(".lens-btn[data-id]:not([hidden])"); if (b && lensFilter.value.trim()) setLens(b.dataset.id); }
-    else if (e.key === "Escape") { lensFilter.value = ""; filterDock(); lensFilter.blur(); }
-  });
+  const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
+    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); },
+    onOpen: () => updateScrim() });
   function setFlow(m) { // one trade-route mode at a time, or none
     m = m && flows.MODES[m] ? m : null;
-    dock.querySelectorAll(".flow-btn").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.flow === m)));
+    dock.pressFlow(m);
     flows.setMode(m);
     setLens(state.lens);
   }
@@ -1038,30 +972,22 @@ export async function main() {
   // map keeps the lens it shows until they arrive, then switches. Another press in the meantime wins.
   const needsOf = (L) => L.needs || (L.series?.hex ? ["pop"] : []);
   let pendingLens = null;
-  const pressDock = (id, busy = false) => dock.querySelectorAll(".lens-btn[data-id]").forEach((b) => {
-    b.setAttribute("aria-pressed", String(b.dataset.id === id));
-    if (busy && b.dataset.id === id) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
-  });
   function setLens(id) {
     const L0 = lenses.find((l) => l.id === id), miss = L0 ? needsOf(L0).filter((k) => W.has(k) && !W.ready(k)) : [];
     if (miss.length) {
       pendingLens = id;
-      pressDock(id, true);
+      dock.press(id, true);
       legend.render();
       data.ensure(miss).then(() => { if (pendingLens === id) setLens(id); }, () => {
         if (pendingLens !== id) return;
-        pendingLens = null; pressDock(state.lens); legend.render(); toast("렌즈 자료를 불러오지 못했다. 다시 눌러 주세요");
+        pendingLens = null; dock.press(state.lens); legend.render(); toast("렌즈 자료를 불러오지 못했다. 다시 눌러 주세요");
       });
       return;
     }
     pendingLens = null;
     const changed = id !== state.lens;
     state.lens = id;
-    pressDock(id);
-    const grp = dock.querySelector(`.lens-btn[data-id="${CSS.escape(id)}"]`)?.closest("details");
-    if (grp && !grp.open) grp.open = true; // a lens picked by key or link must be visible in the dock
-    if (dock.classList.contains("open") && isPhone()) setDockOpen(false);
-    else if (railMode()) dock.querySelector(`.lens-btn[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" });
+    dock.press(id); dock.reveal(id);
     const L = lenses.find((l) => l.id === id);
     if (timebar) timebar.sync();
     syncUnit();
@@ -1218,7 +1144,7 @@ export async function main() {
     go: (t) => { hint?.dismiss(); if (t.province) openProvince(t.province, true); else if (t.dong != null) flyToDong(t.dong); else flyTo(t.city); } });
 
   // ---- shortcuts and help ----
-  const stepLens = (d) => { const k = lenses.findIndex((l) => l.id === (pendingLens || state.lens)); setLens(lenses[(k + d + lenses.length) % lenses.length].id); dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); };
+  const stepLens = (d) => { const k = lenses.findIndex((l) => l.id === (pendingLens || state.lens)); setLens(lenses[(k + d + lenses.length) % lenses.length].id); dock.el.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); };
   const onTime = () => !!(timebar && curLens().series);
   let helpOn = false;
   function buildHelp() { // once, after the deferred data: the rows name the trade routes and the time lenses
@@ -1337,9 +1263,9 @@ export async function main() {
   const scrim = document.createElement("div");
   scrim.className = "scrim"; scrim.hidden = true; document.body.append(scrim);
   const openMenus = new Set();
-  function updateScrim() { scrim.hidden = !(isPhone() && (openMenus.size || dock.classList.contains("open"))); }
+  function updateScrim() { scrim.hidden = !(isPhone() && (openMenus.size || dock.isOpen())); }
   function closeMenus() { for (const m of [...openMenus]) m(false); }
-  scrim.onclick = () => { closeMenus(); setDockOpen(false); };
+  scrim.onclick = () => { closeMenus(); dock.setOpen(false); };
   function initMenu(btn, el, alt = null) { // alt: the button that opens the menu where `btn` is not shown
     const set = (on) => {
       if (on) closeMenus();
@@ -1401,7 +1327,7 @@ export async function main() {
     };
   }
   $("#btn-help").onclick = () => { wantHelp = true; toast("도움말을 불러오는 중…"); };
-  dock.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">렌즈와 교역로를 더 불러오는 중…</p>`);
+  dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">렌즈와 교역로를 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
     if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
@@ -1414,9 +1340,9 @@ export async function main() {
     for (const l of lenses) if (l.stops) l._ramp = ramp(l.stops);
     views.clear(); view = null;
     if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected });
-    dock.querySelector(".dock-more")?.remove();
+    dock.el.querySelector(".dock-more")?.remove();
     document.querySelectorAll(".dlg-loading").forEach((n) => n.remove());
-    buildDock(); filterDock();
+    dock.build(); dock.filter();
     if (TL) timebar = mods.timeline.initTimebar(TL, { getLens: () => lenses.find((l) => l.id === state.lens), onChange: () => setLens(state.lens) });
     rebuildScenes();
     buildHelp(); buildAlmanac();
