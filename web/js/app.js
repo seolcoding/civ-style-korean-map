@@ -1306,7 +1306,7 @@ export async function main() {
 
   // ---- city card: "우리 동네 전국 N위" ----
   async function cityCard(c, format) {
-    const { saveCityCard } = await need("sharecard");
+    const { saveCityCard, drawCityHexes } = await need("sharecard");
     const L = curLens(), total = cities.length;
     const rankOf = (f) => { const v = f(c); if (v == null || Number.isNaN(v)) return null; let r = 1; for (const o of cities) { const x = f(o); if (x != null && x > v) r++; } return r; };
     const tk = (v) => (L.tick ? L.tick(v) : L.fmt(v));
@@ -1327,26 +1327,7 @@ export async function main() {
     const stats = pool.sort((a, b) => a.rank - b.rank).slice(0, 4);
     // the city's hexes in the current lens colours, with a ring of neighbours for context
     const cardFills = view.kind === nativeKind(L) || !canUnit(L) ? fills : fillsFor(viewOf(L, nativeKind(L)), null, null); // the card keeps the lens's own unit
-    const drawMap = (g, x, y, w, h) => {
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (const i of c.cells) { x0 = Math.min(x0, G.cx[i]); x1 = Math.max(x1, G.cx[i]); y0 = Math.min(y0, G.cy[i]); y1 = Math.max(y1, G.cy[i]); }
-      const s = Math.min(w / (x1 - x0 + 8), h / (y1 - y0 + 8)), ox = x + w / 2 - ((x0 + x1) / 2) * s, oy = y + h / 2 - ((y0 + y1) / 2) * s;
-      const mine = new Set(c.cells), k = G.corners, grow = 1 + 0.6 / s;
-      const r0 = Math.max(0, Math.floor((y - oy) / s / 1.5) - 1), r1 = Math.min(W.rows - 1, Math.ceil((y + h - oy) / s / 1.5) + 1);
-      const c0 = Math.max(0, Math.floor((x - ox) / s / SQ3) - 1), c1 = Math.min(W.cols - 1, Math.ceil((x + w - ox) / s / SQ3) + 1);
-      for (let r = r0; r <= r1; r++) for (let q = c0; q <= c1; q++) {
-        const i = r * W.cols + q;
-        if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
-        g.beginPath();
-        for (let j = 0; j < 6; j++) g.lineTo(ox + (G.cx[i] + k[j][0] * grow) * s, oy + (G.cy[i] + k[j][1] * grow) * s);
-        g.closePath(); g.fillStyle = cardFills[i] === NA.key ? NA.fill : cardFills[i]; g.globalAlpha = mine.has(i) || W.owner[i] < 0 ? 1 : 0.42; g.fill();
-      }
-      g.globalAlpha = 1; g.beginPath();
-      const e = G.outline(c.cells, (j) => mine.has(j));
-      for (let j = 0; j < e.length; j += 4) { g.moveTo(ox + e[j] * s, oy + e[j + 1] * s); g.lineTo(ox + e[j + 2] * s, oy + e[j + 3] * s); }
-      g.lineCap = "round"; g.strokeStyle = "rgba(15,23,30,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
-      g.strokeStyle = UI.pearl; g.lineWidth = Math.max(1.5, w / 180); g.stroke();
-    };
+    const drawMap = (g, x, y, w, h) => drawCityHexes(g, { G, W, cells: c.cells, fills: cardFills }, x, y, w, h);
     return saveCityCard({ name: c.name, province: provById[c.province].name, title: c.title?.name || "", color: PROV_COLORS[c.province] || UI.nacre, hero, stats, drawMap, lens: L.name,
       // the line at the foot credits the figures printed on the card: the headline first, then the four below it
       credit: almanac?.creditIds([...hero.src, ...stats.map((x) => x.src)]) || "행정안전부 · 통계청", file: `hanbando-card-${c.id}-${L.id}-${format.replace(":", "x")}-${ymd()}.png` }, format);
