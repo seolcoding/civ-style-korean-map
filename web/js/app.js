@@ -5,7 +5,8 @@ import { initCompare } from "./compare.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
-import { POWER, FAC, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
+import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
+import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
 import { initSearchBox, matcher } from "./search.js";
@@ -656,7 +657,7 @@ export async function main() {
     const b = bannerAt(mx, my), ic = !b && iconAt(mx, my), fl = !b && !ic && flows.mode && flows.flowAt(mx, my);
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
-    else if (b && b.city.isMetro) { tip.innerHTML = `<div class="t-head">${b.city.name}</div><div class="row"><span>인구</span><b>${fmt(b.city.population)}명</b></div><div class="t-sub">자치구 ${b.city.members.length}곳 · 눌러서 확대</div>`; placeTip(mx, my); }
+    else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
     else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else hideTip();
   });
   const endPointer = (e) => {
@@ -713,17 +714,7 @@ export async function main() {
   // ---- tooltip ----
   const tip = $("#tooltip");
   const TIP_KEYS = ["elev_max", "river", "temp", "precip", "heritage", "national_treasure", "median_age", "yields.food", "yields.production", "yields.gold", "yields.science", "yields.culture"];
-  // the tip sits diagonally off the pointer and flips at the edges, so it never covers the tile it describes
-  function placeTip(x, y, right = vw, bottom = vh) { // (right, bottom: the edge of what a panel leaves free)
-    tip.hidden = false;
-    const w = tip.offsetWidth, h = tip.offsetHeight, gap = 18;
-    let left = x + gap, top = y + gap;
-    if (left + w > right - 8) left = x - gap - w;
-    if (top + h > bottom - 8) top = y - gap - h;
-    tip.style.left = Math.max(8, left) + "px";
-    tip.style.top = Math.max(8, top) + "px";
-  }
-  function hideTip() { tip.hidden = true; }
+  const { place: placeTip, hide: hideTip } = makeTip(tip, () => [vw, vh]);
   // ---- touch: a tap has no hover, so the tile's unit, lens value and band show in a chip by the finger for two
   // seconds while the sheet opens; if the sheet (or the side panel) would cover the tapped place, the map moves it clear
   let chipTimer = 0, panAnim = 0;
@@ -759,7 +750,6 @@ export async function main() {
     const c = cityOfOwner(W.owner[i]), p = provByIdx[W.province[i]];
     const tname = { grassland: "초원(저지대)", plains: "평원", hills: "구릉", mountain: "산악" }[W.terrains[W.terrain[i]]];
     const feat = W.feature[i] === 1 ? " · 숲" : W.feature[i] === 2 ? " · 고산" : "";
-    const dens = W.pop[i] / W.hex_km2;
     let head = c ? c.name : "", row = "", sub = [];
     if (V.agg) {
       const r = V.kind === "p" ? p : c;
@@ -783,18 +773,7 @@ export async function main() {
     // fills in when they arrive (if the pointer is still on that tile).
     const missing = full ? TIP_KEYS.filter((k) => W.has(k) && !W.ready(k)) : [];
     if (missing.length) data.ensure(missing).then(() => { if (state.hover === i && !tip.hidden) showCellTip(i, x, y, full, right, bottom); }, () => {});
-    const park = W.park?.[i] >= 0 ? LY.parks[W.park[i]] : null, yl = W.yields || {};
-    const more = !full ? "" : `<div class="t-more">
-      <div class="row"><span>지형</span><span>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</span></div>
-      <div class="row"><span>고도</span><span>${fmt(W.elev[i])} m${W.elev_max ? ` (최고 ${fmt(W.elev_max[i])} m)` : ""}</span></div>
-      <div class="row"><span>인구</span><span>${fmt(W.pop[i])}명 · ${fmt(dens)}/km²</span></div>
-      ${W.river?.[i] ? `<div class="row"><span>하천</span><span>${W.river[i] === 2 ? "큰 강" : "강"}이 지난다</span></div>` : ""}
-      ${park ? `<div class="row"><span>보호구역</span><span>${park.name}${park.visitors ? ` · 연 ${fmtKo(park.visitors)}명` : ""}</span></div>` : ""}
-      ${W.temp && W.temp[i] != null ? `<div class="row"><span>기후</span><span>${W.temp[i].toFixed(1)}℃${W.precip ? ` · ${fmt(W.precip[i])} mm` : ""}</span></div>` : ""}
-      ${W.heritage?.[i] ? `<div class="row"><span>국가유산</span><span>${W.heritage[i]}건${W.national_treasure?.[i] ? ` (국보 ${W.national_treasure[i]})` : ""}</span></div>` : ""}
-      ${W.median_age && W.median_age[i] != null ? `<div class="row"><span>중위연령</span><span>${W.median_age[i].toFixed(1)}세</span></div>` : ""}
-      ${["food", "production", "gold", "science", "culture"].every((k) => yl[k]) ? `<div class="row yl">${["food", "production", "gold", "science", "culture"].map((k) => `<span>${ICON[k]} ${fmtKo(yl[k][i])}</span>`).join("")}</div>` : ""}
-      ${missing.length ? `<div class="t-sub" role="status">칸 정보를 더 불러오는 중…</div>` : ""}</div>`;
+    const more = full ? cellDetailHtml(i, { W, LY, ICON, kind: `${tname}${feat}${builtUp(i) ? " · 시가지" : ""}`, loading: missing.length > 0 }) : "";
     tip.innerHTML = `<div class="t-head">${head}</div>${row}<div class="t-sub">${sub.filter(Boolean).join(" · ")}</div>${more}`;
     placeTip(x, y, right, bottom);
   }
@@ -809,18 +788,7 @@ export async function main() {
     placeTip(x, y);
   }
   function showIconTip(h, x, y) {
-    const lgTip = h.unis ? null : LG.tip(h);
-    if (h.unis) tip.innerHTML = `<div class="t-head">대학 ${h.unis.length}곳</div><div class="t-sub">${h.unis.slice(0, 8).map((f) => f.name).join(" · ")}${h.unis.length > 8 ? " 외" : ""}</div><div class="t-sub">확대하면 하나씩 보인다</div>`;
-    else if (lgTip) tip.innerHTML = lgTip;
-    else if (h.wonder) {
-      const w = h.wonder;
-      tip.innerHTML = `<div class="t-head">${w.name}</div><div class="t-sub">불가사의 · 유네스코 세계유산 ${w.year}</div><div style="margin-top:4px">${w.blurb}</div><div class="t-sub" style="margin-top:4px">표시 위치: ${w.anchor}</div>`;
-    } else {
-      const f = h.f;
-      const [, , label] = f.kind === "power" ? POWER[f.source] || POWER.other : FAC[f.kind];
-      const extra = f.kind === "power" ? `<div class="row"><span>${label} 발전소</span><b>${f.mw ? fmt(f.mw) + " MW" : "용량 미상"}</b></div>` : f.iata ? `<div class="t-sub">${f.iata}</div>` : "";
-      tip.innerHTML = `${f.kind === "university" ? LG.univTipLogo(f.name) : ""}<div class="t-head">${f.name}</div><div class="t-sub">${f.kind === "power" ? "발전소" : label}</div>${extra}`;
-    }
+    tip.innerHTML = iconTipHtml(h, LG);
     placeTip(x, y);
   }
   // ---- city panel ----
