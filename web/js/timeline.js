@@ -2,8 +2,9 @@
 import { DIV, lensStops, accentOf } from "./palettes.js";
 import { bands, UPDOWN } from "./lenses.js";
 import { lucide } from "./icons.js";
+import { fmt, fmtWon } from "./numbers.js";
 
-export function makeTimeline(T, { W, cityAt, cities, provinces = [], fmt, fmtWon }) {
+export function makeTimeline(T, { W, cityAt, cities, provinces = [] }) {
   const ser = T.series;
   const last = T.years.length - 1;
   const t = { yi: last, change: false, baseYi: null, playing: null };

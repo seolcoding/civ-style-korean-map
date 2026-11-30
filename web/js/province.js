@@ -1,5 +1,6 @@
 // 시도 패널: the side panel for a province — totals, the "금고" (treasury, 한국은행 ECOS), largest cities, wonders.
 import { lucide } from "./icons.js";
+import { fmt, fmtYield } from "./numbers.js";
 
 const jo = (v) => (v >= 100 ? Math.round(v).toLocaleString("ko-KR") : v.toLocaleString("ko-KR", { maximumFractionDigits: 1 })) + "조원";
 // 만원 → "8.4억원" / "8,164만원"
@@ -9,7 +10,7 @@ const manwon = (v) => (v >= 1e4 ? (v / 1e4).toFixed(1).replace(/\.0$/, "") + "�
 // The reference is the national figure (nation.json: `agg` for the non-additive fields, median_age); population is set
 // against the average 시도. A field missing from `agg` is rebuilt from the 시도 sums where that is exact (density, GRDP
 // per head, wage), else set against the median 시도, and the row says which.
-function compareRows(p, { provinces, nation, fmt, band, VT = {} }) {
+function compareRows(p, { provinces, nation, band, VT = {} }) {
   const sum = (f) => provinces.reduce((a, q) => a + (f(q) || 0), 0);
   const median = (k) => { const a = provinces.map((q) => q[k]).filter((v) => v != null && !Number.isNaN(v)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
   const natPop = nation.population || sum((q) => q.population), workers = sum((q) => q.wage_workers);
@@ -37,7 +38,7 @@ function compareRows(p, { provinces, nation, fmt, band, VT = {} }) {
   }).join("");
 }
 
-export function provincePanelHtml(p, { cities, provinces = [], nation, YIELDS, ICON, fmt, fmtYield, ecosVintage, band, VT }) {
+export function provincePanelHtml(p, { cities, provinces = [], nation, YIELDS, ICON, ecosVintage, band, VT }) {
   // the card series may cover only part of a year: say which months
   const cm = /card_spend_jo (\d{4})(\d{2})~(\d{4})(\d{2})/.exec(String(ecosVintage || ""));
   const cardPeriod = cm ? (cm[1] === cm[3] ? `${cm[1]}년 ${+cm[2]}~${+cm[4]}월` : `${cm[1]}.${+cm[2]}~${cm[3]}.${+cm[4]}`) : "";
@@ -65,7 +66,7 @@ export function provincePanelHtml(p, { cities, provinces = [], nation, YIELDS, I
       <p class="trs-note muted">한국은행 ECOS. 시점은 알마낙의 모든 출처 참고.</p></section>` : "";
   const top = mine.slice(0, 5).map((c, k) => `<li><button type="button" data-city="${c.id}"><span class="n">${k + 1}</span><span class="nm">${short(c)}</span><span class="v">${fmt(c.population)}명</span></button></li>`).join("");
   const wonders = [...new Set(mine.flatMap((c) => c.wonders || []))];
-  const cmp = provinces.length ? compareRows(p, { provinces, nation, fmt, band, VT }) : "";
+  const cmp = provinces.length ? compareRows(p, { provinces, nation, band, VT }) : "";
   return `
     <button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button>
     <header class="cp-banner"><div class="cp-head"><div class="cp-id"><h2>${p.name}</h2><div class="prov">시도 · 도시 ${mine.length}곳</div></div>
