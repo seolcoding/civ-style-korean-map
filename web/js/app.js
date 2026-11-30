@@ -4,6 +4,7 @@ import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
+import { makeDongs, dongTableHtml } from "./dongs.js";
 import { POWER, FAC, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
@@ -777,7 +778,7 @@ export async function main() {
       row = `<div class="row"><span>지형</span><b>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</b></div>`;
       sub.push(p?.short, `고도 ${fmt(W.elev[i])} m`, `${fmt(W.pop[i])}명`);
     }
-    if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!DONGS) loadDongs(); } // close in: which 동 this tile is in
+    if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!dongs.list) loadDongs(); } // close in: which 동 this tile is in
     // Shift: the tile's detail. Its arrays are fetched the first time it is asked for; the tip says so meanwhile and
     // fills in when they arrive (if the pointer is still on that tile).
     const missing = full ? TIP_KEYS.filter((k) => W.has(k) && !W.ready(k)) : [];
@@ -884,37 +885,14 @@ export async function main() {
     loadDongs().then(() => { if (state.selected === c) dongSection(c); });
   }
   // ---- 동네: the 행정동 of a city (data/dongs.json, fetched on first use) ----
-  let DONGS = null, dongsP = null, dongCells = null, dongsOf = null, dongTiles = false;
-  function loadDongs() {
-    return (dongsP ||= Promise.all([loadOpt("dongs"), data.ensure(["dong"]).catch(() => null)]).then(([d]) => {
-      if (!Array.isArray(d) || !W.dong) return null;
-      DONGS = d; dongCells = d.map(() => []); dongsOf = {};
-      // the per-tile index must agree with the table: a tile's 동 belongs to the tile's city. If it does not (a stale
-      // grid file), tile-level 동 features are switched off rather than shown wrong; the list and the search still work.
-      let ok = 0, n = 0;
-      for (let j = 0; j < landIdx.length; j += 7) { const i = landIdx[j], x = d[W.dong[i]]; n++; if (x && x.city === cityIds[W.owner[i]]) ok++; }
-      dongTiles = ok / n > 0.9;
-      if (!dongTiles) console.warn(`dong index of the grid does not match dongs.json (${ok}/${n} sampled tiles agree): tile-level 동 features are off`);
-      else for (const i of landIdx) { const k = W.dong[i]; if (k >= 0 && dongCells[k]) dongCells[k].push(i); }
-      d.forEach((x, k) => (dongsOf[x.city] ||= []).push(k));
-      return d;
-    }));
-  }
-  const dongAt = (i) => (DONGS && dongTiles && W.dong[i] >= 0 ? DONGS[W.dong[i]] : null);
+  const dongs = makeDongs({ W, landIdx, cityIds, fetchTable: () => loadOpt("dongs"), fetchTiles: () => data.ensure(["dong"]) });
+  const loadDongs = dongs.load, dongAt = dongs.at;
   const EXT = () => lenses.find((l) => l.id === "extinction") || {};
   let dongSort = ["pop", -1];
   function dongSection(c) {
-    const sec = panel.querySelector("#sec-dong"), ids = dongsOf?.[c.id];
+    const sec = panel.querySelector("#sec-dong"), ids = dongs.of?.[c.id];
     if (!sec || !ids?.length) return;
-    const COLS = [["name", "동"], ["pop", "인구"], ["median_age", "중위연령"], ["old_share", "고령"], ["extinction_risk", "재생산 지표"], ["jobs", "일자리"]];
-    const cell = (d, k) => { const v = d[k]; if (k === "name") return d.name; if (v == null || Number.isNaN(v)) return "–";
-      return k === "old_share" ? (v * 100).toFixed(0) + "%" : k === "median_age" ? v.toFixed(1) : k === "extinction_risk" ? `${v.toFixed(2)} <small>${bandOf(EXT(), v)}</small>` : fmtKo(v); };
-    const [sk, dir] = dongSort;
-    const rows = [...ids].sort((a, b) => { const x = DONGS[a][sk], y = DONGS[b][sk]; return sk === "name" ? dir * String(x).localeCompare(String(y), "ko") : (x == null) - (y == null) || dir * ((x ?? 0) - (y ?? 0)); });
-    sec.innerHTML = `<h3>${lucide("house", UI.nacre)} 동네 <small>행정동 ${ids.length}곳${dongTiles ? " · 줄을 누르면 그 동으로" : ""}</small></h3>
-      <div class="dong-scroll"><table class="dongs"><thead><tr>${COLS.map(([k, t]) => `<th${k === sk ? ` aria-sort="${dir < 0 ? "descending" : "ascending"}"` : ""}><button type="button" data-sort="${k}">${t}</button></th>`).join("")}</tr></thead>
-      <tbody>${rows.map((k) => `<tr data-dong="${k}"${state.dong?.k === k ? ' class="on"' : ""} tabindex="0">${COLS.map(([f]) => `<td>${cell(DONGS[k], f)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="trs-note muted">일자리는 그 동에 있는 사업체 종사자 (SGIS 2024). 인구가 적은 동은 지표가 크게 움직인다.</p>`;
+    sec.innerHTML = dongTableHtml(ids, dongs.list, { sort: dongSort, current: state.dong?.k, tiles: dongs.tiles, band: (v) => bandOf(EXT(), v) });
     sec.hidden = false;
     sec.onclick = (e) => {
       const b = e.target.closest("[data-sort]"), tr = e.target.closest("[data-dong]");
@@ -932,11 +910,11 @@ export async function main() {
   let wantDong = null;
   async function flyToDong(k, { fly = true, record = true } = {}) {
     await loadDongs();
-    const d = DONGS?.[k], cells = dongCells?.[k], c = d && cityByIdx[d.city];
+    const d = dongs.list?.[k], cells = dongs.cells?.[k], c = d && cityByIdx[d.city];
     if (!c) return;
     if (!cells.length) { // smaller than one tile: no tile is its own, so show the city it belongs to
       if (fly) flyTo(c);
-      if (dongTiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
+      if (dongs.tiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
       return;
     }
     if (state.selected !== c) openCity(c);
@@ -960,11 +938,11 @@ export async function main() {
   function restoreDong(c, code, fly) {
     wantDong = code;
     if (!code) { clearDong(false); return; }
-    if (state.dong && DONGS[state.dong.k].code === code) { wantDong = null; return; }
+    if (state.dong && dongs.list[state.dong.k].code === code) { wantDong = null; return; }
     loadDongs().then(() => {
       if (wantDong !== code) return;
       wantDong = null;
-      const k = state.selected === c && DONGS ? (dongsOf[c.id] || []).find((j) => DONGS[j].code === code) : null;
+      const k = state.selected === c && dongs.list ? (dongs.of[c.id] || []).find((j) => dongs.list[j].code === code) : null;
       if (k != null) flyToDong(k, { fly, record: false });
     });
   }
@@ -1102,7 +1080,7 @@ export async function main() {
     const L = curLens(), V = view;
     if (!canUnit(L)) return L.cats ? { fixed: "칸 단위로만 보는 렌즈다 (묶을 값이 없다)." } : null;
     const hexy = nativeKind(L) === "h", auto = state.unitPref === "auto", name = { p: "시도", c: "시군구", h: "칸" }[V.kind];
-    const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongTiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
+    const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongs.tiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
     let how = "";
     if (V.agg && !(V.kind === "c" && !hexy)) how = L.unitHow ? `${name} 값 = ${L.unitHow}.` : L.bivar ? "시도 16곳을 두 값의 3분위로 다시 나눴다." : L.city && mods.almanac ? mods.almanac.aggHow(L.city, AGGM[L.city]) : "";
     return { pref: state.unitPref, kind: V.kind, name, auto, now: `${name} 단위로 보는 중 · ${hint}`, how,
@@ -1185,7 +1163,7 @@ export async function main() {
     if (state.scene) { const st = { l: state.lens, s: state.scene.id }; if (fitted && !camNear(state.sceneCam)) st.v = camV(); return st; }
     const L = curLens(), st = { l: state.lens };
     if (state.selected) st.c = state.selected.id;
-    if (state.selected && (state.dong || wantDong)) st.d = state.dong ? DONGS[state.dong.k].code : wantDong; // (wantDong: named by the link, dongs.json still on its way)
+    if (state.selected && (state.dong || wantDong)) st.d = state.dong ? dongs.list[state.dong.k].code : wantDong; // (wantDong: named by the link, dongs.json still on its way)
     if (state.province) st.p = state.province.id;
     if (L.series) { const y = TL.years[TL.clampYi(L)]; if (y !== L.years.at(-1)) st.y = y; if (TL.t.change) st.m = true; }
     if (flows.mode) st.f = flows.mode;
@@ -1320,7 +1298,7 @@ export async function main() {
 
   // ---- search ----
   const input = $("#search");
-  initSearchBox({ input, list: $("#search-results"), cities, provinces, provById, cityByIdx, loadDongs, dongs: () => ({ DONGS, dongsOf }),
+  initSearchBox({ input, list: $("#search-results"), cities, provinces, provById, cityByIdx, loadDongs, dongs: () => ({ DONGS: dongs.list, dongsOf: dongs.of }),
     go: (t) => { hint?.dismiss(); if (t.province) openProvince(t.province, true); else if (t.dong != null) flyToDong(t.dong); else flyTo(t.city); } });
 
   // ---- shortcuts and help ----
