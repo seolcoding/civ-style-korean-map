@@ -56,8 +56,11 @@ jobs:
           print("JSON files OK" if not bad else f"{bad} broken"); sys.exit(1 if bad else 0)
           EOF
       - name: JS 문법 검사
+        # web/js 는 ES 모듈이다. .js 를 그대로 --check 하면 CommonJS 로 읽어서 모듈 최상위의 이름 중복 같은 오류를 놓친다.
         run: |
-          for f in web/js/*.js tools/*.mjs; do node --check "$f" || exit 1; done
+          d=$(mktemp -d)
+          for f in web/js/*.js; do cp "$f" "$d/$(basename "${f%.js}").mjs"; node --check "$d/$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
+          for f in tools/*.mjs; do node --check "$f" || exit 1; done
       - name: Python 문법 검사
         run: python3 -m compileall -q scripts
 

@@ -45,7 +45,7 @@
   <div class="brand"><span class="seal" aria-hidden="true"></span><span class="brand-name">대한민국</span></div>
   <div id="nation-yields" class="yields"></div>
   <div class="search">
-    <input id="search" type="search" placeholder="우리 동네 찾기 — 예: 강남구, 사직동" autocomplete="off" spellcheck="false" aria-label="우리 동네 찾기 (시·군·구, 동 이름)" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+    <input id="search" type="search" placeholder="우리 동네 찾기 — 예: 강남구, 사직동" autocomplete="off" spellcheck="false" aria-label="우리 동네 찾기 (시·군·구, 동 이름. 비워 두면 시도부터 골라 들어간다)" title="이름을 치거나, 비워 둔 채 눌러 시도 → 시군구 → 동 순서로 고른다" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
     <ul id="search-results" role="listbox" aria-label="찾은 곳"></ul>
   </div>
   <nav class="top-actions" aria-label="도구">
@@ -85,6 +85,7 @@
     <label class="tb-chg"><input type="checkbox" id="tb-change"><span>변화</span></label>
   </div>
   <div id="hint" role="note" hidden></div>
+  <div id="compare-tray" role="group" aria-label="비교에 담은 곳" hidden></div>
   <div id="tooltip" role="tooltip" hidden></div>
   <aside id="city-panel" aria-label="도시 정보" hidden></aside>
   <button id="btn-about" type="button" class="site-foot" title="출처 표기, 면책, 오류 신고, 정정 기록">정보 · 출처</button>
@@ -111,6 +112,11 @@
     <p class="dlg-lede">지도에 담긴 데이터에서 바로 계산한 관찰이다. 도시 이름을 누르면 그 도시로 간다.</p>
     <div class="body"></div>
   </div>
+</dialog>
+
+<dialog id="compare-dialog" class="sheet" aria-labelledby="dlg-cmp-t">
+  <header class="dlg-head"><h2 id="dlg-cmp-t" tabindex="-1" autofocus>나란히 비교</h2><form method="dialog"><button class="icon-btn" aria-label="닫기"></button></form></header>
+  <div class="dlg-body"></div>
 </dialog>
 
 <dialog id="explorer-dialog" class="sheet" aria-labelledby="dlg-ex-t">

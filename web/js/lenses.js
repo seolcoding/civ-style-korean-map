@@ -1,5 +1,6 @@
 // Lens definitions: what each map layer measures, its range and its words. Colours come from palettes.js (a lens only
 // names the ramp it uses there), icons from icons.js.
+import { fmt, fmtYield, quantile } from "./numbers.js";
 import { YIELD_COLORS, URBAN_CLASS, BIVARIATE, CATALOG_PALETTE, LENS_PALETTE, stopsOf, lensStops, accentOf } from "./palettes.js";
 
 export const YIELDS = {
@@ -37,7 +38,7 @@ export const bandOf = (L, v) => (v == null || Number.isNaN(v) || !L.bands ? "" :
 export const bands = (...pairs) => pairs.map(([to, label]) => ({ to, label }));
 export const UPDOWN = bands([0, "감소"], [Infinity, "증가"]);
 
-export function makeLenses(W, cityAt, cities, provinces, catalog, { fmt, fmtYield, hexRgb, nation = {} }) {
+export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation = {} }) {
   const nProv = provinces.length;
   const has = (k) => cities.some((c) => c[k] != null);
   // per-hex arrays: whether the grid has one at all (tiles/ fetches each on first use; W.has comes from world.js)
@@ -49,10 +50,10 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { fmt, fmtYiel
   // cities, or (diverging lenses) a symmetric span around `mid` reaching the 95th percentile of the distance from it.
   const sorted = (k) => cities.map((c) => c[k]).filter((v) => v != null && !Number.isNaN(v)).sort((a, b) => a - b);
   const span = (k, mid, log) => {
-    const a = sorted(k), q = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+    const a = sorted(k);
     if (!a.length) return [0, 1];
-    if (mid != null) { const d = q(a.map((v) => Math.abs(v - mid)).sort((x, y) => x - y), 0.95) || 1; return [mid - d, mid + d]; }
-    let lo = q(a, 0.02), hi = q(a, 0.98);
+    if (mid != null) { const d = quantile(a.map((v) => Math.abs(v - mid)).sort((x, y) => x - y), 0.95) || 1; return [mid - d, mid + d]; }
+    let lo = quantile(a, 0.02), hi = quantile(a, 0.98);
     if (log && lo <= 0) lo = a.find((v) => v > 0) ?? 1;
     if (!(hi > lo)) hi = lo > 0 ? lo * 1.5 : lo + 1;
     return [lo, hi];

@@ -1,11 +1,14 @@
 import { lucide } from "./icons.js";
+import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
+import { cityPanelHtml } from "./citypanel.js";
+import { initCompare } from "./compare.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
 import { searchCities, searchDongs, matcher } from "./search.js";
-import { SHARE_FORMATS, CARD_FORMATS } from "./formats.js";
+import { SHARE_FORMATS } from "./formats.js";
 import { makeLenses, YIELDS, lensIcon, GROUP_ICONS, bandOf } from "./lenses.js";
 import { SITE, siteReady, ATTRIBUTION } from "./site.js";
-import { UI, YIELD_COLORS, HEALTH_COLOR, OTHER_COLOR, CITIZEN_COLORS, PROV_COLORS, TERRAIN_COLORS, POWER_COLORS, FAC_COLORS, NA, naPattern, inkOn } from "./palettes.js";
+import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, POWER_COLORS, FAC_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
 import { citySize, bannerLabel, measureBanner, makeMetros, paintBanner, paintPin } from "./banner.js";
 import { stage, stagesDone, handoff } from "./stages.js";
@@ -28,17 +31,6 @@ const ICON = {
   growth: lucide("trending-up", UI.nacre), heritage: lucide("landmark", YIELD_COLORS.gold), factory: lucide("factory", UI.nacre),
 };
 
-const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? "–" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: d }));
-function fmtKo(n) {
-  if (n == null) return "–";
-  const a = Math.abs(n);
-  if (a >= 1e8) return (n / 1e8).toFixed(a >= 1e9 ? 0 : 1) + "억";
-  if (a >= 1e4) return (n / 1e4).toFixed(a >= 1e6 ? 0 : 1).replace(/\.0$/, "") + "만";
-  return fmt(n);
-}
-// 억원 → "12.3조원" / "4,560억원"
-const fmtWon = (eok) => (eok >= 1e4 ? (eok / 1e4).toFixed(eok >= 1e5 ? 0 : 1) + "조원" : fmt(eok) + "억원");
-const fmtYield = (k, v) => (k === "gold" ? fmtWon(v) : k === "food" ? fmt(v) + " ha" : fmt(v) + "명");
 function ramp(stops) {
   const s = stops.map(hexRgb);
   return (t) => {
@@ -82,7 +74,7 @@ export async function main() {
   // the same key from a city or a province
   for (const p of provinces) { for (const [k, v] of Object.entries(p.agg || {})) if (!(k in p)) p[k] = v; p.isProv = true; }
   const cityAt = (i) => cityOfOwner(W.owner[i]);
-  const lenses = makeLenses(W, cityAt, cities, provinces, [], { fmt, fmtYield, hexRgb, nation });
+  const lenses = makeLenses(W, cityAt, cities, provinces, [], { hexRgb, nation });
   const groupLenses = (list) => { // keep each group's lenses together (one heading per group), groups in order of first appearance
     const order = [...new Set(list.map((l) => l.group))];
     return order.flatMap((g) => list.filter((l) => l.group === g));
@@ -145,7 +137,6 @@ export async function main() {
   // whose values, colour range and format are those of the unit. Everything on screen reads the view.
   const nativeKind = (L) => (L.bivar || isCityLens(L) ? "c" : "h");
   const canUnit = (L) => !!((L.stops || L.bivar) && (L.unitVal || L.bivar));
-  const quant = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
   // colour range of a lens over a set of units: 16 시도 → min–max; 230 시군구 → 2nd–98th percentile;
   // a diverging lens keeps its reference value at the centre and reaches the farthest unit (95th percentile for cities)
   function unitRange(L, kind, vals) {
@@ -154,11 +145,11 @@ export async function main() {
     if (!a.length) return [L.min, L.max];
     if (L.mid != null) {
       const d = a.map((v) => Math.abs(log ? Math.log(v / L.mid) : v - L.mid)).sort((x, y) => x - y);
-      const sp = (kind === "p" ? d.at(-1) : quant(d, 0.95)) || (log ? 1 : Math.abs(L.mid) || 1);
+      const sp = (kind === "p" ? d.at(-1) : quantile(d, 0.95)) || (log ? 1 : Math.abs(L.mid) || 1);
       return log ? [L.mid / Math.exp(sp), L.mid * Math.exp(sp)] : [L.mid - sp, L.mid + sp];
     }
-    const lo = kind === "p" ? a[0] : quant(a, 0.02);
-    let hi = kind === "p" ? a.at(-1) : quant(a, 0.98);
+    const lo = kind === "p" ? a[0] : quantile(a, 0.02);
+    let hi = kind === "p" ? a.at(-1) : quantile(a, 0.98);
     if (!(hi > lo)) hi = lo > 0 ? lo * 1.5 : lo + 1;
     return [lo, hi];
   }
@@ -431,7 +422,7 @@ export async function main() {
     const paintBanners = layoutBanners();
     drawSurroundLabels();
     drawIcons();
-    for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
+    for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
     if (state.selected) { // dark casing, then the nacre line
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -475,14 +466,9 @@ export async function main() {
 
   const outlineCity = (city, color, w) => outlineCells(city.cells, color, w);
   function outlineCells(list, color, w) {
-    const cells = new Set(list);
+    const e = G.outline(list);
     ctx.beginPath();
-    for (const i of list) for (const j of G.nb(i)) if (!cells.has(j)) {
-      const dx = G.cx[j] - G.cx[i], dy = G.cy[j] - G.cy[i];
-      const sc = G.corners.map((p, k) => [p[0] * dx + p[1] * dy, k]).sort((a, b) => b[0] - a[0]);
-      const a = G.corners[sc[0][1]], b = G.corners[sc[1][1]];
-      ctx.moveTo(G.cx[i] + a[0], G.cy[i] + a[1]); ctx.lineTo(G.cx[i] + b[0], G.cy[i] + b[1]);
-    }
+    for (let j = 0; j < e.length; j += 4) { ctx.moveTo(e[j], e[j + 1]); ctx.lineTo(e[j + 2], e[j + 3]); }
     ctx.strokeStyle = color; ctx.lineWidth = w / cam.s; ctx.stroke();
   }
 
@@ -490,17 +476,8 @@ export async function main() {
   const provOutlines = {};
   function provOutline(p) {
     if (provOutlines[p.id]) return provOutlines[p.id];
-    const idx = provIdx.indexOf(p.id), out = [];
-    for (const i of landIdx) {
-      if (W.province[i] !== idx) continue;
-      for (const j of G.nb(i)) if (W.province[j] !== idx) {
-        const dx = G.cx[j] - G.cx[i], dy = G.cy[j] - G.cy[i];
-        const sc2 = G.corners.map((q, k) => [q[0] * dx + q[1] * dy, k]).sort((a, b) => b[0] - a[0]);
-        const a = G.corners[sc2[0][1]], b = G.corners[sc2[1][1]];
-        out.push(G.cx[i] + a[0], G.cy[i] + a[1], G.cx[i] + b[0], G.cy[i] + b[1]);
-      }
-    }
-    return (provOutlines[p.id] = new Float32Array(out));
+    const idx = provIdx.indexOf(p.id);
+    return (provOutlines[p.id] = new Float32Array(G.outline(landIdx.filter((i) => W.province[i] === idx), (j) => W.province[j] === idx)));
   }
 
   // ---- wonders and facility badges ----
@@ -516,7 +493,7 @@ export async function main() {
   function makePlacer(ui = []) {
     const raw = ui.slice(), boxes = [];
     const free = (b) => !raw.some((p) => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
-    const add = (b, kind = "logo", name = "") => { if (typeof kind === "number") kind = "logo"; raw.push(b); boxes.push({ kind, name, box: b, priority: PRIO[kind] ?? PRIO.logo }); return true; }; // (logos.js passes a number for its priority)
+    const add = (b, kind, name = "") => { raw.push(b); boxes.push({ kind, name, box: b, priority: PRIO[kind] }); return true; };
     // a name cut in half by the map's edge (under the top bar, off the side) is worse than no name
     const cut = (b, kind) => (kind === "banner" || kind === "selected" || kind === "label") && b[2] > 0 && b[0] < vw && b[3] > 0 && b[1] < vh && b[1] < 0;
     return { boxes, raw, free, add, tryPlace: (b, kind, name) => !cut(b, kind) && free(b) && add(b, kind, name) };
@@ -526,8 +503,7 @@ export async function main() {
   let rimOf = null, rim = new Set();
   function rimCells(c) {
     if (c === rimOf) return rim;
-    rimOf = c; rim = new Set();
-    if (c) { const own = new Set(c.cells); for (const i of c.cells) for (const j of G.nb(i)) if (!own.has(j)) { rim.add(i); rim.add(j); } }
+    rimOf = c; rim = c ? G.rim(c.cells) : new Set();
     return rim;
   }
   let wonderSpots = [];
@@ -611,7 +587,7 @@ export async function main() {
       }
       iconHits.push({ x, y, r, wonder: w });
     }
-    for (const h of LG.drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected: state.selected, avoid: placer.raw })) { iconHits.push(h); placer.tryPlace([h.x - h.r, h.y - h.r, h.x + h.r, h.y + h.r], "site", (h.park || h.site)?.name); } // national parks, heritage sites
+    for (const h of LG.drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected: state.selected, avoid: placer.raw, placer })) { iconHits.push(h); placer.tryPlace([h.x - h.r, h.y - h.r, h.x + h.r, h.y + h.r], "site", (h.park || h.site)?.name); } // national parks, heritage sites
     const badge = (x, y, ch, color, r) => {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
       ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
@@ -670,7 +646,7 @@ export async function main() {
   // Banners follow the 비교 단위: one per 시도 (at its `centre`) in 시도 mode, cities otherwise. With a value lens on,
   // the chip shows that unit's value of the lens; 지형 and 행정구역 keep the Civ size number.
   // the floating panels, in canvas coordinates: a banner under one of them is moved (시도) or left out (city)
-  const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel"].map($);
+  const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel", "#compare-tray"].map($);
   function uiBoxes() {
     const o = canvas.getBoundingClientRect(), out = [];
     for (const el of UI_BOXES) { if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width && r.height) out.push([r.left - o.left - 2, r.top - o.top - 2, r.right - o.left + 2, r.bottom - o.top + 2]); }
@@ -914,7 +890,7 @@ export async function main() {
     chipTimer = setTimeout(hideChip, 2000);
     draw();
   }
-  const cityShort = (c) => c.name.replace(/특별자치시|특별시|광역시/, "");
+  const cityShort = (c) => shortName(c.name);
   const valRow = (label, V, v) => { const b = bandOf(V, v); return `<div class="row"><span>${label}</span><b>${v == null || Number.isNaN(v) ? "자료 없음" : V.fmt(v)}${b ? ` <span class="t-band">· ${b}</span>` : ""}</b></div>`; };
   const rankLine = (V, r) => { const k = rankIn(V, r); return k ? `${V.unit.name} ${V._rkN}곳 중 ${k}위` : ""; };
   // Tile tip, kept to a name, the lens value of the unit on screen and one secondary line. Shift adds the tile's detail.
@@ -987,36 +963,10 @@ export async function main() {
     }
     placeTip(x, y);
   }
-  // ---- citizens: the workforce as Civ specialists ----
-  const CITIZEN = Object.fromEntries(Object.entries({
-    food: ["농어민", ["농업"]], production: ["장인·기술자", ["광업", "제조업", "전기", "수도", "건설"]], gold: ["상인", ["도매", "운수", "금융", "부동산", "사업시설"]],
-    science: ["학자·엔지니어", ["정보통신", "전문과학", "교육"]], culture: ["예술가·요리사", ["예술", "숙박"]], health: ["의료인", ["보건"]], other: ["그 밖의 시민", ["협회"]],
-  }).map(([k, [name, inds]]) => [k, { name, inds, color: CITIZEN_COLORS[k] }]));
-  const citGroup = (ind) => Object.keys(CITIZEN).find((g) => CITIZEN[g].inds.some((k) => ind.startsWith(k))) || "other";
-  const natJobs = {};
-  for (const c of cities) for (const [ind, v] of Object.entries(c.jobs)) natJobs[citGroup(ind)] = (natJobs[citGroup(ind)] || 0) + v;
-  const natTotal = Object.values(natJobs).reduce((a, b) => a + b, 0);
-  function citizens(c) {
-    const g = {};
-    for (const [ind, v] of Object.entries(c.jobs)) g[citGroup(ind)] = (g[citGroup(ind)] || 0) + v;
-    const tot = Object.values(g).reduce((a, b) => a + b, 0) || 1;
-    const total = Math.max(1, Math.min(30, citySize(c.population) * 2));
-    // largest-remainder apportionment of `total` pips
-    const keys = Object.keys(CITIZEN);
-    const raw = keys.map((k) => ((g[k] || 0) / tot) * total);
-    const n = raw.map(Math.floor);
-    let left = total - n.reduce((a, b) => a + b, 0);
-    raw.map((r, k) => [r - n[k], k]).sort((a, b) => b[0] - a[0]).forEach(([, k]) => { if (left > 0) { n[k]++; left--; } });
-    const pips = keys.flatMap((k, j) => Array(n[j]).fill(k));
-    const rows = keys.filter((k) => k !== "other").map((k) => {
-      const sh = (g[k] || 0) / tot, ns = (natJobs[k] || 0) / natTotal;
-      return { g: k, oneIn: sh ? Math.round(1 / sh) : null, natOneIn: Math.round(1 / ns), ratio: sh / ns };
-    });
-    return { total, pips, rows };
-  }
-
   // ---- city panel ----
   const panel = $("#city-panel");
+  const compare = initCompare({ cities, YIELDS, provName: (c) => provById[c.province].name, dialog: $("#compare-dialog"), tray: $("#compare-tray"),
+    flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
   const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
@@ -1056,118 +1006,10 @@ export async function main() {
     document.body.classList.add("panel-open");
     const p = provById[c.province];
     const pc = PROV_COLORS[c.province];
-    const maxRank = cities.length;
-    const yrows = Object.entries(YIELDS).map(([k, Y]) => {
-      const v = c.yields[k], rank = c.ranks[k];
-      return `<div class="yield-row"><span>${ICON[k]}</span><span class="name">${Y.name}<small>${Y.what}${vt("yields." + k)}</small></span>
-        <span class="val">${fmtYield(k, v)}<small>전국 ${rank}위</small></span>
-        <div class="bar"><i style="width:${(100 * (1 - (rank - 1) / maxRank)).toFixed(0)}%;background:${Y.color}"></i></div></div>`;
-    }).join("");
-    const jobs = Object.entries(c.jobs).sort((a, b) => b[1] - a[1]);
-    const jmax = Math.max(1, ...jobs.map((j) => j[1]));
-    const groupOf = (ind) => { const g = citGroup(ind); return g === "other" ? null : g; };
-    const jobRows = jobs.map(([ind, v]) => `<div class="job"><span class="lbl" title="${ind}">${ind}</span><span class="b" style="width:${(100 * v / jmax).toFixed(1)}%;background:${groupOf(ind) ? CITIZEN[groupOf(ind)].color : OTHER_COLOR}"></span><span class="n">${fmtKo(v)}</span></div>`).join("");
-    const hmax = Math.max(...c.age_hist);
-    const labels = ["0", "5", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "60", "65", "70", "75", "80", "85", "90", "95", "100+"];
-    const pyr = c.age_hist.map((v, k) => ({ v, k })).reverse().map(({ v, k }) => `<div class="pyr-row ${k >= 13 ? "old" : ""}"><span>${labels[k]}</span><div class="b" style="width:${(100 * v / hmax).toFixed(1)}%"></div></div>`).join("");
-    const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 불가사의</h3><div class="districts">${c.wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : "";
-    const her = Object.entries(c.heritage).map(([k, v]) => `${k} ${v}`).join(" · ");
-    const powerByKind = {};
-    for (const pw of c.power) { const k = (POWER[pw.source] || POWER.other)[2]; powerByKind[k] = (powerByKind[k] || 0) + pw.mw; }
-    const infra = [
-      c.universities.length ? `<div class="row2"><span>대학</span><span>${c.universities.length}곳 <small>${c.universities.slice(0, 4).map((u) => u.name).join(", ")}${c.universities.length > 4 ? " 외" : ""}</small></span></div>` : "",
-      c.power.length ? `<div class="row2"><span>발전</span><span>${fmt(c.power_mw)} MW <small>${Object.entries(powerByKind).map(([k, v]) => `${k} ${fmt(v)}`).join(" · ")}</small></span></div>` : "",
-      c.airports.length ? `<div class="row2"><span>공항</span><span>${c.airports.map((a) => a.name).join(", ")}</span></div>` : "",
-      c.ports.length ? `<div class="row2"><span>항만</span><span>${c.ports.map((a) => a.name).join(", ")}</span></div>` : "",
-      c.parks.length ? `<div class="row2"><span>국립공원</span><span>${c.parks.join(", ")}</span></div>` : "",
-      her ? `<div class="row2"><span>국가유산</span><span>${her}</span></div>` : "",
-      c.faith.christian + c.faith.buddhist ? `<div class="row2"><span>종교시설</span><span>교회 ${c.faith.christian} · 절 ${c.faith.buddhist} <small>(OSM)</small></span></div>` : "",
-    ].join("");
-    const infraSec = infra ? `<section class="cp-section" id="sec-infra"><h3>시설과 유산</h3><div class="infra">${infra}</div></section>` : "";
-    const title = c.title ? `<div class="cp-title" title="${c.title.why}">칭호 · ${c.title.name}</div>` : "";
-    const civDistricts = (c.districts_civ || []).length ? `<section class="cp-section"><h3>${ICON.factory} 구역</h3><div class="civd">${c.districts_civ.map((d) => `<div class="civd-row"><span class="civd-ico" data-k="${d.key}"></span><b>${d.name}</b><small>${d.why}</small></div>`).join("")}${c.title ? `<div class="civd-title">칭호 <b>${c.title.name}</b> · ${c.title.why}</div>` : ""}</div></section>` : "";
-    const cit = citizens(c);
-    const citSec = `<section class="cp-section"><h3>${ICON.people} 시민 ${cit.total}명 <small>일자리 ${fmt(c.jobs_total)}개를 ${cit.total}명으로 줄여 그림</small></h3>
-      <div class="pips">${cit.pips.map((g) => `<span class="pip${g === "other" ? " other" : ""}" style="background:${CITIZEN[g].color}" title="${CITIZEN[g].name}"></span>`).join("")}</div>
-      <div class="cit-rows">${cit.rows.map((r) => `<div class="cit-row"><span class="dot" style="background:${CITIZEN[r.g].color}"></span><span>${CITIZEN[r.g].name}</span><span>${r.oneIn ? `${r.oneIn}명 중 1명` : "–"}</span><small class="${r.ratio >= 1.5 ? "hi" : r.ratio <= 0.67 ? "lo" : ""}">전국 ${r.natOneIn}명 중 1명</small></div>`).join("")}</div></section>`;
-    // facts as label · value rows, grouped; the small line under a value is its rank and reference period
-    const rk = (k) => (c.ranks?.[k] != null ? `${c.ranks[k]}위` : "");
-    const pc1 = (v, d = 1) => (v * 100).toFixed(d) + "%", sg = (v) => (v > 0 ? "+" : "");
-    const fact = (ok, label, value, key, note = "", sub = "") => (ok ? `<div><dt>${label}${sub ? `<small>${sub}</small>` : ""}</dt><dd>${value}<small>${[note, VT[key] != null ? VT[key] : ""].filter(Boolean).join(" · ")}</small></dd></div>` : "");
-    const factSec = (id, head, rows) => (rows.join("") ? `<section class="cp-section" id="${id}"><h3>${head}</h3><dl class="facts">${rows.join("")}</dl></section>` : "");
-    const ex = c.extinction_risk;
-    const peopleSec = factSec("sec-people", `${ICON.people} 사람`, [
-      fact(ex != null, "인구 재생산 지표", ex?.toFixed(2), "extinction_risk", ex == null ? "" : `구간 ${bandOf(lenses.find((l) => l.id === "extinction") || {}, ex)}`, "지방소멸위험지수 · 20~39세 여성 ÷ 65세 이상"),
-      fact(c.pop_change_10y != null, "10년 인구 증감", sg(c.pop_change_10y) + pc1(c.pop_change_10y ?? 0), "pop_change_10y"),
-      fact(c.tfr != null, "합계출산율", c.tfr?.toFixed(2) + "명", "tfr", rk("tfr")),
-      fact(c.youth_net_migration_rate != null, "청년 순이동", sg(c.youth_net_migration_rate) + c.youth_net_migration_rate?.toFixed(1) + "‰", "youth_net_migration_rate", "", "20~34세, 천 명당"),
-      fact(c.single_hh_share != null, "1인가구", pc1(c.single_hh_share ?? 0), "single_hh_share"),
-      fact(c.elderly_alone_share != null, "독거노인 가구", pc1(c.elderly_alone_share ?? 0), "elderly_alone_share"),
-      fact(c.foreign_share != null, "외국인 주민", pc1(c.foreign_share ?? 0), "foreign_share", rk("foreign_share")),
-      fact(c.degree_share != null, "대졸 이상", pc1(c.degree_share ?? 0), "degree_share"),
-    ]);
-    const workSec = factSec("sec-work", `${lucide("wallet", UI.nacre)} 일과 집`, [
-      fact(c.wage_avg_manwon != null, "평균 급여", fmt(c.wage_avg_manwon) + "만원", "wage_avg_manwon", rk("wage_avg_manwon")),
-      fact(c.employment_rate != null, "고용률", c.employment_rate?.toFixed(1) + "%", "employment_rate", rk("employment_rate")),
-      fact(c.workers_here != null, "일터 종사자", fmt(c.workers_here) + "명", "workers_here", "", `주민 한 명당 ${c.population ? (c.workers_here / c.population).toFixed(2) : "–"}`),
-      fact(c.doctors_per_1000 != null, "의사", c.doctors_per_1000?.toFixed(2) + "명", "doctors_per_1000", rk("doctors_per_1000"), "인구 천 명당"),
-      fact(c.apt_price_per_m2_manwon != null, "아파트값", fmt(c.apt_price_per_m2_manwon) + "만원/㎡", "apt_price_per_m2_manwon", rk("apt_price_per_m2_manwon")),
-      fact(c.pir_years != null, "집값÷연봉", c.pir_years?.toFixed(1) + "년", "pir_years", rk("pir_years"), "전용 84㎡ ÷ 평균 급여"),
-      fact(c.vacant_share != null, "빈집", pc1(c.vacant_share ?? 0), "vacant_share"),
-      fact(c.land_forest != null, "산림", pc1(c.land_forest ?? 0, 0), "land_forest", "", c.land_farm != null ? `농지 ${pc1(c.land_farm, 0)}` : ""),
-    ]);
-    // trend sparklines from the timeline series
-    const spark = (key, label, f) => {
-      if (!TL) return "";
-      const ys = T.years, vs = T.series[key][c.id].map((v, k) => (v == null ? null : [ys[k], v])).filter(Boolean);
-      if (vs.length < 3) return "";
-      const W2 = 150, H2 = 34, x0 = vs[0][0], x1 = vs.at(-1)[0];
-      const lo = Math.min(...vs.map((v) => v[1])), hi = Math.max(...vs.map((v) => v[1]));
-      const X = (x) => ((x - x0) / (x1 - x0 || 1)) * W2, Y = (y) => H2 - 3 - ((y - lo) / (hi - lo || 1)) * (H2 - 6);
-      const d = vs.map(([x, y], k) => `${k ? "L" : "M"}${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join("");
-      const first = vs[0][1], lastv = vs.at(-1)[1];
-      return `<div class="spark"><div class="k">${label} <small>${vs[0][0]}→${vs.at(-1)[0]}</small></div>
-        <svg viewBox="0 0 ${W2} ${H2}" preserveAspectRatio="none"><path d="${d}"/></svg>
-        <div class="v">${f(first)} → <b>${f(lastv)}</b></div></div>`;
-    };
-    const trend = TL ? `<section class="cp-section" id="sec-trend"><h3>${ICON.growth} 추이</h3><div class="sparks">
-      ${spark("pop", "인구", fmtKo)}${spark("old_share", "고령인구", (v) => (v * 100).toFixed(1) + "%")}
-      ${spark("extinction", "인구 재생산 지표", (v) => v.toFixed(2))}${spark("grdp", "GRDP", fmtWon)}
-      ${spark("production", "생산 종사자", fmtKo)}${spark("food", "경지면적", (v) => fmtKo(v) + " ha")}</div></section>` : "";
-    const districts = c.districts.length ? `<section class="cp-section"><h3>구 <small>${c.districts.length}곳</small></h3><div class="districts">${c.districts.map((d) => `<span class="district">${d.name}<small>${fmtKo(d.population)}</small></span>`).join("")}</div></section>` : "";
     panel.style.setProperty("--prov", pc); panel.style.setProperty("--prov-ink", inkOn(pc));
-    const kpi = (v, k, key) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}${key ? vt(key) : ""}</div></div>`;
+    panel.innerHTML = cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, TL, T, FL, LG });
+    panel.querySelector(".cp-actions").append(compare.buttonFor(c));
     const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
-    panel.innerHTML = `<button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button>
-      <header class="cp-banner"><div class="cp-head">${LG.cityLogo(c, "cp-logo")}<div class="cp-id"><h2>${c.name}</h2>
-        <div class="prov"><button type="button" class="prov-link" data-prov="${p.id}" title="${p.name} 시도 패널 열기">${p.name}</button>${p.capital === c.id ? " · 도내 최대 도시" : ""}</div>${title}</div>
-        <div class="cp-size" title="도시 규모 (인구 1천 명의 2배수 단계)">${citySize(c.population)}</div>
-        <button type="button" class="cp-close icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></div>
-      <div class="cp-actions">${Object.entries(CARD_FORMATS).map(([k, f]) => `<button type="button" class="ghost" data-card="${k}" title="${c.name} 순위 카드를 PNG로 저장">${lucide("image")}카드 ${f.label}</button>`).join("")}
-        <button type="button" class="ghost" data-copy title="이 화면으로 오는 링크 복사">${lucide("link")}링크</button></div></header>
-      <nav class="cp-nav" aria-label="패널 안에서 이동"></nav>
-      <section class="cp-section" id="sec-top"><div class="stat-grid">
-        ${kpi(fmt(c.population), `인구 · 전국 ${c.ranks.population}위`, "population")}
-        ${kpi(fmt(c.density), `명/km² · ${c.ranks.density}위`, "density")}
-        ${kpi(`${fmt(c.area_km2, 1)}<small>km²</small>`, "면적")}
-        ${kpi(`${c.median_age}<small>세</small>`, `중위연령<span class="vt">고령 ${(c.old_share * 100).toFixed(1)}%${VT.median_age != null ? " · " + VT.median_age : ""}</span>`)}
-        ${kpi(`${fmt(c.grdp_per_capita_manwon)}<small>만원</small>`, `1인당 GRDP · ${c.ranks.grdp_per_capita_manwon}위`, "grdp_per_capita_manwon")}
-        ${kpi(c.growth == null ? "–" : (c.growth > 0 ? "+" : "") + (c.growth * 100).toFixed(1) + "%", `연평균 실질성장<span class="vt">${c.growth_from || ""}–${nation.vintage.grdp}</span>`)}
-      </div></section>
-      <section class="cp-section" id="sec-yield"><h3>산출</h3><div class="yield-rows">${yrows}</div></section>
-      ${peopleSec}
-      ${workSec}
-      <section class="cp-section" id="sec-dong" hidden></section>
-      ${civDistricts}
-      ${tradeSec(c)}
-      ${trend}
-      ${citSec}
-      <section class="cp-section" id="sec-jobs"><h3>업종별 종사자 <small>사업체 종사자 ${fmt(c.jobs_total)}명${vt("jobs_total")}</small></h3><div class="jobs">${jobRows}</div></section>
-      ${LG.citySection(c)}
-      ${infraSec}
-      ${wonders}
-      <section class="cp-section" id="sec-age"><h3>연령 구성${vt("age_hist")}</h3><div class="pyramid">${pyr}</div><div class="pyr-key"><span><i></i>64세 이하</span><span><i class="old"></i>65세 이상</span></div></section>
-      ${districts}`;
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();
@@ -1267,25 +1109,6 @@ export async function main() {
       if (k != null) flyToDong(k, { fly, record: false });
     });
   }
-  function tradeSec(c) {
-    if (!FL) return "";
-    const nm = (id) => cities.find((x) => x.id === id)?.name.replace(/특별시|광역시|특별자치시/, "") || "";
-    const rows = [];
-    const cm = FL.commute?.city?.[c.id];
-    if (cm) {
-      const outs = FL.commute.flows.filter((f) => f[0] === c.id).slice(0, 3).map((f) => `${nm(f[1])} ${fmtKo(f[2])}`).join(", ");
-      const ins = FL.commute.flows.filter((f) => f[1] === c.id).slice(0, 3).map((f) => `${nm(f[0])} ${fmtKo(f[2])}`).join(", ");
-      rows.push(`<div class="row2"><span>통근</span><span>주간인구 지수 <b>${cm.day_index}</b> ${cm.day_index >= 110 ? "· 낮에 인구가 늘어남" : cm.day_index <= 90 ? "· 낮에 인구가 줄어듦" : ""}<br><small>나가는 길 ${outs || "–"}<br>들어오는 길 ${ins || "–"}</small></span></div>`);
-    }
-    const mg = FL.migration?.city?.[c.id];
-    if (mg) {
-      const to = FL.migration.flows.filter((f) => f[0] === c.id).slice(0, 3).map((f) => nm(f[1])).join(", ");
-      rows.push(`<div class="row2"><span>이동 흐름</span><span>순이동 <b>${mg.net_rate > 0 ? "+" : ""}${mg.net_rate}‰</b> ${mg.net_rate < -5 ? "· 전출이 더 많음" : mg.net_rate > 5 ? "· 전입이 더 많음" : ""}<br><small>가장 많이 떠난 곳 ${to || "–"} (${FL.migration.year})</small></span></div>`);
-    }
-    const fr = FL.freight?.city?.[c.id];
-    if (fr) rows.push(`<div class="row2"><span>화물</span><span>철도 화물 발송 ${fmtKo(fr.out)}t · 도착 ${fmtKo(fr.in)}t <small>(${FL.freight.year})</small></span></div>`);
-    return rows.length ? `<section class="cp-section" id="sec-trade"><h3>${ICON.trade} 교역로</h3><div class="infra">${rows.join("")}</div></section>` : "";
-  }
   // 시도 패널 shares the side panel with the city panel; `frame` also moves the camera to show the whole province
   function openProvince(p, frame) {
     const changed = state.province !== p || !!state.selected;
@@ -1309,7 +1132,7 @@ export async function main() {
   // and a "불러오는 중" line, then fills in (if that 시도 is still the one open)
   function fillProvince(p) {
     const M = mods.province;
-    panel.innerHTML = M ? M.provincePanelHtml(p, { cities, provinces, nation, YIELDS, ICON, fmt, fmtYield, ecosVintage: sources.find((x) => x.id === "ecos")?.vintage, band: (v) => bandOf(EXT(), v), VT })
+    panel.innerHTML = M ? M.provincePanelHtml(p, { cities, provinces, nation, YIELDS, ICON, ecosVintage: sources.find((x) => x.id === "ecos")?.vintage, band: (v) => bandOf(EXT(), v), VT })
       : `<button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button><header class="cp-banner"><div class="cp-head"><div class="cp-id"><h2>${p.name}</h2></div>
         <button type="button" class="cp-close icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></div></header><p class="dlg-loading" role="status">불러오는 중…</p>`;
     if (M) LG.decorateProvince(panel, p);
@@ -1508,6 +1331,7 @@ export async function main() {
     if (L.series) { const y = TL.years[TL.clampYi(L)]; if (y !== L.years.at(-1)) st.y = y; if (TL.t.change) st.m = true; }
     if (flows.mode) st.f = flows.mode;
     if (state.unitPref !== "auto") st.u = state.unitPref;
+    if (compare.size) st.k = compare.ids().join(",");
     // camera as the world point at the centre of the view plus the scale, so it survives a different window size
     if (fitted && !camIsFit()) st.v = camV();
     return st;
@@ -1532,6 +1356,7 @@ export async function main() {
     if (c) { if (c !== state.selected) openCity(c); restoreDong(c, st.d || null, !st.v); }
     else if (pv) { if (pv !== state.province) openProvince(pv, false); }
     else if (state.selected || state.province) closeCity();
+    if (compare.set(st.k ? st.k.split(",") : []) && compare.size >= 2) compare.open(); // a link with k= opens the comparison
     setScene(sc);
     if (fitted) {
       if (sc) { if (sc.frame) frameCities(sc.frame); else if (vw <= 760) Object.assign(cam, fitCam(phoneCover())); else fit(); state.sceneCam = { ...cam }; } // phones: the whole country above the caption and the legend
@@ -1543,7 +1368,7 @@ export async function main() {
 
   // ---- 장면: curated views (scenes.js) ----
   const scenes = [];
-  const rebuildScenes = () => { if (mods.scenes) scenes.splice(0, scenes.length, ...mods.scenes.makeScenes({ cities, provinces, lenses, flowModes: flows.MODES, FL, T, fmt, fmtKo })); }; // (scenes.js arrives with stage 4)
+  const rebuildScenes = () => { if (mods.scenes) scenes.splice(0, scenes.length, ...mods.scenes.makeScenes({ cities, provinces, lenses, flowModes: flows.MODES, FL, T })); }; // (scenes.js arrives with stage 4)
   rebuildScenes();
   function sceneHolds() {
     const lensId = pendingLens || state.lens, s = state.scene.state, L = lenses.find((l) => l.id === lensId); // (a scene's lens may still be waiting for its tiles)
@@ -1571,8 +1396,7 @@ export async function main() {
     for (const id of idList) for (const i of cityByIdx[id]?.cells || []) { xs.push(G.cx[i]); ys.push(G.cy[i]); }
     if (!xs.length) return fit();
     xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
-    const q = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
-    const m = whole ? 0 : 1, x0 = (whole ? xs[0] : q(xs, 0.01)) - m, x1 = (whole ? xs.at(-1) : q(xs, 0.99)) + m, y0 = (whole ? ys[0] : q(ys, 0.01)) - m, y1 = (whole ? ys.at(-1) : q(ys, 0.99)) + m;
+    const m = whole ? 0 : 1, x0 = (whole ? xs[0] : quantile(xs, 0.01)) - m, x1 = (whole ? xs.at(-1) : quantile(xs, 0.99)) + m, y0 = (whole ? ys[0] : quantile(ys, 0.01)) - m, y1 = (whole ? ys.at(-1) : quantile(ys, 0.99)) + m;
     const phone = vw <= 760, open = !panel.hidden;
     const left = phone ? 0 : (vw > 1100 ? 216 : 188) + 24, right = open ? panelW() : 0, top = phone ? 8 : 0, bottom = phone ? (open ? vh * 0.52 : phoneCover()) : 96;
     const w = Math.max(80, vw - left - right), h = Math.max(80, vh - top - bottom);
@@ -1636,36 +1460,80 @@ export async function main() {
     `<span class="yield muted" title="중위연령">중위 ${nation.median_age}세</span>`;
 
   // ---- search ----
+  // Typing finds 시군구 and 행정동 by name. An empty box browses instead, in the same list: the 16 시도, then a 시도's
+  // 시군구, then a 시군구's 행정동. A row is { prov } / { drill: city } (a level down), { back } (a level up),
+  // { open: province } / city object / { dong } (go there and close the list).
   const input = $("#search"), list = $("#search-results");
-  let results = [], sel = 0;
+  let results = [], sel = 0, browse = null; // browse: null (시도) | { prov } | { city }
+  const morePeople = (a, b) => b.population - a.population;
+  function browseRows() {
+    if (browse?.prov) {
+      const p = browse.prov;
+      return [{ back: null, label: "시도 전체" }, { open: p }, ...cities.filter((c) => c.province === p.id).sort(morePeople).map((c) => ({ drill: c }))];
+    }
+    if (browse?.city) {
+      const c = browse.city, p = provById[c.province];
+      return [{ back: { prov: p }, label: p.name }, c, ...(dongsOf?.[c.id] || []).map((k) => ({ dong: k })).sort((x, y) => (DONGS[y.dong].pop || 0) - (DONGS[x.dong].pop || 0))];
+    }
+    return [...provinces].sort(morePeople).map((q) => ({ prov: q }));
+  }
+  const row = (k, name, note, cls = "") => `<li role="option" id="sr-${k}" aria-selected="${k === sel}" data-k="${k}"${cls ? ` class="${cls}"` : ""}><span>${name}</span><span class="muted">${note}</span></li>`;
   function renderResults() {
     input.setAttribute("aria-expanded", String(results.length > 0));
     if (results[sel]) input.setAttribute("aria-activedescendant", "sr-" + sel); else input.removeAttribute("aria-activedescendant");
-    list.innerHTML = results.map((c, k) => (c.dong != null
-      ? `<li role="option" id="sr-${k}" aria-selected="${k === sel}" data-k="${k}"><span>${DONGS[c.dong].name} · ${cityByIdx[DONGS[c.dong].city]?.name || ""}</span><span class="muted">동 · ${fmtKo(DONGS[c.dong].pop)}</span></li>`
-      : `<li role="option" id="sr-${k}" aria-selected="${k === sel}" data-k="${k}"><span>${c.name}</span><span class="muted">${provById[c.province].short} · ${fmtKo(c.population)}</span></li>`)).join("");
+    const empty = !input.value.trim();
+    list.innerHTML = results.map((r, k) => {
+      if (r.prov) return row(k, r.prov.name, `${r.prov.cities.length}곳 ›`, "sr-drill");
+      if (r.back !== undefined) return row(k, `‹ ${r.label}`, "", "sr-back");
+      if (r.open) return row(k, `${r.open.name} 전체`, "시도 보기");
+      if (r.drill) return row(k, r.drill.name, `${fmtKo(r.drill.population)} ›`, "sr-drill");
+      if (r.dong != null) return row(k, empty ? DONGS[r.dong].name : `${DONGS[r.dong].name} · ${cityByIdx[DONGS[r.dong].city]?.name || ""}`, `동 · ${fmtKo(DONGS[r.dong].pop)}`);
+      return row(k, empty ? `${r.name} 전체` : r.name, empty ? "시군구 보기" : `${provById[r.province].short} · ${fmtKo(r.population)}`);
+    }).join("");
     list.classList.toggle("open", results.length > 0);
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }
+  const showBrowse = () => { results = browseRows(); sel = browse ? 1 : 0; renderResults(); };
   // first visit: the search box is marked as the way in until it is used once
   const INVITE_KEY = "kan.search.used";
   try { if (!localStorage.getItem(INVITE_KEY)) input.parentElement.classList.add("invite"); } catch { /* private mode */ }
   input.addEventListener("focus", () => { input.parentElement.classList.remove("invite"); try { localStorage.setItem(INVITE_KEY, "1"); } catch { /* ignore */ } }, { once: true });
+  input.addEventListener("focus", () => { if (!input.value.trim()) showBrowse(); });
   input.addEventListener("input", () => {
     const q = input.value.trim();
+    if (!q) { showBrowse(); return; }
     // cities first, then 행정동 (once dongs.json is in; it is asked for when the box is first used)
-    const find = () => { const cs = q ? searchCities(cities, q, DONGS ? 7 : 10) : []; return q && DONGS ? [...cs, ...searchDongs(DONGS, q).filter((k) => cityByIdx[DONGS[k].city]).map((k) => ({ dong: k }))] : cs; };
+    const find = () => { const cs = searchCities(cities, q, DONGS ? 7 : 10); return DONGS ? [...cs, ...searchDongs(DONGS, q).filter((k) => cityByIdx[DONGS[k].city]).map((k) => ({ dong: k }))] : cs; };
     results = find();
     sel = 0; renderResults();
-    if (!DONGS && q) loadDongs().then(() => { if (DONGS && input.value.trim() === q) { results = find(); sel = Math.min(sel, results.length - 1); renderResults(); } });
+    if (!DONGS) loadDongs().then(() => { if (DONGS && input.value.trim() === q) { results = find(); sel = Math.min(sel, results.length - 1); renderResults(); } });
   });
-  const pickResult = (r) => { hint?.dismiss(); return r.dong != null ? flyToDong(r.dong) : flyTo(r); };
+  const close = () => { results = []; renderResults(); };
+  // a row that moves within the list keeps it open; one that goes somewhere closes it (and returns true)
+  function pickResult(r) {
+    if (r.prov || r.drill || r.back !== undefined) {
+      browse = r.prov ? { prov: r.prov } : r.drill ? { city: r.drill } : r.back;
+      showBrowse();
+      if (browse?.city && !DONGS) { const c = browse.city; loadDongs().then(() => { if (browse?.city === c && !input.value.trim()) showBrowse(); }); }
+      input.focus({ preventScroll: true });
+      return false;
+    }
+    hint?.dismiss();
+    if (r.open) openProvince(r.open, true); else if (r.dong != null) flyToDong(r.dong); else flyTo(r);
+    browse = null;
+    return true;
+  }
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { sel = Math.min(results.length - 1, sel + 1); renderResults(); e.preventDefault(); }
     else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); renderResults(); e.preventDefault(); }
-    else if (e.key === "Enter" && results[sel]) { pickResult(results[sel]); results = []; renderResults(); input.blur(); }
-    else if (e.key === "Escape") { results = []; renderResults(); input.blur(); }
+    else if (e.key === "Enter" && results[sel]) { if (pickResult(results[sel])) { close(); input.blur(); } }
+    else if (e.key === "Backspace" && !input.value && browse) { pickResult({ back: browse.city ? { prov: provById[browse.city.province] } : null }); e.preventDefault(); }
+    else if (e.key === "Escape") { close(); input.blur(); }
   });
-  list.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li) { pickResult(results[+li.dataset.k]); results = []; renderResults(); } });
+  // (pointerdown keeps the focus in the box while a row is pressed)
+  list.addEventListener("pointerdown", (e) => { if (e.target.closest("li")) e.preventDefault(); });
+  list.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li && pickResult(results[+li.dataset.k])) close(); });
+  document.addEventListener("pointerdown", (e) => { if (results.length && !e.target.closest(".search")) close(); });
 
   // ---- shortcuts and help ----
   const stepLens = (d) => { const k = lenses.findIndex((l) => l.id === (pendingLens || state.lens)); setLens(lenses[(k + d + lenses.length) % lenses.length].id); dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); };
@@ -1714,7 +1582,6 @@ export async function main() {
     const hov = state.hover; state.hover = -1; render(); // no hover outline in the picture
     const tick = (v) => (L.tick ? L.tick(v) : L.fmt(v).replace(/명\/km²| ha|명/, ""));
     const year = L.series ? `${TL.years[TL.clampYi(L)]}년${TL.t.change ? ` (${TL.years[TL.t.baseYi]}년 대비)` : ""}` : "";
-    const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
     const open = !panel.hidden && vw > 760; // the side panel covers the right of the map: centre the crop on what is visible
     shareBtn.disabled = true;
     try {
@@ -1724,7 +1591,7 @@ export async function main() {
           bands: (L.bands || []).map((b) => [b.to === Infinity ? 1 : Math.min(1, Math.max(0, lensT(L, b.to))), b.label]) }, formula: L.formula } : { formula: L.formula },
         centreY: vw <= 760 ? 0.42 : 0.5,
         caption: { scene: state.scene ? { title: state.scene.title, caption: state.scene.caption } : null, lens: L.name + (L.agg && L.kind === "p" ? " · 시도 단위" : L.agg && nativeKind(L.base) === "h" ? " · 시군구 단위" : "") + (flows.mode ? ` + ${flows.MODES[flows.mode].name}` : ""), year, city: state.selected?.name || state.province?.name || "", credit: almanac?.credit(L) || "",
-          file: `hanbando-${state.scene ? state.scene.id + "-" : ""}${L.id}${L.series ? "-" + TL.years[TL.clampYi(L)] : ""}${state.selected ? "-" + state.selected.id : ""}${format ? "-" + format.replace(":", "x") : ""}-${ymd}.png` } });
+          file: `hanbando-${state.scene ? state.scene.id + "-" : ""}${L.id}${L.series ? "-" + TL.years[TL.clampYi(L)] : ""}${state.selected ? "-" + state.selected.id : ""}${format ? "-" + format.replace(":", "x") : ""}-${ymd()}.png` } });
     } finally { shareBtn.disabled = false; state.hover = hov; draw(); }
   }
   // ---- link copy / share sheet, with a toast ----
@@ -1830,19 +1697,14 @@ export async function main() {
         g.closePath(); g.fillStyle = cardFills[i] === NA.key ? NA.fill : cardFills[i]; g.globalAlpha = mine.has(i) || W.owner[i] < 0 ? 1 : 0.42; g.fill();
       }
       g.globalAlpha = 1; g.beginPath();
-      for (const i of c.cells) for (const j of G.nb(i)) if (!mine.has(j)) {
-        const dx = G.cx[j] - G.cx[i], dy = G.cy[j] - G.cy[i];
-        const e = k.map((p, n) => [p[0] * dx + p[1] * dy, n]).sort((a, b) => b[0] - a[0]);
-        const a = k[e[0][1]], b = k[e[1][1]];
-        g.moveTo(ox + (G.cx[i] + a[0]) * s, oy + (G.cy[i] + a[1]) * s); g.lineTo(ox + (G.cx[i] + b[0]) * s, oy + (G.cy[i] + b[1]) * s);
-      }
+      const e = G.outline(c.cells, (j) => mine.has(j));
+      for (let j = 0; j < e.length; j += 4) { g.moveTo(ox + e[j] * s, oy + e[j + 1] * s); g.lineTo(ox + e[j + 2] * s, oy + e[j + 3] * s); }
       g.lineCap = "round"; g.strokeStyle = "rgba(15,23,30,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
       g.strokeStyle = UI.pearl; g.lineWidth = Math.max(1.5, w / 180); g.stroke();
     };
-    const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
     return saveCityCard({ name: c.name, province: provById[c.province].name, title: c.title?.name || "", color: PROV_COLORS[c.province] || UI.nacre, hero, stats, drawMap, lens: L.name,
       // the line at the foot credits the figures printed on the card: the headline first, then the four below it
-      credit: almanac?.creditIds([...hero.src, ...stats.map((x) => x.src)]) || "행정안전부 · 통계청", file: `hanbando-card-${c.id}-${L.id}-${format.replace(":", "x")}-${ymd}.png` }, format);
+      credit: almanac?.creditIds([...hero.src, ...stats.map((x) => x.src)]) || "행정안전부 · 통계청", file: `hanbando-card-${c.id}-${L.id}-${format.replace(":", "x")}-${ymd()}.png` }, format);
   }
 
   // ---- menus: a popover under a top-bar button, a bottom sheet over a scrim on phones; one open at a time ----
@@ -1920,19 +1782,19 @@ export async function main() {
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
-    let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { fmt, fmtYield, hexRgb, nation }) : [...lenses];
-    if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces, fmt, fmtWon }); list.push(...TL.lenses); }
+    let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];
+    if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces }); list.push(...TL.lenses); }
     lenses.splice(0, lenses.length, ...groupLenses(list));
     for (const l of lenses) if (l.stops) l._ramp = ramp(l.stops);
     views.clear(); view = null;
-    if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected, fmt, fmtKo });
+    if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected });
     dock.querySelector(".dock-more")?.remove();
     document.querySelectorAll(".dlg-loading").forEach((n) => n.remove());
     buildDock(); filterDock();
     if (TL) timebar = mods.timeline.initTimebar(TL, { getLens: () => lenses.find((l) => l.id === state.lens), onChange: () => setLens(state.lens) });
     rebuildScenes();
     buildHelp(); buildAlmanac();
-    mods.panels.initPanels({ cities, provinces, nation, LY, flyTo, fmt, fmtWon, PROV_COLORS, openProvince: (id) => openProvince(provById[id], true),
+    mods.panels.initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, openProvince: (id) => openProvince(provById[id], true),
       extraCols: lenses.filter((l) => l.catalog).map((l) => ({ key: l.city, name: l.name, fmt: l.tick })) });
     $("#btn-sources").onclick = () => almanac?.open();
     if ($("#explorer-dialog").open) $("#explorer-dialog .ex-tools input").focus();

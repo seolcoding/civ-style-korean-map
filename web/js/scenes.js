@@ -4,9 +4,10 @@
 // Each scene has a stable id for links: #s=gangnam-commute
 // A scene may pin the 비교 단위 with `u` ("p" 시도, "c" 시군구, "h" 칸); without it the unit follows the zoom.
 import { neutral } from "./words.js";
-export function makeScenes({ cities, provinces = [], lenses, flowModes, FL, T, fmt, fmtKo }) {
+import { fmt, fmtKo, shortName } from "./numbers.js";
+export function makeScenes({ cities, provinces = [], lenses, flowModes, FL, T }) {
   const lens = (id) => lenses.find((l) => l.id === id);
-  const short = (c) => c.name.replace(/특별자치시|특별시|광역시/, "").trim();
+  const short = (c) => shortName(c.name).trim();
   const ranked = (key, list = cities) => list.filter((c) => c[key] != null && !Number.isNaN(c[key])).sort((a, b) => b[key] - a[key]);
   const ids = (list) => list.map((c) => c.id);
   const byId = Object.fromEntries(cities.map((c) => [c.id, c]));
