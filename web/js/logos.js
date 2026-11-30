@@ -91,22 +91,11 @@ export async function loadLogos(onImage = () => {}) {
 
   // institutions on their cells; returns hit records {x, y, r, inst}
   // ---- decluttering ----
-  // shared per-frame placement registry in app.js (window.__app.placer): a registry object with tryPlace(box, priority),
-  // or a function returning one. null when the app has none.
-  function getPlacer() {
-    const P0 = typeof window !== "undefined" && window.__app ? window.__app.placer : null;
-    const P1 = typeof P0 === "function" && typeof P0.tryPlace !== "function" ? P0() : P0;
-    return P1 && typeof P1.tryPlace === "function" ? P1 : null;
-  }
   // cells along the selected city's outline (both sides), kept free so the outline stays readable
   let clearFor = null, clearSet = new Set();
   function clearCells(G, sel) {
     if (sel === clearFor) return clearSet;
-    clearFor = sel; clearSet = new Set();
-    if (sel && sel.cells && G.nb) {
-      const own = new Set(sel.cells);
-      for (const i of sel.cells) for (const j of G.nb(i)) if (!own.has(j)) { clearSet.add(i); clearSet.add(j); }
-    }
+    clearFor = sel; clearSet = sel && sel.cells ? G.rim(sel.cells) : new Set();
     return clearSet;
   }
   const overlaps = (b, boxes) => boxes.some((q) => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
@@ -117,16 +106,13 @@ export async function loadLogos(onImage = () => {}) {
   // institutions on their cells, drawn after the city banners so banners keep their spots. Each marker tries a few
   // spots around its cell and is dropped when all of them hit a banner, a UI panel, another marker or the selected
   // city's outline; at most BUDGET(s) are drawn, most important first. Returns hit records {x, y, r, inst}.
-  function drawPlaces(ctx, { toScreen, G, s, vw, vh, avoid = [], selected = null }) {
+  function drawPlaces(ctx, { toScreen, G, s, vw, vh, avoid = [], selected = null, placer = null }) {
     const hits = [];
     if (s < 7) return hits;
     const size = s >= 14 ? 18 : s >= 9 ? 15 : 12;
     const clear = clearCells(G, selected);
     const inside = new Set(selected && selected.cells ? selected.cells : []);
     const taken = avoid.slice();
-    // shared per-frame placement registry in app.js, when it exists (banners, heritage and facility badges ask it first)
-    const placer = getPlacer();
-    const PRIORITY = 40; // after banners, wonders/heritage and facility badges
     const gap = s >= 20 ? 3 : s >= 14 ? 6 : 9; // minimum spacing between markers: thins clusters like 종로·중구
     const cand = [];
     for (const [cell, ps] of byCell) {
@@ -152,7 +138,7 @@ export async function loadLogos(onImage = () => {}) {
         const x = cx + dx, y = cy + dy, box = [x - w / 2 - 1, y - h / 2 - 1, x + w / 2 + 1, y + h / 2 + 1];
         const pad = [box[0] - gap, box[1] - gap, box[2] + gap, box[3] + gap];
         if (box[0] < 0 || box[1] < 0 || box[2] > vw || box[3] > vh || overlaps(pad, taken)) continue;
-        if (placer && !placer.tryPlace(box, PRIORITY)) continue;
+        if (placer && !placer.tryPlace(box, "logo", p.name)) continue;
         drawTile(ctx, p.type, instEntry(p.name), x, y, size, p.name);
         taken.push(box); hits.push({ x, y, r: Math.max(w, h) / 2, inst: p }); n++;
         if (inside) nInside++;
@@ -228,10 +214,10 @@ export async function loadLogos(onImage = () => {}) {
   // ---- national parks and heritage sites ----
   const SITE_GLYPH = { 국보: ["crown", "#e4c66b"], 보물: ["landmark", "#e4c66b"], 사적: ["castle", "#e8d9b0"], 명승: ["mountain-snow", "#cfe6dc"], 천연기념물: ["trees", "#9fd3a0"], 국가민속문화유산: ["landmark", "#e8d9b0"] };
   let parkAnchors = null;
-  function drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected = null, avoid = [] }) {
+  function drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected = null, avoid = [], placer = null }) {
     const hits = [];
     if (!LY) return hits;
-    const clear = clearCells(G, selected), taken = avoid.slice(), placer = getPlacer();
+    const clear = clearCells(G, selected), taken = avoid.slice();
     const free = (x, y, r) => { const b = [x - r, y - r, x + r, y + r]; if (overlaps(b, taken)) return false; taken.push(b); return true; };
     const halo = (name, x, y, size, color) => { drawGlyph(ctx, name, x, y, size, "rgba(15,23,30,.75)", 5); drawGlyph(ctx, name, x, y, size, color, 2.2); };
     if (!parkAnchors) parkAnchors = (LY.parks || []).map((pk) => {
@@ -249,7 +235,7 @@ export async function loadLogos(onImage = () => {}) {
         const t = pk.name.replace(/ ?국립공원$/, "");
         const tw = ctx.measureText(t).width, ly = y + size / 2 + 1;
         const labelBox = [x - tw / 2 - 2, ly - 1, x + tw / 2 + 2, ly + 13];
-        if (placer && !placer.tryPlace(labelBox, 5)) { hits.push({ x, y, r: size / 2, park: pk }); return; }
+        if (placer && !placer.tryPlace(labelBox, "site", pk.name)) { hits.push({ x, y, r: size / 2, park: pk }); return; }
         ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.75)"; ctx.strokeText(t, x, y + size / 2 + 1);
         ctx.fillStyle = "#cfe6dc"; ctx.fillText(t, x, y + size / 2 + 1);
       }
