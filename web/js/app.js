@@ -2,13 +2,15 @@ import { lucide } from "./icons.js";
 import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
+import { toast } from "./toast.js";
+import { initAbout } from "./about.js";
 import { POWER, FAC, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
 import { initSearchBox, matcher } from "./search.js";
 import { SHARE_FORMATS } from "./formats.js";
 import { makeLenses, YIELDS, lensIcon, GROUP_ICONS, bandOf } from "./lenses.js";
-import { SITE, siteReady, ATTRIBUTION } from "./site.js";
+import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
 import { citySize, bannerLabel, measureBanner, makeMetros, paintBanner, paintPin } from "./banner.js";
@@ -1381,11 +1383,6 @@ export async function main() {
     } finally { shareBtn.disabled = false; state.hover = hov; draw(); }
   }
   // ---- link copy / share sheet, with a toast ----
-  const toastEl = document.createElement("div");
-  toastEl.id = "toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); toastEl.hidden = true;
-  document.body.append(toastEl);
-  let toastTimer = 0;
-  function toast(msg) { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200); }
   // A city with nothing else changed, or a scene as it is, has a static page of its own (/c/<id>/, /s/<id>/: they carry
   // the preview card and lead back here); any other view is shared as the hash address.
   function shareUrl() {
@@ -1404,44 +1401,12 @@ export async function main() {
     return r;
   }
   // ---- 정보: attribution, disclaimer, report (also logo removal), corrections ----
-  const about = $("#about-dialog");
   function reportText() {
     const V = view, r = selectedUnit(), v = r && V.agg && V.stops && !V.bivar ? V.uval(r) : null;
     return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `렌즈: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
-  function openAbout() {
-    const p = (t, cls = "") => (t ? `<p${cls ? ` class="${cls}"` : ""}>${t}</p>` : "");
-    about.querySelector(".about").innerHTML = `${p(`<b>${SITE.name}</b>${SITE.tagline ? ` <span class="tag">— ${SITE.tagline}</span>` : ""}`)}
-      <h3>출처 표기</h3>${p(ATTRIBUTION + ".")}${p(SITE.license_note)}
-      <h3>알아 둘 점</h3>${p(SITE.disclaimer)}${p(SITE.logo_note)}${p(SITE.not_affiliated, "muted")}
-      <div class="about-actions"><button type="button" class="ghost" data-about="report">${lucide("messages-square")}오류 신고 · 로고 삭제 요청</button>
-        <button type="button" class="ghost" data-about="corr">${lucide("clock")}정정 기록</button><button type="button" class="ghost" data-about="alm">${lucide("book-text")}알마낙 · 자료 출처</button></div>
-      <div class="about-out" aria-live="polite"></div>`;
-    if (!about.open) about.showModal();
-  }
-  about.addEventListener("click", async (e) => {
-    if (e.target === about) { about.close(); return; }
-    const k = e.target.closest("[data-about]")?.dataset.about, out = about.querySelector(".about-out");
-    if (k === "alm") { about.close(); $("#btn-sources").click(); }
-    else if (k === "report") {
-      const body = reportText(), subject = `[${SITE.name}] 오류 신고 · 로고 삭제 요청`, url = SITE.report_url;
-      if (url) { // a mail address or a form: open it with the view filled in
-        const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        window.open(/^mailto:/.test(url) ? `${url}${url.includes("?") ? "&" : "?"}${q}` : `${url}${url.includes("?") ? "&" : "?"}${q}`, "_blank", "noopener");
-        out.innerHTML = `<p class="muted">신고 창을 열었다. 열리지 않으면 아래 내용을 복사해 보내 주세요.</p><textarea readonly aria-label="신고 내용">${body}</textarea>`;
-      } else out.innerHTML = `<h3>오류 신고 · 로고 삭제 요청</h3><p class="muted">받는 주소를 준비하고 있다. 아래 내용을 복사해 두었다가 보내 주세요. 지금 보던 화면의 주소와 값이 들어 있다.</p>
-        <textarea aria-label="신고 내용">${body}</textarea><div class="about-actions"><button type="button" class="ghost" data-about="copy">${lucide("link")}내용 복사</button></div>`;
-    } else if (k === "copy") {
-      const t = out.querySelector("textarea");
-      try { await navigator.clipboard.writeText(t.value); toast("신고 내용 복사됨"); } catch { t.select(); toast("내용을 선택했다. 복사해 주세요"); }
-    } else if (k === "corr") {
-      out.innerHTML = `<h3>정정 기록</h3><p class="muted" role="status">불러오는 중…</p>`;
-      const list = await loadOpt("corrections");
-      out.innerHTML = `<h3>정정 기록</h3>` + (Array.isArray(list) && list.length ? `<ul class="corr">${list.map((c) => `<li><b>${c.what || ""}</b><small>${c.date || ""}</small>${c.detail || ""}</li>`).join("")}</ul>` : `<p class="muted">아직 정정한 기록이 없다.</p>`);
-    }
-  });
-  $("#btn-about").onclick = openAbout;
+  $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, loadOpt, openSources: () => $("#btn-sources").click() });
   $("#btn-link").innerHTML = lucide("link", "currentColor", 16) + `<span class="lbl">링크 복사</span>`;
   $("#btn-link").onclick = copyLink;
 
