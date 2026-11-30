@@ -2,15 +2,22 @@ import { lucide } from "./icons.js";
 import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
+import { toast } from "./toast.js";
+import { initAbout } from "./about.js";
+import { makeDongs, dongTableHtml } from "./dongs.js";
+import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
+import { placeBanners } from "./banners.js";
+import { initDock } from "./dock.js";
+import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
-import { searchCities, searchDongs, matcher } from "./search.js";
+import { initSearchBox } from "./search.js";
 import { SHARE_FORMATS } from "./formats.js";
-import { makeLenses, YIELDS, lensIcon, GROUP_ICONS, bandOf } from "./lenses.js";
-import { SITE, siteReady, ATTRIBUTION } from "./site.js";
-import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, POWER_COLORS, FAC_COLORS, NA, naPattern, inkOn } from "./palettes.js";
+import { makeLenses, YIELDS, bandOf } from "./lenses.js";
+import { SITE, siteReady } from "./site.js";
+import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
-import { citySize, bannerLabel, measureBanner, makeMetros, paintBanner, paintPin } from "./banner.js";
+import { citySize, makeMetros } from "./banner.js";
 import { stage, stagesDone, handoff } from "./stages.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
@@ -417,11 +424,12 @@ export async function main() {
     // panels, the open city's banner, the other banners, wonders and their names, parks and heritage sites, facility
     // badges, institution logos. Banners are laid out first and painted last, so they win their spots and stay on top;
     // the open city's outline goes over the markers and under the banners.
-    placer = makePlacer(uiBoxes());
-    claimWonders();
+    placer = makePlacer(uiBoxes(), vw, vh);
+    const at = { toScreen, G, vw, vh, placer };
+    wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7 });
     const paintBanners = layoutBanners();
-    drawSurroundLabels();
-    drawIcons();
+    drawSurroundLabels(ctx, SUR, { ...at, zs });
+    iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
     if (state.selected) { // dark casing, then the nacre line
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
@@ -480,25 +488,6 @@ export async function main() {
     return (provOutlines[p.id] = new Float32Array(G.outline(landIdx.filter((i) => W.province[i] === idx), (j) => W.province[j] === idx)));
   }
 
-  // ---- wonders and facility badges ----
-  const POWER = Object.fromEntries(Object.entries({ nuclear: ["원", "원자력"], coal: ["탄", "석탄"], gas: ["가", "가스"], hydro: ["수", "수력"], oil: ["유", "석유"], wind: ["풍", "풍력"], solar: ["양", "태양광"], other: ["전", "기타"] })
-    .map(([k, [ch, label]]) => [k, [ch, POWER_COLORS[k], label]]));
-  const FAC = Object.fromEntries(Object.entries({ university: ["대", "대학"], airport: ["공", "공항"], port: ["항", "항만"], station: ["역", "KTX역"] }).map(([k, [ch, label]]) => [k, [ch, FAC_COLORS[k], label]]));
-  const iconsByCell = new Map();
-  function indexFacilities() { iconsByCell.clear(); for (const f of LY.facilities) { let a = iconsByCell.get(f.cell); if (!a) iconsByCell.set(f.cell, (a = [])); a.push(f); } }
-  // ---- one screen-space registry per frame: a box is placed only where nothing placed before it sits ----
-  // `boxes` lists what was placed as { kind, name, box: [x0, y0, x1, y1], priority }; `raw` is every taken rectangle,
-  // the floating panels included (the form logos.js takes as `avoid`). tryPlace(box, kind, name) claims a free box.
-  const PRIO = { ui: 0, wonder: 1, selected: 2, banner: 3, pin: 3, label: 4, site: 5, facility: 6, logo: 7 };
-  function makePlacer(ui = []) {
-    const raw = ui.slice(), boxes = [];
-    const free = (b) => !raw.some((p) => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
-    const add = (b, kind, name = "") => { raw.push(b); boxes.push({ kind, name, box: b, priority: PRIO[kind] }); return true; };
-    // a name cut in half by the map's edge (under the top bar, off the side) is worse than no name
-    const cut = (b, kind) => (kind === "banner" || kind === "selected" || kind === "label") && b[2] > 0 && b[0] < vw && b[3] > 0 && b[1] < vh && b[1] < 0;
-    return { boxes, raw, free, add, tryPlace: (b, kind, name) => !cut(b, kind) && free(b) && add(b, kind, name) };
-  }
-  let placer = makePlacer();
   // tiles on either side of the open city's border: markers stay off them so the outline reads
   let rimOf = null, rim = new Set();
   function rimCells(c) {
@@ -506,133 +495,7 @@ export async function main() {
     rimOf = c; rim = c ? G.rim(c.cells) : new Set();
     return rim;
   }
-  let wonderSpots = [];
-  function claimWonders() {
-    wonderSpots = [];
-    const r = cam.s / K >= 10 ? 10 : 7;
-    for (const w of LY.wonders) {
-      const [x, y] = toScreen(G.cx[w.cell], G.cy[w.cell]);
-      if (x < -60 || y < -30 || x > vw + 60 || y > vh + 30) continue;
-      if (placer.tryPlace([x - r, y - r, x + r, y + r], "wonder", w.name)) wonderSpots.push({ w, x, y, r });
-    }
-  }
-  let iconHits = [];
-  // Names of seas, far islands and neighbours (Korean usage: 동해, 독도). Islands that are easy to miss get a mark.
-  function drawSurroundLabels() {
-    if (!SUR) return;
-    const zs = cam.s / K;
-    ctx.save();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    for (const l of SUR.labels) {
-      const [x, y] = toScreen(l.x, l.y);
-      const sea = l.kind === "sea" || l.kind === "strait", country = l.kind === "country";
-      if (sea || country ? (x < -40 || y < -20 || x > vw + 40 || y > vh + 20) : (x < 2 || y < 2 || x > vw - 2 || y > vh - 2)) continue;
-      if ((l.kind === "strait" || l.kind === "reef" || l.kind === "foreign-island") && zs < 4) continue;
-      if (l.kind === "island" && !/독도|울릉도|백령도/.test(l.text) && zs < 5) continue;
-      const size = sea ? (l.kind === "sea" ? 15 : 12) : country ? 13 : 11.5;
-      ctx.font = `${sea ? "400" : "700"} ${size}px "Gowun Batang", serif`;
-      const tw = ctx.measureText(l.text).width + (sea ? l.text.length * 6 : 0);
-      const dotted = !sea && !country;
-      let tx = x, ty = y;
-      if (dotted) {
-        // an island's name goes above, left, right or below its mark, always whole and inside the map
-        const must = /독도|울릉도|백령도/.test(l.text);
-        const half = tw / 2 + 4, inX = (v) => Math.min(vw - half, Math.max(half, v)), inY = (v) => Math.min(vh - 10, Math.max(10, v));
-        const spots = [[x, y - 11], [x - half - 6, y], [x + half + 6, y], [x, y + 12]].map(([a, b]) => [inX(a), inY(b)]);
-        let placed = false;
-        for (const [a, b] of spots) {
-          if (Math.abs(a - x) < 4 && Math.abs(b - y) < 7) continue; // would sit on the mark itself
-          if (placer.tryPlace([a - tw / 2 - 3, b - size / 2 - 2, a + tw / 2 + 3, b + size / 2 + 2], "label", l.text)) { tx = a; ty = b; placed = true; break; }
-        }
-        if (!placed) {
-          if (!must) continue;
-          [tx, ty] = spots.find(([a, b]) => !(Math.abs(a - x) < 4 && Math.abs(b - y) < 7)) || spots[0];
-          placer.add([tx - tw / 2 - 3, ty - size / 2 - 2, tx + tw / 2 + 3, ty + size / 2 + 2], "label", l.text); // these three are always named
-        }
-      } else if (!placer.tryPlace([x - tw / 2 - 3, y - size / 2 - 2, x + tw / 2 + 3, y + size / 2 + 2], "label", l.text)) continue;
-      if (dotted) { // the island itself: a small ring so 독도 can be found at any zoom
-        ctx.beginPath(); ctx.arc(x, y, l.text === "독도" ? 3.2 : 2.4, 0, Math.PI * 2);
-        ctx.fillStyle = "#e8efe9"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
-      }
-      if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = "6px"; }
-      else if (country) ctx.fillStyle = "rgba(232,239,233,.42)";
-      else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = "#e8efe9"; }
-      ctx.fillText(l.text, tx, ty);
-      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-    }
-    ctx.restore();
-  }
-  function drawIcons() {
-    iconHits = [];
-    const s = cam.s / K, clear = rimCells(state.selected);
-    // wonders hold their tiles before any banner is laid out (claimWonders); the name takes the first free place below,
-    // above or beside the badge, or is left out
-    for (const { w, x, y, r } of wonderSpots) {
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k + Math.PI / 6; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-      ctx.closePath(); ctx.fillStyle = "#e4c66b"; ctx.fill(); ctx.strokeStyle = "#3b2a0a"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + Math.PI / 5 * k, rr = k % 2 ? r * 0.28 : r * 0.62; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-      ctx.closePath(); ctx.fillStyle = "#7a2f1f"; ctx.fill();
-      if (s >= 11) {
-        ctx.font = `700 11px "Gowun Batang", serif`; ctx.textBaseline = "middle";
-        const tw = ctx.measureText(w.name).width;
-        for (const [lx, ly, al] of [[x, y + r + 8, "center"], [x, y - r - 8, "center"], [x + r + 4, y, "left"], [x - r - 4, y, "right"]]) {
-          const x0 = al === "center" ? lx - tw / 2 : al === "left" ? lx : lx - tw;
-          if (!placer.tryPlace([x0 - 2, ly - 7, x0 + tw + 2, ly + 7], "label", w.name)) continue;
-          ctx.textAlign = al; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.85)"; ctx.strokeText(w.name, lx, ly);
-          ctx.fillStyle = "#f1dc96"; ctx.fillText(w.name, lx, ly);
-          break;
-        }
-      }
-      iconHits.push({ x, y, r, wonder: w });
-    }
-    for (const h of LG.drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected: state.selected, avoid: placer.raw, placer })) { iconHits.push(h); placer.tryPlace([h.x - h.r, h.y - h.r, h.x + h.r, h.y + h.r], "site", (h.park || h.site)?.name); } // national parks, heritage sites
-    const badge = (x, y, ch, color, r) => {
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
-      ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
-      ctx.fillStyle = inkOn(color); ctx.font = `700 ${Math.round(r * 1.15)}px Pretendard Variable, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(ch, x, y + 0.5);
-    };
-    if (s < 5) return;
-    const r = s >= 14 ? 8 : 6.5, unis = [];
-    const spots = (x, y) => [[x, y], [x + r * 1.5, y - r * 1.2], [x - r * 1.5, y - r * 1.2], [x + r * 1.5, y + r * 1.2], [x - r * 1.5, y + r * 1.2]];
-    // power plants, airports, ports and stations first (fewer, and each is one of a kind); a badge that finds no free place near its tile is left out
-    for (const [cell, fs] of iconsByCell) {
-      if (clear.has(cell)) continue;
-      const [x, y] = toScreen(G.cx[cell], G.cy[cell]);
-      if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
-      for (const f of fs) {
-        if (!(s >= 9 || (f.kind === "power" && (f.source === "nuclear" || f.mw >= 2000)) || (f.kind === "airport" && /국제/.test(f.name)))) continue;
-        if (f.kind === "university") { unis.push({ f, x, y }); continue; }
-        const [ch, color] = f.kind === "power" ? POWER[f.source] || POWER.other : FAC[f.kind];
-        for (const [px, py] of spots(x, y)) {
-          if (!placer.tryPlace([px - r, py - r, px + r, py + r], "facility", f.name)) continue;
-          LG.badge(ctx, f, px, py, r, color, inkOn(color), s) || badge(px, py, ch, color, r); // logos.js: Lucide glyph
-          iconHits.push({ x: px, y: py, r, f });
-          break;
-        }
-      }
-    }
-    // universities: campuses within a few badge widths of each other share one "대 n" badge (its tip lists them)
-    const groups = [], reach = r * 3.2;
-    for (const u of unis) {
-      const g = groups.find((g) => Math.abs(g.x / g.list.length - u.x) < reach && Math.abs(g.y / g.list.length - u.y) < reach);
-      if (g) { g.x += u.x; g.y += u.y; g.list.push(u.f); } else groups.push({ x: u.x, y: u.y, list: [u.f] });
-    }
-    const [uch, ucolor] = FAC.university;
-    for (const g of groups.sort((a, b) => b.list.length - a.list.length)) {
-      const n = g.list.length, x = g.x / n, y = g.y / n, rr = n > 1 ? r + 2 : r;
-      for (const [px, py] of spots(x, y)) {
-        if (!placer.tryPlace([px - rr, py - rr, px + rr, py + rr], "facility", n > 1 ? `대학 ${n}곳` : g.list[0].name)) continue;
-        if (n > 1) { badge(px, py, uch, ucolor, rr); ctx.font = "700 9px Pretendard Variable, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.beginPath(); ctx.arc(px + rr * 0.8, py - rr * 0.8, 6.5, 0, Math.PI * 2); ctx.fillStyle = "#0f171e"; ctx.fill(); ctx.strokeStyle = ucolor; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = "#e8efe9"; ctx.fillText(String(n), px + rr * 0.8, py - rr * 0.8 + 0.5);
-          iconHits.push({ x: px, y: py, r: rr, unis: g.list });
-        } else { LG.badge(ctx, g.list[0], px, py, r, ucolor, inkOn(ucolor), s) || badge(px, py, uch, ucolor, r); iconHits.push({ x: px, y: py, r, f: g.list[0] }); }
-        break;
-      }
-    }
-  }
+  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer();
   const iconAt = (x, y) => iconHits.slice().reverse().find((h) => (h.x - x) ** 2 + (h.y - y) ** 2 <= (h.r + 2) ** 2);
 
   let bannerHits = [];
@@ -661,8 +524,7 @@ export async function main() {
   }
   // decides where every banner goes (claiming the places in `placer`) and returns the function that paints them
   function layoutBanners() {
-    bannerHits = [];
-    const s = cam.s / K;
+    const s = cam.s / K, zoomedOut = s < 7;
     const V = view, L = V.base, unitP = V.kind === "p";
     const BV = V.stops && !V.bivar ? (V.agg ? V : L.unitVal ? viewOf(L, "c") : null) : null; // where a banner's figure comes from
     const figure = (c) => {
@@ -673,67 +535,15 @@ export async function main() {
       }
       return String(citySize(TL && !c.isMetro && L.series ? TL.popAt(c) : c.population));
     };
-    const hit = (b) => !placer.free(b);
-    const zoomedOut = s < 7, leads = [], todo = [];
-    // phones in 시도 mode: sixteen named banners do not fit a 390px map, so each 시도 gets a chip with its value alone on
-    // its pin, largest first; one that would cover another is left out (a tap on the 시도 and the ranking still reach it)
-    const compact = unitP && vw <= 760;
     // largest first, so the big places win a contested spot; the city that is open goes before all of them, and the
     // cities around it next, so its neighbours are named before a far-away big city takes the room
     const order = unitP ? provByPop : zoomedOut ? byPopOverview : byPop, first = !unitP && state.selected && order.includes(state.selected) ? state.selected : null;
     const head = first ? [first, ...neighboursOf(first).filter((c) => order.includes(c))] : [], inHead = new Set(head);
-    for (const c of first ? [...head, ...order.filter((c) => !inHead.has(c))] : order) {
-      const [x, y] = toScreen(G.cx[c.centre], G.cy[c.centre]);
-      if (x < -80 || y < -30 || x > vw + 80 || y > vh + 30) continue;
-      const big = unitP || c.population > 1e6;
-      const label = unitP ? c.short : bannerLabel(c);
-      const fig = figure(c);
-      const mb = measureBanner(ctx, label, fig, big), sizeW = mb.sizeW, h = mb.h; // (banner.js: the plate boot.js drew)
-      const w = compact ? sizeW : mb.w;
-      const logoW = compact ? 0 : unitP ? (vw > 760 && LG.provEntry(c.id) ? h * 0.95 : 0) : LG.cityEntry(c) ? h * 0.95 : 0; // (entry only: the image is fetched when the banner is actually drawn) // the emblem sits left of the banner
-      const gap = Math.max(4, s * 0.6);
-      // 시도 banners are all shown: one that would cover another moves below, right or left of its pin
-      const spots = [compact ? [x - w / 2, y - h / 2] : [x - w / 2, y - h - gap]];
-      if (compact) { /* on the pin or not at all */ }
-      else if (!unitP) { if (c === first || placer.boxes.some((q) => q.kind === "wonder" && Math.abs(q.box[0] + q.box[2] - 2 * x) < w + 24 && Math.abs(q.box[1] + q.box[3] - 2 * y) < 2 * (h + gap) + 24)) spots.push([x - w / 2, y + gap + 1], [x + gap + logoW, y - h / 2], [x - w - gap, y - h / 2]); } // beside or below its pin only when a wonder holds the place above (the open city may always)
-      else for (const d of [1, 2.2, 3.4, 4.6, 6, 8]) { // rings of places around the pin, nearest first
-        const dy = (h + 4) * d, dx = w / 2 + gap + logoW + (d - 1) * 14;
-        spots.push([x - w / 2, y + gap + dy - h - 4], [x + gap + logoW + (d - 1) * 14, y - h / 2], [x - w - gap - (d - 1) * 14, y - h / 2], [x - w / 2, y - gap - dy - (d > 1 ? 0 : h)],
-          [x - w / 2 + dx, y - h / 2 - dy], [x - w / 2 - dx, y - h / 2 - dy], [x - w / 2 + dx, y - h / 2 + dy], [x - w / 2 - dx, y - h / 2 + dy]);
-      }
-      let bx, by, box = null;
-      for (const [sx, sy] of spots) {
-        const b = [sx - 2 - logoW, sy - 2, sx + w + 2, sy + h + 2]; // left edge includes the logo emblem, if any
-        if (unitP && (((b[0] < 2 || b[2] > vw - 2) && x > 40 && x < vw - 40) || ((b[1] < 2 || b[3] > vh - 2) && y > 30 && y < vh - 30))) continue; // a 시도 banner stays whole on screen
-        if (!unitP && b[1] < 0 && b[3] > 0) continue; // never a name cut in half under the top bar
-        if (!hit(b)) { bx = sx; by = sy; box = b; break; }
-      }
-      if (!box) { if (!unitP || compact) continue; [bx, by] = spots[0]; box = [bx - 2 - logoW, by - 2, bx + w + 2, by + h + 2]; }
-      if (!unitP && s < 4 && c.population < 3e5) continue;
-      placer.add(box, c === first ? "selected" : "banner", c.name);
-      if (!compact) placer.tryPlace([x - 3, y - 3, x + 3, y + 3], "pin", c.name);
-      const pc = PROV_COLORS[unitP ? c.id : c.province] || "#777";
-      if (unitP && (bx !== spots[0][0] || by !== spots[0][1])) leads.push(() => { // a moved banner keeps a line to its pin
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(Math.min(bx + w, Math.max(bx, x)), Math.min(by + h, Math.max(by, y)));
-        ctx.strokeStyle = "rgba(15,23,30,.9)"; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = "rgba(232,239,233,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
-      });
-      if (compact) todo.push(() => {
-        ctx.fillStyle = pc; roundRect(bx, by, w, h, 4); ctx.fill();
-        ctx.strokeStyle = state.province === c ? "#e8efe9" : "rgba(15,23,30,.9)"; ctx.lineWidth = state.province === c ? 2 : 1.2; ctx.stroke();
-        ctx.fillStyle = inkOn(pc); ctx.font = `700 11.5px Pretendard Variable, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(fig, bx + w / 2, by + h / 2 + 0.5);
-      });
-      else todo.push(() => {
-      paintBanner(ctx, { bx, by, w, h, sizeW, big, fig, label, pc, on: unitP ? state.province === c : state.selected === c });
-      if (unitP) { if (logoW) LG.drawProvEmblem(ctx, c.id, bx - h * 0.5, by + h / 2, h * 0.44, pc); }
-      else LG.drawCityEmblem(ctx, c, bx - h * 0.5, by + h / 2, h * 0.44, pc);
-      paintPin(ctx, x, y, s, pc); // pin to the centre hex
-      });
-      bannerHits.push(unitP ? { box, prov: c } : { box, city: c });
-    }
-    return () => { for (const f of leads) f(); for (const f of todo) f(); };
+    const r = placeBanners(ctx, { order: first ? [...head, ...order.filter((c) => !inHead.has(c))] : order, first, unitP, figure, s, toScreen, G, vw, vh, placer, LG,
+      selected: state.selected, province: state.province });
+    bannerHits = r.hits;
+    return r.paint;
   }
-  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
   // ---- minimap ----
   const mm = $("#minimap"), mctx = mm.getContext("2d");
@@ -796,7 +606,7 @@ export async function main() {
     const b = bannerAt(mx, my), ic = !b && iconAt(mx, my), fl = !b && !ic && flows.mode && flows.flowAt(mx, my);
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
-    else if (b && b.city.isMetro) { tip.innerHTML = `<div class="t-head">${b.city.name}</div><div class="row"><span>인구</span><b>${fmt(b.city.population)}명</b></div><div class="t-sub">자치구 ${b.city.members.length}곳 · 눌러서 확대</div>`; placeTip(mx, my); }
+    else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
     else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else hideTip();
   });
   const endPointer = (e) => {
@@ -853,17 +663,7 @@ export async function main() {
   // ---- tooltip ----
   const tip = $("#tooltip");
   const TIP_KEYS = ["elev_max", "river", "temp", "precip", "heritage", "national_treasure", "median_age", "yields.food", "yields.production", "yields.gold", "yields.science", "yields.culture"];
-  // the tip sits diagonally off the pointer and flips at the edges, so it never covers the tile it describes
-  function placeTip(x, y, right = vw, bottom = vh) { // (right, bottom: the edge of what a panel leaves free)
-    tip.hidden = false;
-    const w = tip.offsetWidth, h = tip.offsetHeight, gap = 18;
-    let left = x + gap, top = y + gap;
-    if (left + w > right - 8) left = x - gap - w;
-    if (top + h > bottom - 8) top = y - gap - h;
-    tip.style.left = Math.max(8, left) + "px";
-    tip.style.top = Math.max(8, top) + "px";
-  }
-  function hideTip() { tip.hidden = true; }
+  const { place: placeTip, hide: hideTip } = makeTip(tip, () => [vw, vh]);
   // ---- touch: a tap has no hover, so the tile's unit, lens value and band show in a chip by the finger for two
   // seconds while the sheet opens; if the sheet (or the side panel) would cover the tapped place, the map moves it clear
   let chipTimer = 0, panAnim = 0;
@@ -899,7 +699,6 @@ export async function main() {
     const c = cityOfOwner(W.owner[i]), p = provByIdx[W.province[i]];
     const tname = { grassland: "초원(저지대)", plains: "평원", hills: "구릉", mountain: "산악" }[W.terrains[W.terrain[i]]];
     const feat = W.feature[i] === 1 ? " · 숲" : W.feature[i] === 2 ? " · 고산" : "";
-    const dens = W.pop[i] / W.hex_km2;
     let head = c ? c.name : "", row = "", sub = [];
     if (V.agg) {
       const r = V.kind === "p" ? p : c;
@@ -918,23 +717,12 @@ export async function main() {
       row = `<div class="row"><span>지형</span><b>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</b></div>`;
       sub.push(p?.short, `고도 ${fmt(W.elev[i])} m`, `${fmt(W.pop[i])}명`);
     }
-    if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!DONGS) loadDongs(); } // close in: which 동 this tile is in
+    if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!dongs.list) loadDongs(); } // close in: which 동 this tile is in
     // Shift: the tile's detail. Its arrays are fetched the first time it is asked for; the tip says so meanwhile and
     // fills in when they arrive (if the pointer is still on that tile).
     const missing = full ? TIP_KEYS.filter((k) => W.has(k) && !W.ready(k)) : [];
     if (missing.length) data.ensure(missing).then(() => { if (state.hover === i && !tip.hidden) showCellTip(i, x, y, full, right, bottom); }, () => {});
-    const park = W.park?.[i] >= 0 ? LY.parks[W.park[i]] : null, yl = W.yields || {};
-    const more = !full ? "" : `<div class="t-more">
-      <div class="row"><span>지형</span><span>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</span></div>
-      <div class="row"><span>고도</span><span>${fmt(W.elev[i])} m${W.elev_max ? ` (최고 ${fmt(W.elev_max[i])} m)` : ""}</span></div>
-      <div class="row"><span>인구</span><span>${fmt(W.pop[i])}명 · ${fmt(dens)}/km²</span></div>
-      ${W.river?.[i] ? `<div class="row"><span>하천</span><span>${W.river[i] === 2 ? "큰 강" : "강"}이 지난다</span></div>` : ""}
-      ${park ? `<div class="row"><span>보호구역</span><span>${park.name}${park.visitors ? ` · 연 ${fmtKo(park.visitors)}명` : ""}</span></div>` : ""}
-      ${W.temp && W.temp[i] != null ? `<div class="row"><span>기후</span><span>${W.temp[i].toFixed(1)}℃${W.precip ? ` · ${fmt(W.precip[i])} mm` : ""}</span></div>` : ""}
-      ${W.heritage?.[i] ? `<div class="row"><span>국가유산</span><span>${W.heritage[i]}건${W.national_treasure?.[i] ? ` (국보 ${W.national_treasure[i]})` : ""}</span></div>` : ""}
-      ${W.median_age && W.median_age[i] != null ? `<div class="row"><span>중위연령</span><span>${W.median_age[i].toFixed(1)}세</span></div>` : ""}
-      ${["food", "production", "gold", "science", "culture"].every((k) => yl[k]) ? `<div class="row yl">${["food", "production", "gold", "science", "culture"].map((k) => `<span>${ICON[k]} ${fmtKo(yl[k][i])}</span>`).join("")}</div>` : ""}
-      ${missing.length ? `<div class="t-sub" role="status">칸 정보를 더 불러오는 중…</div>` : ""}</div>`;
+    const more = full ? cellDetailHtml(i, { W, LY, ICON, kind: `${tname}${feat}${builtUp(i) ? " · 시가지" : ""}`, loading: missing.length > 0 }) : "";
     tip.innerHTML = `<div class="t-head">${head}</div>${row}<div class="t-sub">${sub.filter(Boolean).join(" · ")}</div>${more}`;
     placeTip(x, y, right, bottom);
   }
@@ -949,18 +737,7 @@ export async function main() {
     placeTip(x, y);
   }
   function showIconTip(h, x, y) {
-    const lgTip = h.unis ? null : LG.tip(h);
-    if (h.unis) tip.innerHTML = `<div class="t-head">대학 ${h.unis.length}곳</div><div class="t-sub">${h.unis.slice(0, 8).map((f) => f.name).join(" · ")}${h.unis.length > 8 ? " 외" : ""}</div><div class="t-sub">확대하면 하나씩 보인다</div>`;
-    else if (lgTip) tip.innerHTML = lgTip;
-    else if (h.wonder) {
-      const w = h.wonder;
-      tip.innerHTML = `<div class="t-head">${w.name}</div><div class="t-sub">불가사의 · 유네스코 세계유산 ${w.year}</div><div style="margin-top:4px">${w.blurb}</div><div class="t-sub" style="margin-top:4px">표시 위치: ${w.anchor}</div>`;
-    } else {
-      const f = h.f;
-      const [, , label] = f.kind === "power" ? POWER[f.source] || POWER.other : FAC[f.kind];
-      const extra = f.kind === "power" ? `<div class="row"><span>${label} 발전소</span><b>${f.mw ? fmt(f.mw) + " MW" : "용량 미상"}</b></div>` : f.iata ? `<div class="t-sub">${f.iata}</div>` : "";
-      tip.innerHTML = `${f.kind === "university" ? LG.univTipLogo(f.name) : ""}<div class="t-head">${f.name}</div><div class="t-sub">${f.kind === "power" ? "발전소" : label}</div>${extra}`;
-    }
+    tip.innerHTML = iconTipHtml(h, LG);
     placeTip(x, y);
   }
   // ---- city panel ----
@@ -1025,37 +802,14 @@ export async function main() {
     loadDongs().then(() => { if (state.selected === c) dongSection(c); });
   }
   // ---- 동네: the 행정동 of a city (data/dongs.json, fetched on first use) ----
-  let DONGS = null, dongsP = null, dongCells = null, dongsOf = null, dongTiles = false;
-  function loadDongs() {
-    return (dongsP ||= Promise.all([loadOpt("dongs"), data.ensure(["dong"]).catch(() => null)]).then(([d]) => {
-      if (!Array.isArray(d) || !W.dong) return null;
-      DONGS = d; dongCells = d.map(() => []); dongsOf = {};
-      // the per-tile index must agree with the table: a tile's 동 belongs to the tile's city. If it does not (a stale
-      // grid file), tile-level 동 features are switched off rather than shown wrong; the list and the search still work.
-      let ok = 0, n = 0;
-      for (let j = 0; j < landIdx.length; j += 7) { const i = landIdx[j], x = d[W.dong[i]]; n++; if (x && x.city === cityIds[W.owner[i]]) ok++; }
-      dongTiles = ok / n > 0.9;
-      if (!dongTiles) console.warn(`dong index of the grid does not match dongs.json (${ok}/${n} sampled tiles agree): tile-level 동 features are off`);
-      else for (const i of landIdx) { const k = W.dong[i]; if (k >= 0 && dongCells[k]) dongCells[k].push(i); }
-      d.forEach((x, k) => (dongsOf[x.city] ||= []).push(k));
-      return d;
-    }));
-  }
-  const dongAt = (i) => (DONGS && dongTiles && W.dong[i] >= 0 ? DONGS[W.dong[i]] : null);
+  const dongs = makeDongs({ W, landIdx, cityIds, fetchTable: () => loadOpt("dongs"), fetchTiles: () => data.ensure(["dong"]) });
+  const loadDongs = dongs.load, dongAt = dongs.at;
   const EXT = () => lenses.find((l) => l.id === "extinction") || {};
   let dongSort = ["pop", -1];
   function dongSection(c) {
-    const sec = panel.querySelector("#sec-dong"), ids = dongsOf?.[c.id];
+    const sec = panel.querySelector("#sec-dong"), ids = dongs.of?.[c.id];
     if (!sec || !ids?.length) return;
-    const COLS = [["name", "동"], ["pop", "인구"], ["median_age", "중위연령"], ["old_share", "고령"], ["extinction_risk", "재생산 지표"], ["jobs", "일자리"]];
-    const cell = (d, k) => { const v = d[k]; if (k === "name") return d.name; if (v == null || Number.isNaN(v)) return "–";
-      return k === "old_share" ? (v * 100).toFixed(0) + "%" : k === "median_age" ? v.toFixed(1) : k === "extinction_risk" ? `${v.toFixed(2)} <small>${bandOf(EXT(), v)}</small>` : fmtKo(v); };
-    const [sk, dir] = dongSort;
-    const rows = [...ids].sort((a, b) => { const x = DONGS[a][sk], y = DONGS[b][sk]; return sk === "name" ? dir * String(x).localeCompare(String(y), "ko") : (x == null) - (y == null) || dir * ((x ?? 0) - (y ?? 0)); });
-    sec.innerHTML = `<h3>${lucide("house", UI.nacre)} 동네 <small>행정동 ${ids.length}곳${dongTiles ? " · 줄을 누르면 그 동으로" : ""}</small></h3>
-      <div class="dong-scroll"><table class="dongs"><thead><tr>${COLS.map(([k, t]) => `<th${k === sk ? ` aria-sort="${dir < 0 ? "descending" : "ascending"}"` : ""}><button type="button" data-sort="${k}">${t}</button></th>`).join("")}</tr></thead>
-      <tbody>${rows.map((k) => `<tr data-dong="${k}"${state.dong?.k === k ? ' class="on"' : ""} tabindex="0">${COLS.map(([f]) => `<td>${cell(DONGS[k], f)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="trs-note muted">일자리는 그 동에 있는 사업체 종사자 (SGIS 2024). 인구가 적은 동은 지표가 크게 움직인다.</p>`;
+    sec.innerHTML = dongTableHtml(ids, dongs.list, { sort: dongSort, current: state.dong?.k, tiles: dongs.tiles, band: (v) => bandOf(EXT(), v) });
     sec.hidden = false;
     sec.onclick = (e) => {
       const b = e.target.closest("[data-sort]"), tr = e.target.closest("[data-dong]");
@@ -1073,11 +827,11 @@ export async function main() {
   let wantDong = null;
   async function flyToDong(k, { fly = true, record = true } = {}) {
     await loadDongs();
-    const d = DONGS?.[k], cells = dongCells?.[k], c = d && cityByIdx[d.city];
+    const d = dongs.list?.[k], cells = dongs.cells?.[k], c = d && cityByIdx[d.city];
     if (!c) return;
     if (!cells.length) { // smaller than one tile: no tile is its own, so show the city it belongs to
       if (fly) flyTo(c);
-      if (dongTiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
+      if (dongs.tiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
       return;
     }
     if (state.selected !== c) openCity(c);
@@ -1101,11 +855,11 @@ export async function main() {
   function restoreDong(c, code, fly) {
     wantDong = code;
     if (!code) { clearDong(false); return; }
-    if (state.dong && DONGS[state.dong.k].code === code) { wantDong = null; return; }
+    if (state.dong && dongs.list[state.dong.k].code === code) { wantDong = null; return; }
     loadDongs().then(() => {
       if (wantDong !== code) return;
       wantDong = null;
-      const k = state.selected === c && DONGS ? (dongsOf[c.id] || []).find((j) => DONGS[j].code === code) : null;
+      const k = state.selected === c && dongs.list ? (dongs.of[c.id] || []).find((j) => dongs.list[j].code === code) : null;
       if (k != null) flyToDong(k, { fly, record: false });
     });
   }
@@ -1157,80 +911,13 @@ export async function main() {
   }
 
   // ---- lens dock + legend ----
-  // groups are collapsible (<details>), with a filter box on top; closed groups are remembered in this browser
-  const dock = $("#lens-dock");
-  const DOCK_KEY = "civ.dock.closed";
-  let closedGroups = [];
-  try { closedGroups = JSON.parse(localStorage.getItem(DOCK_KEY) || "[]"); } catch { /* private mode */ }
-  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="렌즈 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>렌즈</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="렌즈 거르기" aria-label="렌즈 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 렌즈가 없다</p>`;
-  const dockGroup = (title, key = title) => {
-    const d = document.createElement("details");
-    d.className = "dock-group"; d.dataset.group = key; d.open = !closedGroups.includes(key);
-    d.innerHTML = `<summary>${lucide(GROUP_ICONS[key] || "layers", "currentColor", 13)}<h3>${title}</h3>${lucide("chevron-down", "currentColor", 13).replace('class="ico"', 'class="ico chev"')}</summary>`;
-    dock.append(d);
-    return d;
-  };
   let flows = { MODES: {}, mode: null, setMode() {}, flowAt: () => null, describe: () => "" }; // (flows.js, with the routes, in upgrade())
-  // (re)built when the deferred lenses and trade routes arrive
-  function buildDock() {
-    dock.querySelectorAll(".dock-group").forEach((d) => d.remove());
-    for (const g of [...new Set(lenses.map((l) => l.group))]) {
-      const d = dockGroup(g);
-      for (const l of lenses.filter((x) => x.group === g)) {
-        const b = document.createElement("button");
-        b.className = "lens-btn"; b.type = "button"; b.dataset.id = l.id;
-        b.setAttribute("aria-pressed", String(l.id === state.lens));
-        b.innerHTML = `${lucide(lensIcon(l), l.accent || UI.pearlDim, 16)}<span class="nm">${l.name}</span>`;
-        b.onclick = () => { hint?.dismiss(); setLens(l.id); };
-        d.append(b);
-      }
-    }
-    if (Object.keys(flows.MODES).length) {
-      dockGroup("교역로").insertAdjacentHTML("beforeend", Object.entries(flows.MODES).map(([k, m]) =>
-        `<button class="lens-btn flow-btn" type="button" data-flow="${k}" aria-pressed="${flows.mode === k}">${lucide(m.icon || "route", m.color || UI.pearl, 16)}<span class="nm">${m.name}</span></button>`).join(""));
-      dock.querySelectorAll(".flow-btn").forEach((b) => (b.onclick = () => setFlow(flows.mode === b.dataset.flow ? null : b.dataset.flow)));
-    }
-    dockGroup("지도 표시").insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-roads"${state.showRoads ? " checked" : ""}><span>고속도로·철도</span></label>`);
-    $("#tg-roads").onchange = (e) => { state.showRoads = e.target.checked; draw(); };
-  }
-  buildDock();
-  // phones: the dock is a rail of lens chips along the bottom; its handle opens the full grouped list as a sheet
-  const dockHandle = dock.querySelector(".dock-handle");
-  const railMode = () => isPhone() && !dock.classList.contains("open");
-  function syncDock() { for (const d of dock.querySelectorAll(".dock-group")) d.open = railMode() || lensFilter.value ? true : !closedGroups.includes(d.dataset.group); }
-  function setDockOpen(on) {
-    dock.classList.toggle("open", on); dockHandle.setAttribute("aria-expanded", String(on)); syncDock(); updateScrim();
-    if (on) dock.scrollTop = 0; else { dock.scrollTop = 0; dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }
-  }
-  dockHandle.onclick = () => setDockOpen(!dock.classList.contains("open"));
-  window.matchMedia("(max-width: 760px)").addEventListener("change", () => setDockOpen(false));
-  dock.addEventListener("toggle", (e) => {
-    if (!e.target.classList?.contains("dock-group") || lensFilter.value || railMode()) return;
-    closedGroups = [...dock.querySelectorAll(".dock-group:not([open])")].map((d) => d.dataset.group);
-    try { localStorage.setItem(DOCK_KEY, JSON.stringify(closedGroups)); } catch { /* ignore */ }
-  }, true);
-  const lensFilter = $("#lens-filter");
-  function filterDock() {
-    const q = lensFilter.value.trim(), m = matcher(q);
-    let shown = 0;
-    for (const d of dock.querySelectorAll(".dock-group")) {
-      const btns = [...d.querySelectorAll(".lens-btn[data-id]")];
-      if (!btns.length) { d.hidden = !!q; continue; } // trade routes and map toggles hide while filtering
-      let n = 0;
-      for (const b of btns) { const ok = !q || m(b.textContent) >= 0; b.hidden = !ok; if (ok) n++; }
-      d.hidden = n === 0; shown += n;
-      d.open = q || railMode() ? true : !closedGroups.includes(d.dataset.group);
-    }
-    dock.querySelector(".dock-empty").hidden = shown > 0;
-  }
-  lensFilter.addEventListener("input", filterDock);
-  lensFilter.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const b = dock.querySelector(".lens-btn[data-id]:not([hidden])"); if (b && lensFilter.value.trim()) setLens(b.dataset.id); }
-    else if (e.key === "Escape") { lensFilter.value = ""; filterDock(); lensFilter.blur(); }
-  });
+  const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
+    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); },
+    onOpen: () => updateScrim() });
   function setFlow(m) { // one trade-route mode at a time, or none
     m = m && flows.MODES[m] ? m : null;
-    dock.querySelectorAll(".flow-btn").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.flow === m)));
+    dock.pressFlow(m);
     flows.setMode(m);
     setLens(state.lens);
   }
@@ -1243,7 +930,7 @@ export async function main() {
     const L = curLens(), V = view;
     if (!canUnit(L)) return L.cats ? { fixed: "칸 단위로만 보는 렌즈다 (묶을 값이 없다)." } : null;
     const hexy = nativeKind(L) === "h", auto = state.unitPref === "auto", name = { p: "시도", c: "시군구", h: "칸" }[V.kind];
-    const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongTiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
+    const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongs.tiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
     let how = "";
     if (V.agg && !(V.kind === "c" && !hexy)) how = L.unitHow ? `${name} 값 = ${L.unitHow}.` : L.bivar ? "시도 16곳을 두 값의 3분위로 다시 나눴다." : L.city && mods.almanac ? mods.almanac.aggHow(L.city, AGGM[L.city]) : "";
     return { pref: state.unitPref, kind: V.kind, name, auto, now: `${name} 단위로 보는 중 · ${hint}`, how,
@@ -1285,30 +972,22 @@ export async function main() {
   // map keeps the lens it shows until they arrive, then switches. Another press in the meantime wins.
   const needsOf = (L) => L.needs || (L.series?.hex ? ["pop"] : []);
   let pendingLens = null;
-  const pressDock = (id, busy = false) => dock.querySelectorAll(".lens-btn[data-id]").forEach((b) => {
-    b.setAttribute("aria-pressed", String(b.dataset.id === id));
-    if (busy && b.dataset.id === id) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
-  });
   function setLens(id) {
     const L0 = lenses.find((l) => l.id === id), miss = L0 ? needsOf(L0).filter((k) => W.has(k) && !W.ready(k)) : [];
     if (miss.length) {
       pendingLens = id;
-      pressDock(id, true);
+      dock.press(id, true);
       legend.render();
       data.ensure(miss).then(() => { if (pendingLens === id) setLens(id); }, () => {
         if (pendingLens !== id) return;
-        pendingLens = null; pressDock(state.lens); legend.render(); toast("렌즈 자료를 불러오지 못했다. 다시 눌러 주세요");
+        pendingLens = null; dock.press(state.lens); legend.render(); toast("렌즈 자료를 불러오지 못했다. 다시 눌러 주세요");
       });
       return;
     }
     pendingLens = null;
     const changed = id !== state.lens;
     state.lens = id;
-    pressDock(id);
-    const grp = dock.querySelector(`.lens-btn[data-id="${CSS.escape(id)}"]`)?.closest("details");
-    if (grp && !grp.open) grp.open = true; // a lens picked by key or link must be visible in the dock
-    if (dock.classList.contains("open") && isPhone()) setDockOpen(false);
-    else if (railMode()) dock.querySelector(`.lens-btn[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ inline: "center", block: "nearest" });
+    dock.press(id); dock.reveal(id);
     const L = lenses.find((l) => l.id === id);
     if (timebar) timebar.sync();
     syncUnit();
@@ -1326,7 +1005,7 @@ export async function main() {
     if (state.scene) { const st = { l: state.lens, s: state.scene.id }; if (fitted && !camNear(state.sceneCam)) st.v = camV(); return st; }
     const L = curLens(), st = { l: state.lens };
     if (state.selected) st.c = state.selected.id;
-    if (state.selected && (state.dong || wantDong)) st.d = state.dong ? DONGS[state.dong.k].code : wantDong; // (wantDong: named by the link, dongs.json still on its way)
+    if (state.selected && (state.dong || wantDong)) st.d = state.dong ? dongs.list[state.dong.k].code : wantDong; // (wantDong: named by the link, dongs.json still on its way)
     if (state.province) st.p = state.province.id;
     if (L.series) { const y = TL.years[TL.clampYi(L)]; if (y !== L.years.at(-1)) st.y = y; if (TL.t.change) st.m = true; }
     if (flows.mode) st.f = flows.mode;
@@ -1460,83 +1139,12 @@ export async function main() {
     `<span class="yield muted" title="중위연령">중위 ${nation.median_age}세</span>`;
 
   // ---- search ----
-  // Typing finds 시군구 and 행정동 by name. An empty box browses instead, in the same list: the 16 시도, then a 시도's
-  // 시군구, then a 시군구's 행정동. A row is { prov } / { drill: city } (a level down), { back } (a level up),
-  // { open: province } / city object / { dong } (go there and close the list).
-  const input = $("#search"), list = $("#search-results");
-  let results = [], sel = 0, browse = null; // browse: null (시도) | { prov } | { city }
-  const morePeople = (a, b) => b.population - a.population;
-  function browseRows() {
-    if (browse?.prov) {
-      const p = browse.prov;
-      return [{ back: null, label: "시도 전체" }, { open: p }, ...cities.filter((c) => c.province === p.id).sort(morePeople).map((c) => ({ drill: c }))];
-    }
-    if (browse?.city) {
-      const c = browse.city, p = provById[c.province];
-      return [{ back: { prov: p }, label: p.name }, c, ...(dongsOf?.[c.id] || []).map((k) => ({ dong: k })).sort((x, y) => (DONGS[y.dong].pop || 0) - (DONGS[x.dong].pop || 0))];
-    }
-    return [...provinces].sort(morePeople).map((q) => ({ prov: q }));
-  }
-  const row = (k, name, note, cls = "") => `<li role="option" id="sr-${k}" aria-selected="${k === sel}" data-k="${k}"${cls ? ` class="${cls}"` : ""}><span>${name}</span><span class="muted">${note}</span></li>`;
-  function renderResults() {
-    input.setAttribute("aria-expanded", String(results.length > 0));
-    if (results[sel]) input.setAttribute("aria-activedescendant", "sr-" + sel); else input.removeAttribute("aria-activedescendant");
-    const empty = !input.value.trim();
-    list.innerHTML = results.map((r, k) => {
-      if (r.prov) return row(k, r.prov.name, `${r.prov.cities.length}곳 ›`, "sr-drill");
-      if (r.back !== undefined) return row(k, `‹ ${r.label}`, "", "sr-back");
-      if (r.open) return row(k, `${r.open.name} 전체`, "시도 보기");
-      if (r.drill) return row(k, r.drill.name, `${fmtKo(r.drill.population)} ›`, "sr-drill");
-      if (r.dong != null) return row(k, empty ? DONGS[r.dong].name : `${DONGS[r.dong].name} · ${cityByIdx[DONGS[r.dong].city]?.name || ""}`, `동 · ${fmtKo(DONGS[r.dong].pop)}`);
-      return row(k, empty ? `${r.name} 전체` : r.name, empty ? "시군구 보기" : `${provById[r.province].short} · ${fmtKo(r.population)}`);
-    }).join("");
-    list.classList.toggle("open", results.length > 0);
-    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-  }
-  const showBrowse = () => { results = browseRows(); sel = browse ? 1 : 0; renderResults(); };
-  // first visit: the search box is marked as the way in until it is used once
-  const INVITE_KEY = "kan.search.used";
-  try { if (!localStorage.getItem(INVITE_KEY)) input.parentElement.classList.add("invite"); } catch { /* private mode */ }
-  input.addEventListener("focus", () => { input.parentElement.classList.remove("invite"); try { localStorage.setItem(INVITE_KEY, "1"); } catch { /* ignore */ } }, { once: true });
-  input.addEventListener("focus", () => { if (!input.value.trim()) showBrowse(); });
-  input.addEventListener("input", () => {
-    const q = input.value.trim();
-    if (!q) { showBrowse(); return; }
-    // cities first, then 행정동 (once dongs.json is in; it is asked for when the box is first used)
-    const find = () => { const cs = searchCities(cities, q, DONGS ? 7 : 10); return DONGS ? [...cs, ...searchDongs(DONGS, q).filter((k) => cityByIdx[DONGS[k].city]).map((k) => ({ dong: k }))] : cs; };
-    results = find();
-    sel = 0; renderResults();
-    if (!DONGS) loadDongs().then(() => { if (DONGS && input.value.trim() === q) { results = find(); sel = Math.min(sel, results.length - 1); renderResults(); } });
-  });
-  const close = () => { results = []; renderResults(); };
-  // a row that moves within the list keeps it open; one that goes somewhere closes it (and returns true)
-  function pickResult(r) {
-    if (r.prov || r.drill || r.back !== undefined) {
-      browse = r.prov ? { prov: r.prov } : r.drill ? { city: r.drill } : r.back;
-      showBrowse();
-      if (browse?.city && !DONGS) { const c = browse.city; loadDongs().then(() => { if (browse?.city === c && !input.value.trim()) showBrowse(); }); }
-      input.focus({ preventScroll: true });
-      return false;
-    }
-    hint?.dismiss();
-    if (r.open) openProvince(r.open, true); else if (r.dong != null) flyToDong(r.dong); else flyTo(r);
-    browse = null;
-    return true;
-  }
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { sel = Math.min(results.length - 1, sel + 1); renderResults(); e.preventDefault(); }
-    else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); renderResults(); e.preventDefault(); }
-    else if (e.key === "Enter" && results[sel]) { if (pickResult(results[sel])) { close(); input.blur(); } }
-    else if (e.key === "Backspace" && !input.value && browse) { pickResult({ back: browse.city ? { prov: provById[browse.city.province] } : null }); e.preventDefault(); }
-    else if (e.key === "Escape") { close(); input.blur(); }
-  });
-  // (pointerdown keeps the focus in the box while a row is pressed)
-  list.addEventListener("pointerdown", (e) => { if (e.target.closest("li")) e.preventDefault(); });
-  list.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li && pickResult(results[+li.dataset.k])) close(); });
-  document.addEventListener("pointerdown", (e) => { if (results.length && !e.target.closest(".search")) close(); });
+  const input = $("#search");
+  initSearchBox({ input, list: $("#search-results"), cities, provinces, provById, cityByIdx, loadDongs, dongs: () => ({ DONGS: dongs.list, dongsOf: dongs.of }),
+    go: (t) => { hint?.dismiss(); if (t.province) openProvince(t.province, true); else if (t.dong != null) flyToDong(t.dong); else flyTo(t.city); } });
 
   // ---- shortcuts and help ----
-  const stepLens = (d) => { const k = lenses.findIndex((l) => l.id === (pendingLens || state.lens)); setLens(lenses[(k + d + lenses.length) % lenses.length].id); dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); };
+  const stepLens = (d) => { const k = lenses.findIndex((l) => l.id === (pendingLens || state.lens)); setLens(lenses[(k + d + lenses.length) % lenses.length].id); dock.el.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); };
   const onTime = () => !!(timebar && curLens().series);
   let helpOn = false;
   function buildHelp() { // once, after the deferred data: the rows name the trade routes and the time lenses
@@ -1595,11 +1203,6 @@ export async function main() {
     } finally { shareBtn.disabled = false; state.hover = hov; draw(); }
   }
   // ---- link copy / share sheet, with a toast ----
-  const toastEl = document.createElement("div");
-  toastEl.id = "toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); toastEl.hidden = true;
-  document.body.append(toastEl);
-  let toastTimer = 0;
-  function toast(msg) { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200); }
   // A city with nothing else changed, or a scene as it is, has a static page of its own (/c/<id>/, /s/<id>/: they carry
   // the preview card and lead back here); any other view is shared as the hash address.
   function shareUrl() {
@@ -1618,50 +1221,18 @@ export async function main() {
     return r;
   }
   // ---- 정보: attribution, disclaimer, report (also logo removal), corrections ----
-  const about = $("#about-dialog");
   function reportText() {
     const V = view, r = selectedUnit(), v = r && V.agg && V.stops && !V.bivar ? V.uval(r) : null;
     return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `렌즈: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
-  function openAbout() {
-    const p = (t, cls = "") => (t ? `<p${cls ? ` class="${cls}"` : ""}>${t}</p>` : "");
-    about.querySelector(".about").innerHTML = `${p(`<b>${SITE.name}</b>${SITE.tagline ? ` <span class="tag">— ${SITE.tagline}</span>` : ""}`)}
-      <h3>출처 표기</h3>${p(ATTRIBUTION + ".")}${p(SITE.license_note)}
-      <h3>알아 둘 점</h3>${p(SITE.disclaimer)}${p(SITE.logo_note)}${p(SITE.not_affiliated, "muted")}
-      <div class="about-actions"><button type="button" class="ghost" data-about="report">${lucide("messages-square")}오류 신고 · 로고 삭제 요청</button>
-        <button type="button" class="ghost" data-about="corr">${lucide("clock")}정정 기록</button><button type="button" class="ghost" data-about="alm">${lucide("book-text")}알마낙 · 자료 출처</button></div>
-      <div class="about-out" aria-live="polite"></div>`;
-    if (!about.open) about.showModal();
-  }
-  about.addEventListener("click", async (e) => {
-    if (e.target === about) { about.close(); return; }
-    const k = e.target.closest("[data-about]")?.dataset.about, out = about.querySelector(".about-out");
-    if (k === "alm") { about.close(); $("#btn-sources").click(); }
-    else if (k === "report") {
-      const body = reportText(), subject = `[${SITE.name}] 오류 신고 · 로고 삭제 요청`, url = SITE.report_url;
-      if (url) { // a mail address or a form: open it with the view filled in
-        const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        window.open(/^mailto:/.test(url) ? `${url}${url.includes("?") ? "&" : "?"}${q}` : `${url}${url.includes("?") ? "&" : "?"}${q}`, "_blank", "noopener");
-        out.innerHTML = `<p class="muted">신고 창을 열었다. 열리지 않으면 아래 내용을 복사해 보내 주세요.</p><textarea readonly aria-label="신고 내용">${body}</textarea>`;
-      } else out.innerHTML = `<h3>오류 신고 · 로고 삭제 요청</h3><p class="muted">받는 주소를 준비하고 있다. 아래 내용을 복사해 두었다가 보내 주세요. 지금 보던 화면의 주소와 값이 들어 있다.</p>
-        <textarea aria-label="신고 내용">${body}</textarea><div class="about-actions"><button type="button" class="ghost" data-about="copy">${lucide("link")}내용 복사</button></div>`;
-    } else if (k === "copy") {
-      const t = out.querySelector("textarea");
-      try { await navigator.clipboard.writeText(t.value); toast("신고 내용 복사됨"); } catch { t.select(); toast("내용을 선택했다. 복사해 주세요"); }
-    } else if (k === "corr") {
-      out.innerHTML = `<h3>정정 기록</h3><p class="muted" role="status">불러오는 중…</p>`;
-      const list = await loadOpt("corrections");
-      out.innerHTML = `<h3>정정 기록</h3>` + (Array.isArray(list) && list.length ? `<ul class="corr">${list.map((c) => `<li><b>${c.what || ""}</b><small>${c.date || ""}</small>${c.detail || ""}</li>`).join("")}</ul>` : `<p class="muted">아직 정정한 기록이 없다.</p>`);
-    }
-  });
-  $("#btn-about").onclick = openAbout;
+  $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, loadOpt, openSources: () => $("#btn-sources").click() });
   $("#btn-link").innerHTML = lucide("link", "currentColor", 16) + `<span class="lbl">링크 복사</span>`;
   $("#btn-link").onclick = copyLink;
 
   // ---- city card: "우리 동네 전국 N위" ----
   async function cityCard(c, format) {
-    const { saveCityCard } = await need("sharecard");
+    const { saveCityCard, drawCityHexes } = await need("sharecard");
     const L = curLens(), total = cities.length;
     const rankOf = (f) => { const v = f(c); if (v == null || Number.isNaN(v)) return null; let r = 1; for (const o of cities) { const x = f(o); if (x != null && x > v) r++; } return r; };
     const tk = (v) => (L.tick ? L.tick(v) : L.fmt(v));
@@ -1682,26 +1253,7 @@ export async function main() {
     const stats = pool.sort((a, b) => a.rank - b.rank).slice(0, 4);
     // the city's hexes in the current lens colours, with a ring of neighbours for context
     const cardFills = view.kind === nativeKind(L) || !canUnit(L) ? fills : fillsFor(viewOf(L, nativeKind(L)), null, null); // the card keeps the lens's own unit
-    const drawMap = (g, x, y, w, h) => {
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (const i of c.cells) { x0 = Math.min(x0, G.cx[i]); x1 = Math.max(x1, G.cx[i]); y0 = Math.min(y0, G.cy[i]); y1 = Math.max(y1, G.cy[i]); }
-      const s = Math.min(w / (x1 - x0 + 8), h / (y1 - y0 + 8)), ox = x + w / 2 - ((x0 + x1) / 2) * s, oy = y + h / 2 - ((y0 + y1) / 2) * s;
-      const mine = new Set(c.cells), k = G.corners, grow = 1 + 0.6 / s;
-      const r0 = Math.max(0, Math.floor((y - oy) / s / 1.5) - 1), r1 = Math.min(W.rows - 1, Math.ceil((y + h - oy) / s / 1.5) + 1);
-      const c0 = Math.max(0, Math.floor((x - ox) / s / SQ3) - 1), c1 = Math.min(W.cols - 1, Math.ceil((x + w - ox) / s / SQ3) + 1);
-      for (let r = r0; r <= r1; r++) for (let q = c0; q <= c1; q++) {
-        const i = r * W.cols + q;
-        if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
-        g.beginPath();
-        for (let j = 0; j < 6; j++) g.lineTo(ox + (G.cx[i] + k[j][0] * grow) * s, oy + (G.cy[i] + k[j][1] * grow) * s);
-        g.closePath(); g.fillStyle = cardFills[i] === NA.key ? NA.fill : cardFills[i]; g.globalAlpha = mine.has(i) || W.owner[i] < 0 ? 1 : 0.42; g.fill();
-      }
-      g.globalAlpha = 1; g.beginPath();
-      const e = G.outline(c.cells, (j) => mine.has(j));
-      for (let j = 0; j < e.length; j += 4) { g.moveTo(ox + e[j] * s, oy + e[j + 1] * s); g.lineTo(ox + e[j + 2] * s, oy + e[j + 3] * s); }
-      g.lineCap = "round"; g.strokeStyle = "rgba(15,23,30,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
-      g.strokeStyle = UI.pearl; g.lineWidth = Math.max(1.5, w / 180); g.stroke();
-    };
+    const drawMap = (g, x, y, w, h) => drawCityHexes(g, { G, W, cells: c.cells, fills: cardFills }, x, y, w, h);
     return saveCityCard({ name: c.name, province: provById[c.province].name, title: c.title?.name || "", color: PROV_COLORS[c.province] || UI.nacre, hero, stats, drawMap, lens: L.name,
       // the line at the foot credits the figures printed on the card: the headline first, then the four below it
       credit: almanac?.creditIds([...hero.src, ...stats.map((x) => x.src)]) || "행정안전부 · 통계청", file: `hanbando-card-${c.id}-${L.id}-${format.replace(":", "x")}-${ymd()}.png` }, format);
@@ -1711,9 +1263,9 @@ export async function main() {
   const scrim = document.createElement("div");
   scrim.className = "scrim"; scrim.hidden = true; document.body.append(scrim);
   const openMenus = new Set();
-  function updateScrim() { scrim.hidden = !(isPhone() && (openMenus.size || dock.classList.contains("open"))); }
+  function updateScrim() { scrim.hidden = !(isPhone() && (openMenus.size || dock.isOpen())); }
   function closeMenus() { for (const m of [...openMenus]) m(false); }
-  scrim.onclick = () => { closeMenus(); setDockOpen(false); };
+  scrim.onclick = () => { closeMenus(); dock.setOpen(false); };
   function initMenu(btn, el, alt = null) { // alt: the button that opens the menu where `btn` is not shown
     const set = (on) => {
       if (on) closeMenus();
@@ -1775,10 +1327,10 @@ export async function main() {
     };
   }
   $("#btn-help").onclick = () => { wantHelp = true; toast("도움말을 불러오는 중…"); };
-  dock.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">렌즈와 교역로를 더 불러오는 중…</p>`);
+  dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">렌즈와 교역로를 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
-    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; indexFacilities(); }
+    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
@@ -1788,9 +1340,9 @@ export async function main() {
     for (const l of lenses) if (l.stops) l._ramp = ramp(l.stops);
     views.clear(); view = null;
     if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected });
-    dock.querySelector(".dock-more")?.remove();
+    dock.el.querySelector(".dock-more")?.remove();
     document.querySelectorAll(".dlg-loading").forEach((n) => n.remove());
-    buildDock(); filterDock();
+    dock.build(); dock.filter();
     if (TL) timebar = mods.timeline.initTimebar(TL, { getLens: () => lenses.find((l) => l.id === state.lens), onChange: () => setLens(state.lens) });
     rebuildScenes();
     buildHelp(); buildAlmanac();

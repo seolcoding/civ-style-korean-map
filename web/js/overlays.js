@@ -1,0 +1,151 @@
+// What is drawn over the tiles in screen space, each claiming its place in one per-frame registry (the placer): wonder
+// badges, names of seas and islands, facility badges. app.js lays out the city banners with the same placer.
+import { POWER_COLORS, FAC_COLORS, inkOn } from "./palettes.js";
+
+export const POWER = Object.fromEntries(Object.entries({ nuclear: ["원", "원자력"], coal: ["탄", "석탄"], gas: ["가", "가스"], hydro: ["수", "수력"], oil: ["유", "석유"], wind: ["풍", "풍력"], solar: ["양", "태양광"], other: ["전", "기타"] })
+  .map(([k, [ch, label]]) => [k, [ch, POWER_COLORS[k], label]]));
+export const FAC = Object.fromEntries(Object.entries({ university: ["대", "대학"], airport: ["공", "공항"], port: ["항", "항만"], station: ["역", "KTX역"] }).map(([k, [ch, label]]) => [k, [ch, FAC_COLORS[k], label]]));
+// facilities by the cell they sit on
+export function indexFacilities(facilities) { const m = new Map(); for (const f of facilities) { let a = m.get(f.cell); if (!a) m.set(f.cell, (a = [])); a.push(f); } return m; }
+
+// ---- one screen-space registry per frame: a box is placed only where nothing placed before it sits ----
+// `boxes` lists what was placed as { kind, name, box: [x0, y0, x1, y1], priority }; `raw` is every taken rectangle,
+// the floating panels included (the form logos.js takes as `avoid`). tryPlace(box, kind, name) claims a free box.
+export const PRIO = { ui: 0, wonder: 1, selected: 2, banner: 3, pin: 3, label: 4, site: 5, facility: 6, logo: 7 };
+export function makePlacer(ui = [], vw = 0, vh = 0) {
+  const raw = ui.slice(), boxes = [];
+  const free = (b) => !raw.some((p) => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
+  const add = (b, kind, name = "") => { raw.push(b); boxes.push({ kind, name, box: b, priority: PRIO[kind] }); return true; };
+  // a name cut in half by the map's edge (under the top bar, off the side) is worse than no name
+  const cut = (b, kind) => (kind === "banner" || kind === "selected" || kind === "label") && b[2] > 0 && b[0] < vw && b[3] > 0 && b[1] < vh && b[1] < 0;
+  return { boxes, raw, free, add, tryPlace: (b, kind, name) => !cut(b, kind) && free(b) && add(b, kind, name) };
+}
+
+// wonders hold their tiles before any banner is laid out; returns the spots they took
+export function claimWonders(wonders, { toScreen, G, vw, vh, placer, r }) {
+  const wonderSpots = [];
+  for (const w of wonders) {
+    const [x, y] = toScreen(G.cx[w.cell], G.cy[w.cell]);
+    if (x < -60 || y < -30 || x > vw + 60 || y > vh + 30) continue;
+    if (placer.tryPlace([x - r, y - r, x + r, y + r], "wonder", w.name)) wonderSpots.push({ w, x, y, r });
+  }
+  return wonderSpots;
+}
+
+// Names of seas, far islands and neighbours (Korean usage: 동해, 독도). Islands that are easy to miss get a mark.
+export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
+  if (!SUR) return;
+  ctx.save();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const l of SUR.labels) {
+    const [x, y] = toScreen(l.x, l.y);
+    const sea = l.kind === "sea" || l.kind === "strait", country = l.kind === "country";
+    if (sea || country ? (x < -40 || y < -20 || x > vw + 40 || y > vh + 20) : (x < 2 || y < 2 || x > vw - 2 || y > vh - 2)) continue;
+    if ((l.kind === "strait" || l.kind === "reef" || l.kind === "foreign-island") && zs < 4) continue;
+    if (l.kind === "island" && !/독도|울릉도|백령도/.test(l.text) && zs < 5) continue;
+    const size = sea ? (l.kind === "sea" ? 15 : 12) : country ? 13 : 11.5;
+    ctx.font = `${sea ? "400" : "700"} ${size}px "Gowun Batang", serif`;
+    const tw = ctx.measureText(l.text).width + (sea ? l.text.length * 6 : 0);
+    const dotted = !sea && !country;
+    let tx = x, ty = y;
+    if (dotted) {
+      // an island's name goes above, left, right or below its mark, always whole and inside the map
+      const must = /독도|울릉도|백령도/.test(l.text);
+      const half = tw / 2 + 4, inX = (v) => Math.min(vw - half, Math.max(half, v)), inY = (v) => Math.min(vh - 10, Math.max(10, v));
+      const spots = [[x, y - 11], [x - half - 6, y], [x + half + 6, y], [x, y + 12]].map(([a, b]) => [inX(a), inY(b)]);
+      let placed = false;
+      for (const [a, b] of spots) {
+        if (Math.abs(a - x) < 4 && Math.abs(b - y) < 7) continue; // would sit on the mark itself
+        if (placer.tryPlace([a - tw / 2 - 3, b - size / 2 - 2, a + tw / 2 + 3, b + size / 2 + 2], "label", l.text)) { tx = a; ty = b; placed = true; break; }
+      }
+      if (!placed) {
+        if (!must) continue;
+        [tx, ty] = spots.find(([a, b]) => !(Math.abs(a - x) < 4 && Math.abs(b - y) < 7)) || spots[0];
+        placer.add([tx - tw / 2 - 3, ty - size / 2 - 2, tx + tw / 2 + 3, ty + size / 2 + 2], "label", l.text); // these three are always named
+      }
+    } else if (!placer.tryPlace([x - tw / 2 - 3, y - size / 2 - 2, x + tw / 2 + 3, y + size / 2 + 2], "label", l.text)) continue;
+    if (dotted) { // the island itself: a small ring so 독도 can be found at any zoom
+      ctx.beginPath(); ctx.arc(x, y, l.text === "독도" ? 3.2 : 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = "#e8efe9"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
+    }
+    if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = "6px"; }
+    else if (country) ctx.fillStyle = "rgba(232,239,233,.42)";
+    else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = "#e8efe9"; }
+    ctx.fillText(l.text, tx, ty);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+  }
+  ctx.restore();
+}
+
+// wonder badges (from claimWonders), parks and heritage sites (logos.js), facility badges; returns their hit records
+export function drawIcons(ctx, { toScreen, vw, vh, s, G, LG, LY, placer, wonderSpots, iconsByCell, clear, selected }) {
+  const iconHits = [];
+  // wonders hold their tiles before any banner is laid out (claimWonders); the name takes the first free place below,
+  // above or beside the badge, or is left out
+  for (const { w, x, y, r } of wonderSpots) {
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k + Math.PI / 6; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fillStyle = "#e4c66b"; ctx.fill(); ctx.strokeStyle = "#3b2a0a"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + Math.PI / 5 * k, rr = k % 2 ? r * 0.28 : r * 0.62; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fillStyle = "#7a2f1f"; ctx.fill();
+    if (s >= 11) {
+      ctx.font = `700 11px "Gowun Batang", serif`; ctx.textBaseline = "middle";
+      const tw = ctx.measureText(w.name).width;
+      for (const [lx, ly, al] of [[x, y + r + 8, "center"], [x, y - r - 8, "center"], [x + r + 4, y, "left"], [x - r - 4, y, "right"]]) {
+        const x0 = al === "center" ? lx - tw / 2 : al === "left" ? lx : lx - tw;
+        if (!placer.tryPlace([x0 - 2, ly - 7, x0 + tw + 2, ly + 7], "label", w.name)) continue;
+        ctx.textAlign = al; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.85)"; ctx.strokeText(w.name, lx, ly);
+        ctx.fillStyle = "#f1dc96"; ctx.fillText(w.name, lx, ly);
+        break;
+      }
+    }
+    iconHits.push({ x, y, r, wonder: w });
+  }
+  for (const h of LG.drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected, avoid: placer.raw, placer })) { iconHits.push(h); placer.tryPlace([h.x - h.r, h.y - h.r, h.x + h.r, h.y + h.r], "site", (h.park || h.site)?.name); } // national parks, heritage sites
+  const badge = (x, y, ch, color, r) => {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
+    ctx.fillStyle = inkOn(color); ctx.font = `700 ${Math.round(r * 1.15)}px Pretendard Variable, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(ch, x, y + 0.5);
+  };
+  if (s < 5) return iconHits;
+  const r = s >= 14 ? 8 : 6.5, unis = [];
+  const spots = (x, y) => [[x, y], [x + r * 1.5, y - r * 1.2], [x - r * 1.5, y - r * 1.2], [x + r * 1.5, y + r * 1.2], [x - r * 1.5, y + r * 1.2]];
+  // power plants, airports, ports and stations first (fewer, and each is one of a kind); a badge that finds no free place near its tile is left out
+  for (const [cell, fs] of iconsByCell) {
+    if (clear.has(cell)) continue;
+    const [x, y] = toScreen(G.cx[cell], G.cy[cell]);
+    if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
+    for (const f of fs) {
+      if (!(s >= 9 || (f.kind === "power" && (f.source === "nuclear" || f.mw >= 2000)) || (f.kind === "airport" && /국제/.test(f.name)))) continue;
+      if (f.kind === "university") { unis.push({ f, x, y }); continue; }
+      const [ch, color] = f.kind === "power" ? POWER[f.source] || POWER.other : FAC[f.kind];
+      for (const [px, py] of spots(x, y)) {
+        if (!placer.tryPlace([px - r, py - r, px + r, py + r], "facility", f.name)) continue;
+        LG.badge(ctx, f, px, py, r, color, inkOn(color), s) || badge(px, py, ch, color, r); // logos.js: Lucide glyph
+        iconHits.push({ x: px, y: py, r, f });
+        break;
+      }
+    }
+  }
+  // universities: campuses within a few badge widths of each other share one "대 n" badge (its tip lists them)
+  const groups = [], reach = r * 3.2;
+  for (const u of unis) {
+    const g = groups.find((g) => Math.abs(g.x / g.list.length - u.x) < reach && Math.abs(g.y / g.list.length - u.y) < reach);
+    if (g) { g.x += u.x; g.y += u.y; g.list.push(u.f); } else groups.push({ x: u.x, y: u.y, list: [u.f] });
+  }
+  const [uch, ucolor] = FAC.university;
+  for (const g of groups.sort((a, b) => b.list.length - a.list.length)) {
+    const n = g.list.length, x = g.x / n, y = g.y / n, rr = n > 1 ? r + 2 : r;
+    for (const [px, py] of spots(x, y)) {
+      if (!placer.tryPlace([px - rr, py - rr, px + rr, py + rr], "facility", n > 1 ? `대학 ${n}곳` : g.list[0].name)) continue;
+      if (n > 1) { badge(px, py, uch, ucolor, rr); ctx.font = "700 9px Pretendard Variable, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.beginPath(); ctx.arc(px + rr * 0.8, py - rr * 0.8, 6.5, 0, Math.PI * 2); ctx.fillStyle = "#0f171e"; ctx.fill(); ctx.strokeStyle = ucolor; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = "#e8efe9"; ctx.fillText(String(n), px + rr * 0.8, py - rr * 0.8 + 0.5);
+        iconHits.push({ x: px, y: py, r: rr, unis: g.list });
+      } else { LG.badge(ctx, g.list[0], px, py, r, ucolor, inkOn(ucolor), s) || badge(px, py, uch, ucolor, r); iconHits.push({ x: px, y: py, r, f: g.list[0] }); }
+      break;
+    }
+  }
+  return iconHits;
+}
