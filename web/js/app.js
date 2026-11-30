@@ -2,13 +2,16 @@ import { lucide } from "./icons.js";
 import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
+import { toast } from "./toast.js";
+import { initAbout } from "./about.js";
+import { makeDongs, dongTableHtml } from "./dongs.js";
 import { POWER, FAC, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
-import { searchCities, searchDongs, matcher } from "./search.js";
+import { initSearchBox, matcher } from "./search.js";
 import { SHARE_FORMATS } from "./formats.js";
 import { makeLenses, YIELDS, lensIcon, GROUP_ICONS, bandOf } from "./lenses.js";
-import { SITE, siteReady, ATTRIBUTION } from "./site.js";
+import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
 import { citySize, bannerLabel, measureBanner, makeMetros, paintBanner, paintPin } from "./banner.js";
@@ -775,7 +778,7 @@ export async function main() {
       row = `<div class="row"><span>지형</span><b>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</b></div>`;
       sub.push(p?.short, `고도 ${fmt(W.elev[i])} m`, `${fmt(W.pop[i])}명`);
     }
-    if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!DONGS) loadDongs(); } // close in: which 동 this tile is in
+    if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!dongs.list) loadDongs(); } // close in: which 동 this tile is in
     // Shift: the tile's detail. Its arrays are fetched the first time it is asked for; the tip says so meanwhile and
     // fills in when they arrive (if the pointer is still on that tile).
     const missing = full ? TIP_KEYS.filter((k) => W.has(k) && !W.ready(k)) : [];
@@ -882,37 +885,14 @@ export async function main() {
     loadDongs().then(() => { if (state.selected === c) dongSection(c); });
   }
   // ---- 동네: the 행정동 of a city (data/dongs.json, fetched on first use) ----
-  let DONGS = null, dongsP = null, dongCells = null, dongsOf = null, dongTiles = false;
-  function loadDongs() {
-    return (dongsP ||= Promise.all([loadOpt("dongs"), data.ensure(["dong"]).catch(() => null)]).then(([d]) => {
-      if (!Array.isArray(d) || !W.dong) return null;
-      DONGS = d; dongCells = d.map(() => []); dongsOf = {};
-      // the per-tile index must agree with the table: a tile's 동 belongs to the tile's city. If it does not (a stale
-      // grid file), tile-level 동 features are switched off rather than shown wrong; the list and the search still work.
-      let ok = 0, n = 0;
-      for (let j = 0; j < landIdx.length; j += 7) { const i = landIdx[j], x = d[W.dong[i]]; n++; if (x && x.city === cityIds[W.owner[i]]) ok++; }
-      dongTiles = ok / n > 0.9;
-      if (!dongTiles) console.warn(`dong index of the grid does not match dongs.json (${ok}/${n} sampled tiles agree): tile-level 동 features are off`);
-      else for (const i of landIdx) { const k = W.dong[i]; if (k >= 0 && dongCells[k]) dongCells[k].push(i); }
-      d.forEach((x, k) => (dongsOf[x.city] ||= []).push(k));
-      return d;
-    }));
-  }
-  const dongAt = (i) => (DONGS && dongTiles && W.dong[i] >= 0 ? DONGS[W.dong[i]] : null);
+  const dongs = makeDongs({ W, landIdx, cityIds, fetchTable: () => loadOpt("dongs"), fetchTiles: () => data.ensure(["dong"]) });
+  const loadDongs = dongs.load, dongAt = dongs.at;
   const EXT = () => lenses.find((l) => l.id === "extinction") || {};
   let dongSort = ["pop", -1];
   function dongSection(c) {
-    const sec = panel.querySelector("#sec-dong"), ids = dongsOf?.[c.id];
+    const sec = panel.querySelector("#sec-dong"), ids = dongs.of?.[c.id];
     if (!sec || !ids?.length) return;
-    const COLS = [["name", "동"], ["pop", "인구"], ["median_age", "중위연령"], ["old_share", "고령"], ["extinction_risk", "재생산 지표"], ["jobs", "일자리"]];
-    const cell = (d, k) => { const v = d[k]; if (k === "name") return d.name; if (v == null || Number.isNaN(v)) return "–";
-      return k === "old_share" ? (v * 100).toFixed(0) + "%" : k === "median_age" ? v.toFixed(1) : k === "extinction_risk" ? `${v.toFixed(2)} <small>${bandOf(EXT(), v)}</small>` : fmtKo(v); };
-    const [sk, dir] = dongSort;
-    const rows = [...ids].sort((a, b) => { const x = DONGS[a][sk], y = DONGS[b][sk]; return sk === "name" ? dir * String(x).localeCompare(String(y), "ko") : (x == null) - (y == null) || dir * ((x ?? 0) - (y ?? 0)); });
-    sec.innerHTML = `<h3>${lucide("house", UI.nacre)} 동네 <small>행정동 ${ids.length}곳${dongTiles ? " · 줄을 누르면 그 동으로" : ""}</small></h3>
-      <div class="dong-scroll"><table class="dongs"><thead><tr>${COLS.map(([k, t]) => `<th${k === sk ? ` aria-sort="${dir < 0 ? "descending" : "ascending"}"` : ""}><button type="button" data-sort="${k}">${t}</button></th>`).join("")}</tr></thead>
-      <tbody>${rows.map((k) => `<tr data-dong="${k}"${state.dong?.k === k ? ' class="on"' : ""} tabindex="0">${COLS.map(([f]) => `<td>${cell(DONGS[k], f)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="trs-note muted">일자리는 그 동에 있는 사업체 종사자 (SGIS 2024). 인구가 적은 동은 지표가 크게 움직인다.</p>`;
+    sec.innerHTML = dongTableHtml(ids, dongs.list, { sort: dongSort, current: state.dong?.k, tiles: dongs.tiles, band: (v) => bandOf(EXT(), v) });
     sec.hidden = false;
     sec.onclick = (e) => {
       const b = e.target.closest("[data-sort]"), tr = e.target.closest("[data-dong]");
@@ -930,11 +910,11 @@ export async function main() {
   let wantDong = null;
   async function flyToDong(k, { fly = true, record = true } = {}) {
     await loadDongs();
-    const d = DONGS?.[k], cells = dongCells?.[k], c = d && cityByIdx[d.city];
+    const d = dongs.list?.[k], cells = dongs.cells?.[k], c = d && cityByIdx[d.city];
     if (!c) return;
     if (!cells.length) { // smaller than one tile: no tile is its own, so show the city it belongs to
       if (fly) flyTo(c);
-      if (dongTiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
+      if (dongs.tiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
       return;
     }
     if (state.selected !== c) openCity(c);
@@ -958,11 +938,11 @@ export async function main() {
   function restoreDong(c, code, fly) {
     wantDong = code;
     if (!code) { clearDong(false); return; }
-    if (state.dong && DONGS[state.dong.k].code === code) { wantDong = null; return; }
+    if (state.dong && dongs.list[state.dong.k].code === code) { wantDong = null; return; }
     loadDongs().then(() => {
       if (wantDong !== code) return;
       wantDong = null;
-      const k = state.selected === c && DONGS ? (dongsOf[c.id] || []).find((j) => DONGS[j].code === code) : null;
+      const k = state.selected === c && dongs.list ? (dongs.of[c.id] || []).find((j) => dongs.list[j].code === code) : null;
       if (k != null) flyToDong(k, { fly, record: false });
     });
   }
@@ -1100,7 +1080,7 @@ export async function main() {
     const L = curLens(), V = view;
     if (!canUnit(L)) return L.cats ? { fixed: "칸 단위로만 보는 렌즈다 (묶을 값이 없다)." } : null;
     const hexy = nativeKind(L) === "h", auto = state.unitPref === "auto", name = { p: "시도", c: "시군구", h: "칸" }[V.kind];
-    const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongTiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
+    const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongs.tiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
     let how = "";
     if (V.agg && !(V.kind === "c" && !hexy)) how = L.unitHow ? `${name} 값 = ${L.unitHow}.` : L.bivar ? "시도 16곳을 두 값의 3분위로 다시 나눴다." : L.city && mods.almanac ? mods.almanac.aggHow(L.city, AGGM[L.city]) : "";
     return { pref: state.unitPref, kind: V.kind, name, auto, now: `${name} 단위로 보는 중 · ${hint}`, how,
@@ -1183,7 +1163,7 @@ export async function main() {
     if (state.scene) { const st = { l: state.lens, s: state.scene.id }; if (fitted && !camNear(state.sceneCam)) st.v = camV(); return st; }
     const L = curLens(), st = { l: state.lens };
     if (state.selected) st.c = state.selected.id;
-    if (state.selected && (state.dong || wantDong)) st.d = state.dong ? DONGS[state.dong.k].code : wantDong; // (wantDong: named by the link, dongs.json still on its way)
+    if (state.selected && (state.dong || wantDong)) st.d = state.dong ? dongs.list[state.dong.k].code : wantDong; // (wantDong: named by the link, dongs.json still on its way)
     if (state.province) st.p = state.province.id;
     if (L.series) { const y = TL.years[TL.clampYi(L)]; if (y !== L.years.at(-1)) st.y = y; if (TL.t.change) st.m = true; }
     if (flows.mode) st.f = flows.mode;
@@ -1317,80 +1297,9 @@ export async function main() {
     `<span class="yield muted" title="중위연령">중위 ${nation.median_age}세</span>`;
 
   // ---- search ----
-  // Typing finds 시군구 and 행정동 by name. An empty box browses instead, in the same list: the 16 시도, then a 시도's
-  // 시군구, then a 시군구's 행정동. A row is { prov } / { drill: city } (a level down), { back } (a level up),
-  // { open: province } / city object / { dong } (go there and close the list).
-  const input = $("#search"), list = $("#search-results");
-  let results = [], sel = 0, browse = null; // browse: null (시도) | { prov } | { city }
-  const morePeople = (a, b) => b.population - a.population;
-  function browseRows() {
-    if (browse?.prov) {
-      const p = browse.prov;
-      return [{ back: null, label: "시도 전체" }, { open: p }, ...cities.filter((c) => c.province === p.id).sort(morePeople).map((c) => ({ drill: c }))];
-    }
-    if (browse?.city) {
-      const c = browse.city, p = provById[c.province];
-      return [{ back: { prov: p }, label: p.name }, c, ...(dongsOf?.[c.id] || []).map((k) => ({ dong: k })).sort((x, y) => (DONGS[y.dong].pop || 0) - (DONGS[x.dong].pop || 0))];
-    }
-    return [...provinces].sort(morePeople).map((q) => ({ prov: q }));
-  }
-  const row = (k, name, note, cls = "") => `<li role="option" id="sr-${k}" aria-selected="${k === sel}" data-k="${k}"${cls ? ` class="${cls}"` : ""}><span>${name}</span><span class="muted">${note}</span></li>`;
-  function renderResults() {
-    input.setAttribute("aria-expanded", String(results.length > 0));
-    if (results[sel]) input.setAttribute("aria-activedescendant", "sr-" + sel); else input.removeAttribute("aria-activedescendant");
-    const empty = !input.value.trim();
-    list.innerHTML = results.map((r, k) => {
-      if (r.prov) return row(k, r.prov.name, `${r.prov.cities.length}곳 ›`, "sr-drill");
-      if (r.back !== undefined) return row(k, `‹ ${r.label}`, "", "sr-back");
-      if (r.open) return row(k, `${r.open.name} 전체`, "시도 보기");
-      if (r.drill) return row(k, r.drill.name, `${fmtKo(r.drill.population)} ›`, "sr-drill");
-      if (r.dong != null) return row(k, empty ? DONGS[r.dong].name : `${DONGS[r.dong].name} · ${cityByIdx[DONGS[r.dong].city]?.name || ""}`, `동 · ${fmtKo(DONGS[r.dong].pop)}`);
-      return row(k, empty ? `${r.name} 전체` : r.name, empty ? "시군구 보기" : `${provById[r.province].short} · ${fmtKo(r.population)}`);
-    }).join("");
-    list.classList.toggle("open", results.length > 0);
-    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-  }
-  const showBrowse = () => { results = browseRows(); sel = browse ? 1 : 0; renderResults(); };
-  // first visit: the search box is marked as the way in until it is used once
-  const INVITE_KEY = "kan.search.used";
-  try { if (!localStorage.getItem(INVITE_KEY)) input.parentElement.classList.add("invite"); } catch { /* private mode */ }
-  input.addEventListener("focus", () => { input.parentElement.classList.remove("invite"); try { localStorage.setItem(INVITE_KEY, "1"); } catch { /* ignore */ } }, { once: true });
-  input.addEventListener("focus", () => { if (!input.value.trim()) showBrowse(); });
-  input.addEventListener("input", () => {
-    const q = input.value.trim();
-    if (!q) { showBrowse(); return; }
-    // cities first, then 행정동 (once dongs.json is in; it is asked for when the box is first used)
-    const find = () => { const cs = searchCities(cities, q, DONGS ? 7 : 10); return DONGS ? [...cs, ...searchDongs(DONGS, q).filter((k) => cityByIdx[DONGS[k].city]).map((k) => ({ dong: k }))] : cs; };
-    results = find();
-    sel = 0; renderResults();
-    if (!DONGS) loadDongs().then(() => { if (DONGS && input.value.trim() === q) { results = find(); sel = Math.min(sel, results.length - 1); renderResults(); } });
-  });
-  const close = () => { results = []; renderResults(); };
-  // a row that moves within the list keeps it open; one that goes somewhere closes it (and returns true)
-  function pickResult(r) {
-    if (r.prov || r.drill || r.back !== undefined) {
-      browse = r.prov ? { prov: r.prov } : r.drill ? { city: r.drill } : r.back;
-      showBrowse();
-      if (browse?.city && !DONGS) { const c = browse.city; loadDongs().then(() => { if (browse?.city === c && !input.value.trim()) showBrowse(); }); }
-      input.focus({ preventScroll: true });
-      return false;
-    }
-    hint?.dismiss();
-    if (r.open) openProvince(r.open, true); else if (r.dong != null) flyToDong(r.dong); else flyTo(r);
-    browse = null;
-    return true;
-  }
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { sel = Math.min(results.length - 1, sel + 1); renderResults(); e.preventDefault(); }
-    else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); renderResults(); e.preventDefault(); }
-    else if (e.key === "Enter" && results[sel]) { if (pickResult(results[sel])) { close(); input.blur(); } }
-    else if (e.key === "Backspace" && !input.value && browse) { pickResult({ back: browse.city ? { prov: provById[browse.city.province] } : null }); e.preventDefault(); }
-    else if (e.key === "Escape") { close(); input.blur(); }
-  });
-  // (pointerdown keeps the focus in the box while a row is pressed)
-  list.addEventListener("pointerdown", (e) => { if (e.target.closest("li")) e.preventDefault(); });
-  list.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li && pickResult(results[+li.dataset.k])) close(); });
-  document.addEventListener("pointerdown", (e) => { if (results.length && !e.target.closest(".search")) close(); });
+  const input = $("#search");
+  initSearchBox({ input, list: $("#search-results"), cities, provinces, provById, cityByIdx, loadDongs, dongs: () => ({ DONGS: dongs.list, dongsOf: dongs.of }),
+    go: (t) => { hint?.dismiss(); if (t.province) openProvince(t.province, true); else if (t.dong != null) flyToDong(t.dong); else flyTo(t.city); } });
 
   // ---- shortcuts and help ----
   const stepLens = (d) => { const k = lenses.findIndex((l) => l.id === (pendingLens || state.lens)); setLens(lenses[(k + d + lenses.length) % lenses.length].id); dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); };
@@ -1452,11 +1361,6 @@ export async function main() {
     } finally { shareBtn.disabled = false; state.hover = hov; draw(); }
   }
   // ---- link copy / share sheet, with a toast ----
-  const toastEl = document.createElement("div");
-  toastEl.id = "toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); toastEl.hidden = true;
-  document.body.append(toastEl);
-  let toastTimer = 0;
-  function toast(msg) { toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200); }
   // A city with nothing else changed, or a scene as it is, has a static page of its own (/c/<id>/, /s/<id>/: they carry
   // the preview card and lead back here); any other view is shared as the hash address.
   function shareUrl() {
@@ -1475,44 +1379,12 @@ export async function main() {
     return r;
   }
   // ---- 정보: attribution, disclaimer, report (also logo removal), corrections ----
-  const about = $("#about-dialog");
   function reportText() {
     const V = view, r = selectedUnit(), v = r && V.agg && V.stops && !V.bivar ? V.uval(r) : null;
     return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `렌즈: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
-  function openAbout() {
-    const p = (t, cls = "") => (t ? `<p${cls ? ` class="${cls}"` : ""}>${t}</p>` : "");
-    about.querySelector(".about").innerHTML = `${p(`<b>${SITE.name}</b>${SITE.tagline ? ` <span class="tag">— ${SITE.tagline}</span>` : ""}`)}
-      <h3>출처 표기</h3>${p(ATTRIBUTION + ".")}${p(SITE.license_note)}
-      <h3>알아 둘 점</h3>${p(SITE.disclaimer)}${p(SITE.logo_note)}${p(SITE.not_affiliated, "muted")}
-      <div class="about-actions"><button type="button" class="ghost" data-about="report">${lucide("messages-square")}오류 신고 · 로고 삭제 요청</button>
-        <button type="button" class="ghost" data-about="corr">${lucide("clock")}정정 기록</button><button type="button" class="ghost" data-about="alm">${lucide("book-text")}알마낙 · 자료 출처</button></div>
-      <div class="about-out" aria-live="polite"></div>`;
-    if (!about.open) about.showModal();
-  }
-  about.addEventListener("click", async (e) => {
-    if (e.target === about) { about.close(); return; }
-    const k = e.target.closest("[data-about]")?.dataset.about, out = about.querySelector(".about-out");
-    if (k === "alm") { about.close(); $("#btn-sources").click(); }
-    else if (k === "report") {
-      const body = reportText(), subject = `[${SITE.name}] 오류 신고 · 로고 삭제 요청`, url = SITE.report_url;
-      if (url) { // a mail address or a form: open it with the view filled in
-        const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        window.open(/^mailto:/.test(url) ? `${url}${url.includes("?") ? "&" : "?"}${q}` : `${url}${url.includes("?") ? "&" : "?"}${q}`, "_blank", "noopener");
-        out.innerHTML = `<p class="muted">신고 창을 열었다. 열리지 않으면 아래 내용을 복사해 보내 주세요.</p><textarea readonly aria-label="신고 내용">${body}</textarea>`;
-      } else out.innerHTML = `<h3>오류 신고 · 로고 삭제 요청</h3><p class="muted">받는 주소를 준비하고 있다. 아래 내용을 복사해 두었다가 보내 주세요. 지금 보던 화면의 주소와 값이 들어 있다.</p>
-        <textarea aria-label="신고 내용">${body}</textarea><div class="about-actions"><button type="button" class="ghost" data-about="copy">${lucide("link")}내용 복사</button></div>`;
-    } else if (k === "copy") {
-      const t = out.querySelector("textarea");
-      try { await navigator.clipboard.writeText(t.value); toast("신고 내용 복사됨"); } catch { t.select(); toast("내용을 선택했다. 복사해 주세요"); }
-    } else if (k === "corr") {
-      out.innerHTML = `<h3>정정 기록</h3><p class="muted" role="status">불러오는 중…</p>`;
-      const list = await loadOpt("corrections");
-      out.innerHTML = `<h3>정정 기록</h3>` + (Array.isArray(list) && list.length ? `<ul class="corr">${list.map((c) => `<li><b>${c.what || ""}</b><small>${c.date || ""}</small>${c.detail || ""}</li>`).join("")}</ul>` : `<p class="muted">아직 정정한 기록이 없다.</p>`);
-    }
-  });
-  $("#btn-about").onclick = openAbout;
+  $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, loadOpt, openSources: () => $("#btn-sources").click() });
   $("#btn-link").innerHTML = lucide("link", "currentColor", 16) + `<span class="lbl">링크 복사</span>`;
   $("#btn-link").onclick = copyLink;
 

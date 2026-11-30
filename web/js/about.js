@@ -1,0 +1,39 @@
+// 정보: attribution, disclaimer, the error / logo-removal report (filled in with the view on screen), corrections.
+import { lucide } from "./icons.js";
+import { toast } from "./toast.js";
+import { ATTRIBUTION } from "./site.js";
+
+export function initAbout({ dialog: about, SITE, reportText, loadOpt, openSources }) {
+  function openAbout() {
+    const p = (t, cls = "") => (t ? `<p${cls ? ` class="${cls}"` : ""}>${t}</p>` : "");
+    about.querySelector(".about").innerHTML = `${p(`<b>${SITE.name}</b>${SITE.tagline ? ` <span class="tag">— ${SITE.tagline}</span>` : ""}`)}
+      <h3>출처 표기</h3>${p(ATTRIBUTION + ".")}${p(SITE.license_note)}
+      <h3>알아 둘 점</h3>${p(SITE.disclaimer)}${p(SITE.logo_note)}${p(SITE.not_affiliated, "muted")}
+      <div class="about-actions"><button type="button" class="ghost" data-about="report">${lucide("messages-square")}오류 신고 · 로고 삭제 요청</button>
+        <button type="button" class="ghost" data-about="corr">${lucide("clock")}정정 기록</button><button type="button" class="ghost" data-about="alm">${lucide("book-text")}알마낙 · 자료 출처</button></div>
+      <div class="about-out" aria-live="polite"></div>`;
+    if (!about.open) about.showModal();
+  }
+  about.addEventListener("click", async (e) => {
+    if (e.target === about) { about.close(); return; }
+    const k = e.target.closest("[data-about]")?.dataset.about, out = about.querySelector(".about-out");
+    if (k === "alm") { about.close(); openSources(); }
+    else if (k === "report") {
+      const body = reportText(), subject = `[${SITE.name}] 오류 신고 · 로고 삭제 요청`, url = SITE.report_url;
+      if (url) { // a mail address or a form: open it with the view filled in
+        const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        window.open(/^mailto:/.test(url) ? `${url}${url.includes("?") ? "&" : "?"}${q}` : `${url}${url.includes("?") ? "&" : "?"}${q}`, "_blank", "noopener");
+        out.innerHTML = `<p class="muted">신고 창을 열었다. 열리지 않으면 아래 내용을 복사해 보내 주세요.</p><textarea readonly aria-label="신고 내용">${body}</textarea>`;
+      } else out.innerHTML = `<h3>오류 신고 · 로고 삭제 요청</h3><p class="muted">받는 주소를 준비하고 있다. 아래 내용을 복사해 두었다가 보내 주세요. 지금 보던 화면의 주소와 값이 들어 있다.</p>
+        <textarea aria-label="신고 내용">${body}</textarea><div class="about-actions"><button type="button" class="ghost" data-about="copy">${lucide("link")}내용 복사</button></div>`;
+    } else if (k === "copy") {
+      const t = out.querySelector("textarea");
+      try { await navigator.clipboard.writeText(t.value); toast("신고 내용 복사됨"); } catch { t.select(); toast("내용을 선택했다. 복사해 주세요"); }
+    } else if (k === "corr") {
+      out.innerHTML = `<h3>정정 기록</h3><p class="muted" role="status">불러오는 중…</p>`;
+      const list = await loadOpt("corrections");
+      out.innerHTML = `<h3>정정 기록</h3>` + (Array.isArray(list) && list.length ? `<ul class="corr">${list.map((c) => `<li><b>${c.what || ""}</b><small>${c.date || ""}</small>${c.detail || ""}</li>`).join("")}</ul>` : `<p class="muted">아직 정정한 기록이 없다.</p>`);
+    }
+  });
+  return openAbout;
+}
