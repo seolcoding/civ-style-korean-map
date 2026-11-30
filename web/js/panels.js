@@ -1,8 +1,9 @@
 // Advisors (data-driven observations) and the city explorer table.
 import { matcher } from "./search.js";
+import { fmt, fmtWon, shortName } from "./numbers.js";
 import { neutral } from "./words.js";
 import { UI, YIELD_COLORS, inkOn } from "./palettes.js";
-export function initPanels({ cities, provinces, nation, LY, flyTo, fmt, fmtWon, PROV_COLORS, openProvince, extraCols = [] }) {
+export function initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, openProvince, extraCols = [] }) {
   const prov = Object.fromEntries(provinces.map((p) => [p.id, p]));
   const by = (f, dir = -1) => [...cities].filter((c) => f(c) != null).sort((a, b) => dir * (f(a) - f(b)));
   const link = (c) => `<a href="#" data-city="${c.id}">${c.name}</a>`;
@@ -181,7 +182,7 @@ export function initPanels({ cities, provinces, nation, LY, flyTo, fmt, fmtWon, 
       <text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle" class="axis">${cx[1]}${lx ? " (로그)" : ""}</text>
       <text x="14" y="${(H - m.b) / 2}" text-anchor="middle" class="axis" transform="rotate(-90 14 ${(H - m.b) / 2})">${cy[1]}${ly ? " (로그)" : ""}</text>
       ${pts.map((c, k) => `<circle cx="${X(xs[k]).toFixed(1)}" cy="${Y(ys[k]).toFixed(1)}" r="${Math.max(3, Math.min(11, Math.sqrt(c.population) / 160))}" fill="${PROV_COLORS[c.province]}" data-city="${c.id}"><title>${c.name} (${prov[c.province].short})\n${cx[1]}: ${cell(c, cx)}\n${cy[1]}: ${cell(c, cy)}</title></circle>`).join("")}
-      ${pts.map((c, k) => (big.has(c.id) ? `<text x="${X(xs[k]) + 8}" y="${Y(ys[k]) + 4}" class="lbl">${c.name.replace(/특별시|광역시|특별자치시/, "")}</text>` : "")).join("")}`;
+      ${pts.map((c, k) => (big.has(c.id) ? `<text x="${X(xs[k]) + 8}" y="${Y(ys[k]) + 4}" class="lbl">${shortName(c.name)}</text>` : "")).join("")}`;
     ex.querySelector(".sc-r").textContent = Number.isFinite(r) ? `상관계수 r = ${r.toFixed(2)} · ${pts.length}개 도시` : "";
   }
   svg.addEventListener("click", (e) => { const c = e.target.closest("circle[data-city]"); if (c) { ex.close(); flyTo(cities.find((x) => x.id === c.dataset.city)); } });

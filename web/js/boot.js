@@ -94,7 +94,7 @@ async function run() {
   const shade = data.ensure(["elev", "pop", "park"], "high");
   for (const n of ["cities", "provinces", "nation"]) data.json(n).catch(() => {}); // (app.js reports a failure)
   // app.js and the modules it imports are asked for together (not one round trip after another), with site.json
-  for (const m of ["app", "icons", "legend", "hashstate", "search", "formats", "lenses", "site"]) hint("modulepreload", `js/${m}.js`);
+  for (const m of ["app", "numbers", "icons", "legend", "hashstate", "search", "formats", "lenses", "site"]) hint("modulepreload", `js/${m}.js`);
   hint("preload", "site.json");
   const app = import("./app.js");
   paint();

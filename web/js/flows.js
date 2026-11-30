@@ -1,7 +1,8 @@
 // Trade routes: origin–destination flows drawn as curved arcs with moving caravans on an overlay canvas.
+import { fmt, fmtKo } from "./numbers.js";
 import { CARGO_COLORS, CARGO_KEY, FLOW_COLORS, UI } from "./palettes.js";
 
-export function initFlows({ F, T, G, cities, getCam, getSize, getSelected, fmt, fmtKo }) {
+export function initFlows({ F, T, G, cities, getCam, getSize, getSelected }) {
   const overlay = document.getElementById("flow-layer");
   const ctx = overlay.getContext("2d");
   const byId = Object.fromEntries(cities.map((c) => [c.id, c]));

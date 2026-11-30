@@ -1,4 +1,5 @@
 import { lucide } from "./icons.js";
+import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
 import { searchCities, searchDongs, matcher } from "./search.js";
@@ -28,17 +29,6 @@ const ICON = {
   growth: lucide("trending-up", UI.nacre), heritage: lucide("landmark", YIELD_COLORS.gold), factory: lucide("factory", UI.nacre),
 };
 
-const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? "–" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: d }));
-function fmtKo(n) {
-  if (n == null) return "–";
-  const a = Math.abs(n);
-  if (a >= 1e8) return (n / 1e8).toFixed(a >= 1e9 ? 0 : 1) + "억";
-  if (a >= 1e4) return (n / 1e4).toFixed(a >= 1e6 ? 0 : 1).replace(/\.0$/, "") + "만";
-  return fmt(n);
-}
-// 억원 → "12.3조원" / "4,560억원"
-const fmtWon = (eok) => (eok >= 1e4 ? (eok / 1e4).toFixed(eok >= 1e5 ? 0 : 1) + "조원" : fmt(eok) + "억원");
-const fmtYield = (k, v) => (k === "gold" ? fmtWon(v) : k === "food" ? fmt(v) + " ha" : fmt(v) + "명");
 function ramp(stops) {
   const s = stops.map(hexRgb);
   return (t) => {
@@ -82,7 +72,7 @@ export async function main() {
   // the same key from a city or a province
   for (const p of provinces) { for (const [k, v] of Object.entries(p.agg || {})) if (!(k in p)) p[k] = v; p.isProv = true; }
   const cityAt = (i) => cityOfOwner(W.owner[i]);
-  const lenses = makeLenses(W, cityAt, cities, provinces, [], { fmt, fmtYield, hexRgb, nation });
+  const lenses = makeLenses(W, cityAt, cities, provinces, [], { hexRgb, nation });
   const groupLenses = (list) => { // keep each group's lenses together (one heading per group), groups in order of first appearance
     const order = [...new Set(list.map((l) => l.group))];
     return order.flatMap((g) => list.filter((l) => l.group === g));
@@ -145,7 +135,6 @@ export async function main() {
   // whose values, colour range and format are those of the unit. Everything on screen reads the view.
   const nativeKind = (L) => (L.bivar || isCityLens(L) ? "c" : "h");
   const canUnit = (L) => !!((L.stops || L.bivar) && (L.unitVal || L.bivar));
-  const quant = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
   // colour range of a lens over a set of units: 16 시도 → min–max; 230 시군구 → 2nd–98th percentile;
   // a diverging lens keeps its reference value at the centre and reaches the farthest unit (95th percentile for cities)
   function unitRange(L, kind, vals) {
@@ -154,11 +143,11 @@ export async function main() {
     if (!a.length) return [L.min, L.max];
     if (L.mid != null) {
       const d = a.map((v) => Math.abs(log ? Math.log(v / L.mid) : v - L.mid)).sort((x, y) => x - y);
-      const sp = (kind === "p" ? d.at(-1) : quant(d, 0.95)) || (log ? 1 : Math.abs(L.mid) || 1);
+      const sp = (kind === "p" ? d.at(-1) : quantile(d, 0.95)) || (log ? 1 : Math.abs(L.mid) || 1);
       return log ? [L.mid / Math.exp(sp), L.mid * Math.exp(sp)] : [L.mid - sp, L.mid + sp];
     }
-    const lo = kind === "p" ? a[0] : quant(a, 0.02);
-    let hi = kind === "p" ? a.at(-1) : quant(a, 0.98);
+    const lo = kind === "p" ? a[0] : quantile(a, 0.02);
+    let hi = kind === "p" ? a.at(-1) : quantile(a, 0.98);
     if (!(hi > lo)) hi = lo > 0 ? lo * 1.5 : lo + 1;
     return [lo, hi];
   }
@@ -914,7 +903,7 @@ export async function main() {
     chipTimer = setTimeout(hideChip, 2000);
     draw();
   }
-  const cityShort = (c) => c.name.replace(/특별자치시|특별시|광역시/, "");
+  const cityShort = (c) => shortName(c.name);
   const valRow = (label, V, v) => { const b = bandOf(V, v); return `<div class="row"><span>${label}</span><b>${v == null || Number.isNaN(v) ? "자료 없음" : V.fmt(v)}${b ? ` <span class="t-band">· ${b}</span>` : ""}</b></div>`; };
   const rankLine = (V, r) => { const k = rankIn(V, r); return k ? `${V.unit.name} ${V._rkN}곳 중 ${k}위` : ""; };
   // Tile tip, kept to a name, the lens value of the unit on screen and one secondary line. Shift adds the tile's detail.
@@ -1269,7 +1258,7 @@ export async function main() {
   }
   function tradeSec(c) {
     if (!FL) return "";
-    const nm = (id) => cities.find((x) => x.id === id)?.name.replace(/특별시|광역시|특별자치시/, "") || "";
+    const nm = (id) => shortName(cities.find((x) => x.id === id)?.name || "");
     const rows = [];
     const cm = FL.commute?.city?.[c.id];
     if (cm) {
@@ -1309,7 +1298,7 @@ export async function main() {
   // and a "불러오는 중" line, then fills in (if that 시도 is still the one open)
   function fillProvince(p) {
     const M = mods.province;
-    panel.innerHTML = M ? M.provincePanelHtml(p, { cities, provinces, nation, YIELDS, ICON, fmt, fmtYield, ecosVintage: sources.find((x) => x.id === "ecos")?.vintage, band: (v) => bandOf(EXT(), v), VT })
+    panel.innerHTML = M ? M.provincePanelHtml(p, { cities, provinces, nation, YIELDS, ICON, ecosVintage: sources.find((x) => x.id === "ecos")?.vintage, band: (v) => bandOf(EXT(), v), VT })
       : `<button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button><header class="cp-banner"><div class="cp-head"><div class="cp-id"><h2>${p.name}</h2></div>
         <button type="button" class="cp-close icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></div></header><p class="dlg-loading" role="status">불러오는 중…</p>`;
     if (M) LG.decorateProvince(panel, p);
@@ -1543,7 +1532,7 @@ export async function main() {
 
   // ---- 장면: curated views (scenes.js) ----
   const scenes = [];
-  const rebuildScenes = () => { if (mods.scenes) scenes.splice(0, scenes.length, ...mods.scenes.makeScenes({ cities, provinces, lenses, flowModes: flows.MODES, FL, T, fmt, fmtKo })); }; // (scenes.js arrives with stage 4)
+  const rebuildScenes = () => { if (mods.scenes) scenes.splice(0, scenes.length, ...mods.scenes.makeScenes({ cities, provinces, lenses, flowModes: flows.MODES, FL, T })); }; // (scenes.js arrives with stage 4)
   rebuildScenes();
   function sceneHolds() {
     const lensId = pendingLens || state.lens, s = state.scene.state, L = lenses.find((l) => l.id === lensId); // (a scene's lens may still be waiting for its tiles)
@@ -1571,8 +1560,7 @@ export async function main() {
     for (const id of idList) for (const i of cityByIdx[id]?.cells || []) { xs.push(G.cx[i]); ys.push(G.cy[i]); }
     if (!xs.length) return fit();
     xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
-    const q = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
-    const m = whole ? 0 : 1, x0 = (whole ? xs[0] : q(xs, 0.01)) - m, x1 = (whole ? xs.at(-1) : q(xs, 0.99)) + m, y0 = (whole ? ys[0] : q(ys, 0.01)) - m, y1 = (whole ? ys.at(-1) : q(ys, 0.99)) + m;
+    const m = whole ? 0 : 1, x0 = (whole ? xs[0] : quantile(xs, 0.01)) - m, x1 = (whole ? xs.at(-1) : quantile(xs, 0.99)) + m, y0 = (whole ? ys[0] : quantile(ys, 0.01)) - m, y1 = (whole ? ys.at(-1) : quantile(ys, 0.99)) + m;
     const phone = vw <= 760, open = !panel.hidden;
     const left = phone ? 0 : (vw > 1100 ? 216 : 188) + 24, right = open ? panelW() : 0, top = phone ? 8 : 0, bottom = phone ? (open ? vh * 0.52 : phoneCover()) : 96;
     const w = Math.max(80, vw - left - right), h = Math.max(80, vh - top - bottom);
@@ -1714,7 +1702,6 @@ export async function main() {
     const hov = state.hover; state.hover = -1; render(); // no hover outline in the picture
     const tick = (v) => (L.tick ? L.tick(v) : L.fmt(v).replace(/명\/km²| ha|명/, ""));
     const year = L.series ? `${TL.years[TL.clampYi(L)]}년${TL.t.change ? ` (${TL.years[TL.t.baseYi]}년 대비)` : ""}` : "";
-    const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
     const open = !panel.hidden && vw > 760; // the side panel covers the right of the map: centre the crop on what is visible
     shareBtn.disabled = true;
     try {
@@ -1724,7 +1711,7 @@ export async function main() {
           bands: (L.bands || []).map((b) => [b.to === Infinity ? 1 : Math.min(1, Math.max(0, lensT(L, b.to))), b.label]) }, formula: L.formula } : { formula: L.formula },
         centreY: vw <= 760 ? 0.42 : 0.5,
         caption: { scene: state.scene ? { title: state.scene.title, caption: state.scene.caption } : null, lens: L.name + (L.agg && L.kind === "p" ? " · 시도 단위" : L.agg && nativeKind(L.base) === "h" ? " · 시군구 단위" : "") + (flows.mode ? ` + ${flows.MODES[flows.mode].name}` : ""), year, city: state.selected?.name || state.province?.name || "", credit: almanac?.credit(L) || "",
-          file: `hanbando-${state.scene ? state.scene.id + "-" : ""}${L.id}${L.series ? "-" + TL.years[TL.clampYi(L)] : ""}${state.selected ? "-" + state.selected.id : ""}${format ? "-" + format.replace(":", "x") : ""}-${ymd}.png` } });
+          file: `hanbando-${state.scene ? state.scene.id + "-" : ""}${L.id}${L.series ? "-" + TL.years[TL.clampYi(L)] : ""}${state.selected ? "-" + state.selected.id : ""}${format ? "-" + format.replace(":", "x") : ""}-${ymd()}.png` } });
     } finally { shareBtn.disabled = false; state.hover = hov; draw(); }
   }
   // ---- link copy / share sheet, with a toast ----
@@ -1839,10 +1826,9 @@ export async function main() {
       g.lineCap = "round"; g.strokeStyle = "rgba(15,23,30,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
       g.strokeStyle = UI.pearl; g.lineWidth = Math.max(1.5, w / 180); g.stroke();
     };
-    const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
     return saveCityCard({ name: c.name, province: provById[c.province].name, title: c.title?.name || "", color: PROV_COLORS[c.province] || UI.nacre, hero, stats, drawMap, lens: L.name,
       // the line at the foot credits the figures printed on the card: the headline first, then the four below it
-      credit: almanac?.creditIds([...hero.src, ...stats.map((x) => x.src)]) || "행정안전부 · 통계청", file: `hanbando-card-${c.id}-${L.id}-${format.replace(":", "x")}-${ymd}.png` }, format);
+      credit: almanac?.creditIds([...hero.src, ...stats.map((x) => x.src)]) || "행정안전부 · 통계청", file: `hanbando-card-${c.id}-${L.id}-${format.replace(":", "x")}-${ymd()}.png` }, format);
   }
 
   // ---- menus: a popover under a top-bar button, a bottom sheet over a scrim on phones; one open at a time ----
@@ -1920,19 +1906,19 @@ export async function main() {
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
-    let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { fmt, fmtYield, hexRgb, nation }) : [...lenses];
-    if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces, fmt, fmtWon }); list.push(...TL.lenses); }
+    let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];
+    if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces }); list.push(...TL.lenses); }
     lenses.splice(0, lenses.length, ...groupLenses(list));
     for (const l of lenses) if (l.stops) l._ramp = ramp(l.stops);
     views.clear(); view = null;
-    if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected, fmt, fmtKo });
+    if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected });
     dock.querySelector(".dock-more")?.remove();
     document.querySelectorAll(".dlg-loading").forEach((n) => n.remove());
     buildDock(); filterDock();
     if (TL) timebar = mods.timeline.initTimebar(TL, { getLens: () => lenses.find((l) => l.id === state.lens), onChange: () => setLens(state.lens) });
     rebuildScenes();
     buildHelp(); buildAlmanac();
-    mods.panels.initPanels({ cities, provinces, nation, LY, flyTo, fmt, fmtWon, PROV_COLORS, openProvince: (id) => openProvince(provById[id], true),
+    mods.panels.initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, openProvince: (id) => openProvince(provById[id], true),
       extraCols: lenses.filter((l) => l.catalog).map((l) => ({ key: l.city, name: l.name, fmt: l.tick })) });
     $("#btn-sources").onclick = () => almanac?.open();
     if ($("#explorer-dialog").open) $("#explorer-dialog .ex-tools input").focus();
