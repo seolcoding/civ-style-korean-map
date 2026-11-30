@@ -1,7 +1,8 @@
 // "우리 동네 전국 N위" card: a designed PNG for one city (9:16 story or 4:5 feed) — name, 칭호, the rank on the active
 // lens, the city's best-ranked figures, a small map of the city in the current lens colours and the source line.
 import { downloadCanvas } from "./share.js";
-import { UI as C, YIELD_COLORS } from "./palettes.js";
+import { UI as C, YIELD_COLORS, NA } from "./palettes.js";
+import { SQ3 } from "./world.js";
 import { SITE } from "./site.js";
 
 import { CARD_FORMATS } from "./formats.js";
@@ -67,4 +68,26 @@ export async function saveCityCard(card, format = "9:16") {
   g.fillStyle = C.lacquer3; g.fillRect(U(26), U(HH - 44), U(308), Math.max(1, Math.round(u * 0.8)));
   text(card.credit ? `자료: ${card.credit}` : "자료: 공공데이터", 27, HH - 24, font(400, 11), C.pearlDim, "left", 306);
   return downloadCanvas(out, card.file);
+}
+
+// the city's hexes in the lens colours (fills: per-cell colour), with a dimmed ring of neighbours, in the box x,y,w,h
+export function drawCityHexes(g, { G, W, cells, fills }, x, y, w, h) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const i of cells) { x0 = Math.min(x0, G.cx[i]); x1 = Math.max(x1, G.cx[i]); y0 = Math.min(y0, G.cy[i]); y1 = Math.max(y1, G.cy[i]); }
+  const s = Math.min(w / (x1 - x0 + 8), h / (y1 - y0 + 8)), ox = x + w / 2 - ((x0 + x1) / 2) * s, oy = y + h / 2 - ((y0 + y1) / 2) * s;
+  const mine = new Set(cells), k = G.corners, grow = 1 + 0.6 / s;
+  const r0 = Math.max(0, Math.floor((y - oy) / s / 1.5) - 1), r1 = Math.min(W.rows - 1, Math.ceil((y + h - oy) / s / 1.5) + 1);
+  const c0 = Math.max(0, Math.floor((x - ox) / s / SQ3) - 1), c1 = Math.min(W.cols - 1, Math.ceil((x + w - ox) / s / SQ3) + 1);
+  for (let r = r0; r <= r1; r++) for (let q = c0; q <= c1; q++) {
+    const i = r * W.cols + q;
+    if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
+    g.beginPath();
+    for (let j = 0; j < 6; j++) g.lineTo(ox + (G.cx[i] + k[j][0] * grow) * s, oy + (G.cy[i] + k[j][1] * grow) * s);
+    g.closePath(); g.fillStyle = fills[i] === NA.key ? NA.fill : fills[i]; g.globalAlpha = mine.has(i) || W.owner[i] < 0 ? 1 : 0.42; g.fill();
+  }
+  g.globalAlpha = 1; g.beginPath();
+  const e = G.outline(cells, (j) => mine.has(j));
+  for (let j = 0; j < e.length; j += 4) { g.moveTo(ox + e[j] * s, oy + e[j + 1] * s); g.lineTo(ox + e[j + 2] * s, oy + e[j + 3] * s); }
+  g.lineCap = "round"; g.strokeStyle = "rgba(15,23,30,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
+  g.strokeStyle = C.pearl; g.lineWidth = Math.max(1.5, w / 180); g.stroke();
 }
