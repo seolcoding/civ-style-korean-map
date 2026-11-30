@@ -431,7 +431,7 @@ export async function main() {
     const paintBanners = layoutBanners();
     drawSurroundLabels();
     drawIcons();
-    for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
+    for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
     if (state.selected) { // dark casing, then the nacre line
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -475,14 +475,9 @@ export async function main() {
 
   const outlineCity = (city, color, w) => outlineCells(city.cells, color, w);
   function outlineCells(list, color, w) {
-    const cells = new Set(list);
+    const e = G.outline(list);
     ctx.beginPath();
-    for (const i of list) for (const j of G.nb(i)) if (!cells.has(j)) {
-      const dx = G.cx[j] - G.cx[i], dy = G.cy[j] - G.cy[i];
-      const sc = G.corners.map((p, k) => [p[0] * dx + p[1] * dy, k]).sort((a, b) => b[0] - a[0]);
-      const a = G.corners[sc[0][1]], b = G.corners[sc[1][1]];
-      ctx.moveTo(G.cx[i] + a[0], G.cy[i] + a[1]); ctx.lineTo(G.cx[i] + b[0], G.cy[i] + b[1]);
-    }
+    for (let j = 0; j < e.length; j += 4) { ctx.moveTo(e[j], e[j + 1]); ctx.lineTo(e[j + 2], e[j + 3]); }
     ctx.strokeStyle = color; ctx.lineWidth = w / cam.s; ctx.stroke();
   }
 
@@ -490,17 +485,8 @@ export async function main() {
   const provOutlines = {};
   function provOutline(p) {
     if (provOutlines[p.id]) return provOutlines[p.id];
-    const idx = provIdx.indexOf(p.id), out = [];
-    for (const i of landIdx) {
-      if (W.province[i] !== idx) continue;
-      for (const j of G.nb(i)) if (W.province[j] !== idx) {
-        const dx = G.cx[j] - G.cx[i], dy = G.cy[j] - G.cy[i];
-        const sc2 = G.corners.map((q, k) => [q[0] * dx + q[1] * dy, k]).sort((a, b) => b[0] - a[0]);
-        const a = G.corners[sc2[0][1]], b = G.corners[sc2[1][1]];
-        out.push(G.cx[i] + a[0], G.cy[i] + a[1], G.cx[i] + b[0], G.cy[i] + b[1]);
-      }
-    }
-    return (provOutlines[p.id] = new Float32Array(out));
+    const idx = provIdx.indexOf(p.id);
+    return (provOutlines[p.id] = new Float32Array(G.outline(landIdx.filter((i) => W.province[i] === idx), (j) => W.province[j] === idx)));
   }
 
   // ---- wonders and facility badges ----
@@ -516,7 +502,7 @@ export async function main() {
   function makePlacer(ui = []) {
     const raw = ui.slice(), boxes = [];
     const free = (b) => !raw.some((p) => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
-    const add = (b, kind = "logo", name = "") => { if (typeof kind === "number") kind = "logo"; raw.push(b); boxes.push({ kind, name, box: b, priority: PRIO[kind] ?? PRIO.logo }); return true; }; // (logos.js passes a number for its priority)
+    const add = (b, kind, name = "") => { raw.push(b); boxes.push({ kind, name, box: b, priority: PRIO[kind] }); return true; };
     // a name cut in half by the map's edge (under the top bar, off the side) is worse than no name
     const cut = (b, kind) => (kind === "banner" || kind === "selected" || kind === "label") && b[2] > 0 && b[0] < vw && b[3] > 0 && b[1] < vh && b[1] < 0;
     return { boxes, raw, free, add, tryPlace: (b, kind, name) => !cut(b, kind) && free(b) && add(b, kind, name) };
@@ -526,8 +512,7 @@ export async function main() {
   let rimOf = null, rim = new Set();
   function rimCells(c) {
     if (c === rimOf) return rim;
-    rimOf = c; rim = new Set();
-    if (c) { const own = new Set(c.cells); for (const i of c.cells) for (const j of G.nb(i)) if (!own.has(j)) { rim.add(i); rim.add(j); } }
+    rimOf = c; rim = c ? G.rim(c.cells) : new Set();
     return rim;
   }
   let wonderSpots = [];
@@ -611,7 +596,7 @@ export async function main() {
       }
       iconHits.push({ x, y, r, wonder: w });
     }
-    for (const h of LG.drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected: state.selected, avoid: placer.raw })) { iconHits.push(h); placer.tryPlace([h.x - h.r, h.y - h.r, h.x + h.r, h.y + h.r], "site", (h.park || h.site)?.name); } // national parks, heritage sites
+    for (const h of LG.drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected: state.selected, avoid: placer.raw, placer })) { iconHits.push(h); placer.tryPlace([h.x - h.r, h.y - h.r, h.x + h.r, h.y + h.r], "site", (h.park || h.site)?.name); } // national parks, heritage sites
     const badge = (x, y, ch, color, r) => {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
       ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
@@ -1830,12 +1815,8 @@ export async function main() {
         g.closePath(); g.fillStyle = cardFills[i] === NA.key ? NA.fill : cardFills[i]; g.globalAlpha = mine.has(i) || W.owner[i] < 0 ? 1 : 0.42; g.fill();
       }
       g.globalAlpha = 1; g.beginPath();
-      for (const i of c.cells) for (const j of G.nb(i)) if (!mine.has(j)) {
-        const dx = G.cx[j] - G.cx[i], dy = G.cy[j] - G.cy[i];
-        const e = k.map((p, n) => [p[0] * dx + p[1] * dy, n]).sort((a, b) => b[0] - a[0]);
-        const a = k[e[0][1]], b = k[e[1][1]];
-        g.moveTo(ox + (G.cx[i] + a[0]) * s, oy + (G.cy[i] + a[1]) * s); g.lineTo(ox + (G.cx[i] + b[0]) * s, oy + (G.cy[i] + b[1]) * s);
-      }
+      const e = G.outline(c.cells, (j) => mine.has(j));
+      for (let j = 0; j < e.length; j += 4) { g.moveTo(ox + e[j] * s, oy + e[j + 1] * s); g.lineTo(ox + e[j + 2] * s, oy + e[j + 3] * s); }
       g.lineCap = "round"; g.strokeStyle = "rgba(15,23,30,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
       g.strokeStyle = UI.pearl; g.lineWidth = Math.max(1.5, w / 180); g.stroke();
     };

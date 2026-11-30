@@ -134,7 +134,21 @@ export function geometry(W) {
     const a = corners[sc[0][1]], b = corners[sc[1][1]];
     return [cx[i] + a[0], cy[i] + a[1], cx[i] + b[0], cy[i] + b[1]];
   };
-  const G = { n, cx, cy, corners, nb, width: SQ3 * (cols + 0.5), height: 1.5 * rows + 0.5,
+  // outer boundary of a group of cells as a flat list of segments [x0, y0, x1, y1, …]: every side facing a cell outside it.
+  // `inside(j)` says whether a neighbour belongs to the group (default: membership of `cells`).
+  const outline = (cells, inside) => {
+    if (!inside) { const own = new Set(cells); inside = (j) => own.has(j); }
+    const out = [];
+    for (const i of cells) for (const j of nb(i)) if (!inside(j)) out.push(...edge(i, j));
+    return out;
+  };
+  // cells on either side of a group's boundary
+  const rim = (cells) => {
+    const own = new Set(cells), out = new Set();
+    for (const i of cells) for (const j of nb(i)) if (!own.has(j)) { out.add(i); out.add(j); }
+    return out;
+  };
+  const G = { n, cx, cy, corners, nb, edge, outline, rim, width: SQ3 * (cols + 0.5), height: 1.5 * rows + 0.5,
     provEdges: new Float32Array(0), cityEdges: new Float32Array(0), coastEdges: new Float32Array(0), parkEdges: new Float32Array(0) };
   const land = (i) => W.owner[i] >= 0;
   // The borders walk every land tile's six sides. Which two corners face a neighbour depends only on the row's parity
