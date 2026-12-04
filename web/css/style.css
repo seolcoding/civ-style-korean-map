@@ -374,6 +374,13 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .medal.pewter .m-disc { --m1: #aab4b8; --m2: #5f6b71; --m3: #343d43; --mi: #e8efe9; }
 .m-lbl { font-size: var(--t-meta); color: var(--pearl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .cp-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
+/* 도시 뷰 (cityview.js): the eyebrow over the city's name, a gold-green rule down the panel's edge, the button lit */
+.cv-eyebrow { display: none; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); font-size: var(--t-meta); font-weight: 700; letter-spacing: .14em; color: #d6ec70; }
+.cv-eyebrow .cv-exit { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 8px; background: none; border: 1px solid rgb(214 236 112 / .35); border-radius: 999px; font-size: var(--t-meta); letter-spacing: 0; color: var(--pearl-dim); }
+.cv-eyebrow .cv-exit:hover { color: var(--pearl); border-color: #d6ec70; }
+#city-panel.city-view .cv-eyebrow { display: flex; }
+#city-panel.city-view { box-shadow: inset 3px 0 0 #b9d65a; }
+#city-panel.city-view .cv-btn { border-color: #d6ec70; color: #eef6b8; background: rgb(214 236 112 / .1); }
 .cp-nav { position: sticky; top: 0; z-index: 2; display: flex; gap: 2px; padding: var(--s-1) var(--s-4); background: var(--lacquer); border-block: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .cp-nav button { min-height: 30px; padding: 0 var(--s-2); background: none; border: 0; border-radius: var(--r-1); font-size: var(--t-small); color: var(--pearl-dim); white-space: nowrap; }
 .cp-nav button:hover { color: var(--pearl); background: var(--lacquer-2); }
@@ -728,6 +735,7 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
   .sheet-grip::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 30px; border-radius: 2px; background: var(--line-strong); }
   .cp-head > :is(.cp-size, .cp-close, .cp-logo) { position: relative; z-index: 5; }
   .cp-banner { padding: 0 var(--s-4) var(--s-3); }
+  .cv-eyebrow { position: relative; z-index: 5; }
   .cp-nav { top: 24px; padding-inline: var(--s-3); }
   .cp-section { padding: var(--s-4) var(--s-4) var(--s-4); scroll-margin-top: 64px; }
   .cp-close { margin: -4px -8px 0 -4px; }
