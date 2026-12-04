@@ -9,7 +9,7 @@ const BAD = /NaN|undefined|Infinity|\bnull\b|\[object Object\]/;
 const test = base.test.extend({
   errors: async ({ page }, use) => {
     const errors = [];
-    page.on("console", (m) => { if (m.type() === "error" && !/ERR_TUNNEL|ERR_FAILED|jsdelivr/.test(m.text()) && !(m.text().includes("404") && OPTIONAL.test(m.location()?.url || ""))) errors.push(`console: ${m.text()}`); });
+    page.on("console", (m) => { if (m.type() === "error" && !(m.text().includes("404") && OPTIONAL.test(m.location()?.url || ""))) errors.push(`console: ${m.text()}`); });
     page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
     page.on("requestfailed", (r) => { if (!/ERR_ABORTED|NS_BINDING_ABORTED|cancelled/i.test(r.failure()?.errorText || "") && OWN(r.url())) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText || ""}`); });
     page.on("response", (r) => { if (r.status() >= 400 && !OPTIONAL.test(r.url()) && OWN(r.url())) errors.push(`http ${r.status()}: ${r.url()}`); });
