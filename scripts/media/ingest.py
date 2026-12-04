@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import csv
 import hashlib
+import io
 import json
 import math
 import pathlib
@@ -27,6 +28,23 @@ OUT = ROOT / "data" / "media"
 IMG = ROOT / "web" / "media" / "p"
 OK_LICENSE = ("KOGL-1", "KOGL-0", "CC0", "Public domain", "PD", "CC BY", "CC BY-SA", "Attribution", "FAL", "GFDL", "KOGL Type 1")
 PRIORITY = {"heritage": ("khs", "tour", "commons"), "landmark": ("tour", "khs", "commons"), "local": ("tour", "khs", "commons")}
+
+
+MAX_SIDE, QUALITY = 360, 60  # the map shows photos in a ~300 px panel; keeps web/media small for Pages
+
+
+def shrink(data):
+    from PIL import Image
+    im = Image.open(io.BytesIO(data))
+    im.thumbnail((MAX_SIDE, MAX_SIDE))
+    out = io.BytesIO()
+    im.save(out, "WEBP", quality=QUALITY, method=6)
+    return out.getvalue() if out.tell() < len(data) else data
+
+
+def Image_size(data):
+    from PIL import Image
+    return Image.open(io.BytesIO(data)).size
 
 
 def km(a, b):
@@ -75,13 +93,13 @@ def main():
             if not ph or not ph.get("license", "").startswith(OK_LICENSE): continue
             pid_hash = hashlib.sha1(f"{t['pid']}|{src}".encode()).hexdigest()[:12]
             rel = f"media/p/{pid_hash}.webp"
-            data = base64.b64decode(ph["webp"])
+            data = shrink(base64.b64decode(ph["webp"]))
             (ROOT / "web" / rel).write_bytes(data)
             keep.add(pid_hash)
             prim = prim or rel
             photos.append(dict(pid=t["pid"], path=rel, primary=rel == prim, source=src, source_name=ph["source_name"], license=ph["license"],
                                license_url=ph.get("license_url", ""), author=ph.get("author", ""), credit=ph.get("credit", ""),
-                               caption=ph.get("caption", ""), file_url=ph["file_url"], page_url=ph["page_url"], w=ph["w"], h=ph["h"],
+                               caption=ph.get("caption", ""), file_url=ph["file_url"], page_url=ph["page_url"], w=Image_size(data)[0], h=Image_size(data)[1],
                                bytes=len(data), retrieved=ph["retrieved"]))
         for f in r["facts"].values():
             facts.append(dict(pid=t["pid"], **{k: f.get(k, "") for k in ("field", "value", "source", "source_name", "source_url", "license", "retrieved")}))
