@@ -115,7 +115,6 @@ class Studio {
     const el = (this.el = document.createElement("aside"));
     el.id = "studio"; el.setAttribute("aria-label", "스튜디오");
     const A = this.app;
-    const cityLenses = A.lenses.filter(isCityLens);
     const regions = A.provinces.slice().sort((a, b) => a.id.localeCompare(b.id));
     const cities = A.cities.slice().sort((a, b) => a.name.localeCompare(b.name, "ko"));
     el.innerHTML = `
@@ -125,7 +124,7 @@ class Studio {
           <button type="button" role="tab" data-preset="rank" aria-selected="true">순위 TOP N</button><button type="button" role="tab" data-preset="city" aria-selected="false">우리 동네</button><button type="button" role="tab" data-preset="scenes" aria-selected="false">장면 모음</button>
         </div>
         <div class="st-pre" data-for="rank">
-          <label>주제 <select name="lens">${cityLenses.map((l) => `<option value="${l.id}">${esc(l.group)} · ${esc(l.name)}</option>`).join("")}</select></label>
+          <label>주제 <select name="lens"></select></label>
           <label>지역 <select name="region"><option value="">전국 시군구</option>${regions.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></label>
           <div class="st-row"><label>개수 <input name="n" type="number" min="3" max="10" value="5"></label><label class="st-chk"><input name="asc" type="checkbox"> 낮은 순</label></div>
         </div>
@@ -133,7 +132,7 @@ class Studio {
           <label>시군구 <select name="city">${cities.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
         </div>
         <div class="st-pre" data-for="scenes" hidden>
-          <div class="st-scenes">${A.scenes.map((s, k) => `<label class="st-chk"><input type="checkbox" name="scene" value="${s.id}" ${k < 4 ? "checked" : ""}> ${esc(s.title)}</label>`).join("")}</div>
+          <div class="st-scenes"></div>
         </div>
         <button type="button" class="st-btn primary" data-make>장면 만들기</button>
       </section>
@@ -146,14 +145,24 @@ class Studio {
         <div class="st-thumbs"></div>
       </section>`;
     document.body.append(el);
+    // scenes and the catalog lenses arrive with the deferred data: the pickers are refreshed whenever they are used
+    const refill = () => {
+      const ls = A.lenses.filter(isCityLens), sel = el.querySelector('[name="lens"]');
+      if (sel.options.length !== ls.length) { const v = sel.value; sel.innerHTML = ls.map((l) => `<option value="${l.id}">${esc(l.group)} · ${esc(l.name)}</option>`).join(""); if (ls.some((l) => l.id === v)) sel.value = v; }
+      const box = el.querySelector(".st-scenes");
+      if (box.children.length !== A.scenes.length) box.innerHTML = A.scenes.map((s, k) => `<label class="st-chk"><input type="checkbox" name="scene" value="${s.id}" ${k < 4 ? "checked" : ""}> ${esc(s.title)}</label>`).join("");
+    };
+    refill();
     const preset = () => el.querySelector('[role="tab"][aria-selected="true"]').dataset.preset;
     el.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => {
+      refill();
       el.querySelectorAll("[data-preset]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
       el.querySelectorAll(".st-pre").forEach((p) => (p.hidden = p.dataset.for !== b.dataset.preset));
     }));
     const val = (n) => el.querySelector(`[name="${n}"]`);
     el.querySelector("[data-make]").onclick = () => {
       const p = preset();
+      if (p !== "scenes") refill(); // (keeps the ticks of the scene list)
       this.slides = p === "rank" ? presetRanking(A, { lens: val("lens").value, region: val("region").value, n: Math.max(3, Math.min(10, +val("n").value || 5)), asc: val("asc").checked })
         : p === "city" ? presetCity(A, { city: val("city").value })
           : presetScenes(A, { ids: [...el.querySelectorAll('[name="scene"]:checked')].map((x) => x.value) });
