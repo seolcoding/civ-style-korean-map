@@ -117,7 +117,7 @@ export async function main() {
   const sc = document.createElement("canvas"), sctx = sc.getContext("2d");
   let staticKey = "", fillsVer = 0;
   // the map layer's camera and the rest of its key, for drawing it moved while the camera is in motion (render)
-  let staticRest = "", scCam = null, inMotion = false, lastFull = 0, fullCost = 0, settleTimer = 0, fullDraws = 0;
+  let staticRest = "", scCam = null, inMotion = false, lastFull = 0, movedFrames = 0, settleTimer = 0, fullDraws = 0;
   const MOTION_IDLE = 140, MOTION_FULL = 450;
   const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
@@ -337,12 +337,13 @@ export async function main() {
     if (key !== staticKey) {
       const camOnly = staticKey !== "" && rest === staticRest && scCam; // (staticKey = "" asks for a full drawing)
       // "in motion" = the frame before this one moved the camera too (not a time window: a slow phone's frames are far
-      // apart). A long gesture still gets a full drawing now and then, less often the longer one takes on this device.
-      if (camOnly && inMotion && now - lastFull < Math.max(MOTION_FULL, fullCost * 6)) moved = scCam;
+      // apart). A long gesture still gets a full drawing now and then: after MOTION_FULL ms and at least 8 moved frames
+      // (a frame count too, since the canvas rasterises later than render() returns and its cost cannot be timed here).
+      if (camOnly && inMotion && (now - lastFull < MOTION_FULL || movedFrames < 8)) { moved = scCam; movedFrames++; }
       if (camOnly) { inMotion = true; clearTimeout(settleTimer); settleTimer = setTimeout(() => { inMotion = false; draw(); }, MOTION_IDLE); }
     }
     if (key !== staticKey && !moved) {
-      staticKey = key; staticRest = rest; scCam = { x: cam.x, y: cam.y, s }; lastFull = now; fullDraws++;
+      staticKey = key; staticRest = rest; scCam = { x: cam.x, y: cam.y, s }; lastFull = now; fullDraws++; movedFrames = 0;
       hash?.later();
       if (sc.width !== canvas.width || sc.height !== canvas.height) { sc.width = canvas.width; sc.height = canvas.height; }
       ctx = sctx;
@@ -443,8 +444,7 @@ export async function main() {
     const blit = moved ? [s / moved.s, 0, 0, s / moved.s, (moved.x - cam.x) * s * dpr, (moved.y - cam.y) * s * dpr] : [1, 0, 0, 1, 0, 0];
     if (moved) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     ctx.setTransform(...blit);
-    ctx.drawImage(sc, 0, 0); // (the canvas defers its drawing: a fresh layer is rasterised here, so this is in its cost)
-    if (!moved && lastFull === now) fullCost = performance.now() - now;
+    ctx.drawImage(sc, 0, 0);
     cityView.backdrop(ctx, sc, staticKey, blit); // 도시 뷰: the map around the city out of focus
     if (state.hover >= 0 && W.owner[state.hover] >= 0) {
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
