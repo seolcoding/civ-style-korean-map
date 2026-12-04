@@ -345,6 +345,24 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .cp-title::before { content: ""; width: 9px; height: 10px; background: var(--prov); clip-path: var(--hex); }
 .cp-size { flex: none; width: 38px; height: 42px; display: grid; place-items: center; font-weight: 700; font-size: var(--t-lead); background: var(--prov); color: var(--prov-ink, #fff); clip-path: var(--hex); }
 .cp-close { flex: none; margin: 0 -8px 0 -4px; }
+/* the size hexagon also carries the population, like a Civ city badge */
+.cp-size { width: 52px; height: 58px; place-content: center; line-height: 1.05; font-size: var(--t-title); box-shadow: none;
+  background: linear-gradient(160deg, rgb(255 255 255 / .22), transparent 55%), var(--prov); }
+.cp-size small { display: block; font-size: var(--t-meta); font-weight: 600; opacity: .92; }
+/* rank medals: metallic discs, tier by national rank */
+.cp-medals { display: flex; justify-content: space-between; gap: var(--s-1); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+.medal { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: default; }
+.m-disc { --m1: #e9eef0; --m2: #8f9aa1; --m3: #4d575e; --mi: #1b2329;
+  display: flex; align-items: baseline; justify-content: center; padding-top: 14px; box-sizing: border-box; width: 46px; height: 46px; border-radius: 50%;
+  font-weight: 700; font-size: var(--t-ui); color: var(--mi); letter-spacing: -.02em;
+  background: radial-gradient(circle at 34% 28%, var(--m1) 0 12%, var(--m2) 52%, var(--m3) 100%);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / .28), inset 0 -3px 5px rgb(0 0 0 / .3), 0 0 0 1px rgb(0 0 0 / .45), 0 2px 4px rgb(0 0 0 / .35); }
+.m-disc small { font-size: var(--t-meta); font-weight: 600; opacity: .7; }
+.medal.gold .m-disc { --m1: #fff6c4; --m2: #e3b934; --m3: #8a6510; --mi: #3a2a04; }
+.medal.silver .m-disc { --m1: #ffffff; --m2: #bfc8cf; --m3: #6d7880; --mi: #20282e; }
+.medal.bronze .m-disc { --m1: #ffd9b8; --m2: #c27a45; --m3: #6e3a17; --mi: #2e1606; }
+.medal.pewter .m-disc { --m1: #aab4b8; --m2: #5f6b71; --m3: #343d43; --mi: #e8efe9; }
+.m-lbl { font-size: var(--t-meta); color: var(--pearl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .cp-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 .cp-nav { position: sticky; top: 0; z-index: 2; display: flex; gap: 2px; padding: var(--s-1) var(--s-4); background: var(--lacquer); border-block: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .cp-nav button { min-height: 30px; padding: 0 var(--s-2); background: none; border: 0; border-radius: var(--r-1); font-size: var(--t-small); color: var(--pearl-dim); white-space: nowrap; }
@@ -668,7 +686,8 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
   .cp-nav { top: 24px; padding-inline: var(--s-3); }
   .cp-section { padding: var(--s-4) var(--s-4) var(--s-4); scroll-margin-top: 64px; }
   .cp-close { margin: -4px -8px 0 -4px; }
-  .cp-size { width: 34px; height: 38px; }
+  .cp-size { width: 44px; height: 50px; font-size: var(--t-lead); }
+  .m-disc { width: 40px; height: 40px; padding-top: 11px; font-size: var(--t-small); }
   .job { grid-template-columns: minmax(0, 116px) minmax(0, 1fr) 48px; }
 
   /* dialogs fill the screen */
