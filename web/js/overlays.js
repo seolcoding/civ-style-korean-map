@@ -12,7 +12,7 @@ export function indexFacilities(facilities) { const m = new Map(); for (const f 
 // ---- one screen-space registry per frame: a box is placed only where nothing placed before it sits ----
 // `boxes` lists what was placed as { kind, name, box: [x0, y0, x1, y1], priority }; `raw` is every taken rectangle,
 // the floating panels included (the form logos.js takes as `avoid`). tryPlace(box, kind, name) claims a free box.
-export const PRIO = { ui: 0, wonder: 1, selected: 2, banner: 3, pin: 3, label: 4, landmark: 5, site: 5, facility: 6, shield: 6, logo: 7 };
+export const PRIO = { ui: 0, wonder: 1, selected: 2, banner: 3, pin: 3, label: 4, landmark: 5, site: 5, facility: 6, shield: 6, logo: 7, neighbor: 8 };
 export function makePlacer(ui = [], vw = 0, vh = 0) {
   const raw = ui.slice(), boxes = [];
   const free = (b) => !raw.some((p) => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
