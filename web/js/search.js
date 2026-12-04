@@ -47,7 +47,7 @@ export function searchDongs(dongs, query, limit = 6) {
 // then a 시도's 시군구, then a 시군구's 행정동. A row is { prov } / { drill: city } (a level down), { back } (a level
 // up), { open: province } / city object / { dong } (go there and close the list).
 // dongs() gives { DONGS, dongsOf } once dongs.json is in (loadDongs() asks for it); go({ province | city | dong }).
-export function initSearchBox({ input, list, cities, provinces, provById, cityByIdx, dongs, loadDongs, go }) {
+export function initSearchBox({ input, list, cities, provinces, provById, cityByIdx, dongs, loadDongs, go, extras = () => [] }) {
   let results = [], sel = 0, browse = null; // browse: null (시도) | { prov } | { city }
   const morePeople = (a, b) => b.population - a.population;
   function browseRows() {
@@ -60,7 +60,7 @@ export function initSearchBox({ input, list, cities, provinces, provById, cityBy
       const { DONGS, dongsOf } = dongs();
       return [{ back: { prov: p }, label: p.name }, c, ...(dongsOf?.[c.id] || []).map((k) => ({ dong: k })).sort((x, y) => (DONGS[y.dong].pop || 0) - (DONGS[x.dong].pop || 0))];
     }
-    return [...provinces].sort(morePeople).map((q) => ({ prov: q }));
+    return [...extras(), ...[...provinces].sort(morePeople).map((q) => ({ prov: q }))]; // (extras: 우리 동네, 내 위치로)
   }
   const row = (k, name, note, cls = "") => `<li role="option" id="sr-${k}" aria-selected="${k === sel}" data-k="${k}"${cls ? ` class="${cls}"` : ""}><span>${name}</span><span class="muted">${note}</span></li>`;
   function renderResults() {
@@ -68,6 +68,8 @@ export function initSearchBox({ input, list, cities, provinces, provById, cityBy
     if (results[sel]) input.setAttribute("aria-activedescendant", "sr-" + sel); else input.removeAttribute("aria-activedescendant");
     const empty = !input.value.trim(), { DONGS } = dongs();
     list.innerHTML = results.map((r, k) => {
+      if (r.home) return row(k, `${r.icon || ""}우리 동네 · ${r.home.name}`, "기억해 둔 곳", "sr-home");
+      if (r.locate) return row(k, `${r.icon || ""}내 위치로`, "위치 권한 필요", "sr-home");
       if (r.prov) return row(k, r.prov.name, `${r.prov.cities.length}곳 ›`, "sr-drill");
       if (r.back !== undefined) return row(k, `‹ ${r.label}`, "", "sr-back");
       if (r.open) return row(k, `${r.open.name} 전체`, "시도 보기");
@@ -106,7 +108,7 @@ export function initSearchBox({ input, list, cities, provinces, provById, cityBy
       input.focus({ preventScroll: true });
       return false;
     }
-    go(r.open ? { province: r.open } : r.dong != null ? { dong: r.dong } : { city: r });
+    go(r.home ? { home: r.home } : r.locate ? { locate: true } : r.open ? { province: r.open } : r.dong != null ? { dong: r.dong } : { city: r });
     browse = null;
     return true;
   }

@@ -23,12 +23,19 @@ export function makePlacer(ui = [], vw = 0, vh = 0) {
 }
 
 // wonders hold their tiles before any banner is laid out; returns the spots they took
-export function claimWonders(wonders, { toScreen, G, vw, vh, placer, r }) {
+export function claimWonders(wonders, { toScreen, G, vw, vh, placer, r, nudge = false }) {
   const wonderSpots = [];
   for (const w of wonders) {
     const [x, y] = toScreen(G.cx[w.cell], G.cy[w.cell]);
     if (x < -60 || y < -30 || x > vw + 60 || y > vh + 30) continue;
-    if (placer.tryPlace([x - r * 1.3, y - r * 1.6, x + r * 1.3, y + r * 1.4], "wonder", w.name)) wonderSpots.push({ w, x, y, r });
+    // zoomed out (small icons) a site whose spot a big city's banner holds may sit just beside it: a few pixels there
+    // are a few kilometres, and the icon still says "this is where it is"
+    const nudges = nudge ? [[0, 0], [r * 2.7, 0], [-r * 2.7, 0], [0, r * 3.1], [0, -r * 3.1], [r * 2.7, r * 3.1], [-r * 2.7, r * 3.1]] : [[0, 0]];
+    for (const [dx, dy] of nudges) {
+      const X = x + dx, Y = y + dy;
+      if (dx || dy) { if (X < 0 || Y < 0 || X > vw || Y > vh) continue; }
+      if (placer.tryPlace([X - r * 1.3, Y - r * 1.6, X + r * 1.3, Y + r * 1.4], "wonder", w.name)) { wonderSpots.push({ w, x: X, y: Y, r }); break; }
+    }
   }
   return wonderSpots;
 }

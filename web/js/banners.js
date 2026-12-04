@@ -6,10 +6,11 @@ import { YIELDS } from "./lenses.js";
 import { LUCIDE } from "./icons.js";
 
 const ICONS = Object.fromEntries(Object.entries(YIELDS).map(([k, y]) => [k, LUCIDE[y.icon]]));
+export const MAJOR = 9e5; // 특례시 size (창원 is one at 98만): these cities claim their banner before the heritage icons and may sit beside their pin
 const ROWS_ZOOM = 22; // zs (about where tile glyphs start) from which the largest cities on screen also get their yields row
 
 // order: the cities (or 시도, unitP) to try, first the open city (first) and its neighbours; figure(c): its chip
-export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G, vw, vh, placer, LG, selected, province }) {
+export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G, vw, vh, placer, LG, selected, province, rows }) {
   const roundRect = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
   const hit = (b) => !placer.free(b);
   const leads = [], todo = [], hits = [];
@@ -18,7 +19,7 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
   const compact = unitP && vw <= 760;
   // expanded banners (a yields row under the name, the 10-year population change on it): the open city always, and
   // when zoomed in the largest few cities on screen; one that finds no room falls back to the plain plate
-  let rowsLeft = unitP || s < ROWS_ZOOM ? 0 : vw <= 760 ? 2 : 6;
+  let rowsLeft = rows ?? (unitP || s < ROWS_ZOOM ? 0 : vw <= 760 ? 2 : 6); // (a second pass goes on with what the first left)
   for (const c of order) {
     const [x, y] = toScreen(G.cx[c.centre], G.cy[c.centre]);
     if (x < -80 || y < -30 || x > vw + 80 || y > vh + 30) continue;
@@ -37,7 +38,7 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
     // 시도 banners are all shown: one that would cover another moves below, right or left of its pin
     const spots = [compact ? [x - w / 2, y - h / 2] : [x - w / 2, y - h - gap]];
     if (compact) { /* on the pin or not at all */ }
-    else if (!unitP) { if (c === first || placer.boxes.some((q) => q.kind === "wonder" && Math.abs(q.box[0] + q.box[2] - 2 * x) < w + 24 && Math.abs(q.box[1] + q.box[3] - 2 * y) < 2 * (h + gap) + 24)) spots.push([x - w / 2, y + gap + 1], [x + gap + logoW, y - h / 2], [x - w - gap, y - h / 2]); } // beside or below its pin only when a wonder holds the place above (the open city may always)
+    else if (!unitP) { if (c === first || c.population >= MAJOR || placer.boxes.some((q) => q.kind === "wonder" && Math.abs(q.box[0] + q.box[2] - 2 * x) < w + 24 && Math.abs(q.box[1] + q.box[3] - 2 * y) < 2 * (h + gap) + 24)) { spots.push([x - w / 2, y + gap + 1], [x + gap + logoW, y - h / 2], [x - w - gap, y - h / 2]); if (c.population >= MAJOR) spots.push([x - w + 6, y + gap + 4], [x - 6, y + gap + 4], [x - w / 2, y - h - gap - h * 0.8], [x + gap + logoW, y - h - gap], [x + gap + logoW, y + gap]); } } // beside or below its pin only when a wonder holds the place above (the open city and the 특례시-size cities may always)
     else for (const d of [1, 2.2, 3.4, 4.6, 6, 8]) { // rings of places around the pin, nearest first
       const dy = (h + 4) * d, dx = w / 2 + gap + logoW + (d - 1) * 14;
       spots.push([x - w / 2, y + gap + dy - h - 4], [x + gap + logoW + (d - 1) * 14, y - h / 2], [x - w - gap - (d - 1) * 14, y - h / 2], [x - w / 2, y - gap - dy - (d > 1 ? 0 : h)],
@@ -85,5 +86,5 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
     break;
     }
   }
-  return { hits, paint: () => { for (const f of leads) f(); for (const f of todo) f(); } };
+  return { hits, rowsLeft, paint: () => { for (const f of leads) f(); for (const f of todo) f(); } };
 }

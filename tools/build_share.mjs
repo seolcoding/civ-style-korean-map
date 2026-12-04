@@ -506,7 +506,7 @@ if (!only.size) {
   for (const id of sceneIds) if (await has("s", id)) locs.push(`/s/${id}/`);
   const root = base || PLACEHOLDER;
   await put(path.join(WEB, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n${base ? "" : "<!-- base_url in site.json is empty: the address below is a placeholder. Set base_url and run tools/build_share.mjs --pages -->\n"}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs.map((l) => `  <url><loc>${esc(root + l)}</loc></url>`).join("\n")}\n</urlset>\n`);
-  await put(path.join(WEB, "robots.txt"), `User-agent: *\nAllow: /\n${base ? `\nSitemap: ${base}/sitemap.xml\n` : "\n# Sitemap: add once base_url is set in site.json (tools/build_share.mjs --pages writes it)\n"}`);
+  await put(path.join(WEB, "robots.txt"), `User-agent: *\nAllow: /\n${base ? `\nSitemap: ${base}/sitemap.xml\nSitemap: ${base}/sitemap-areas.xml\n` : "\n# Sitemap: add once base_url is set in site.json (tools/build_share.mjs --pages writes it)\n"}`);
 }
 
 // ---- summary ----

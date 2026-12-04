@@ -7,8 +7,9 @@ const rows = (page) => page.locator("#search-results li");
 test("빈 검색창을 누르면 시도 → 시군구 → 동 순서로 골라 들어간다", async ({ page, errors }) => {
   await openApp(page);
   await page.locator("#search").click();
-  await expect(rows(page)).toHaveCount(16);
-  await expect(rows(page).first()).toContainText("경기도");
+  await expect(rows(page)).toHaveCount(17); // 내 위치로, then the 16 시도 (locate.spec.js: 우리 동네 goes first once remembered)
+  await expect(rows(page).first()).toContainText("내 위치로");
+  await expect(rows(page).nth(1)).toContainText("경기도");
   await rows(page).filter({ hasText: "부산광역시" }).click();
   await expect(rows(page).first()).toContainText("시도 전체");
   await expect(rows(page).nth(1)).toContainText("부산광역시 전체");
@@ -46,7 +47,7 @@ test("동 이름을 골라 들어가면 그 동이 열린다", async ({ page, er
 test("검색창 밖을 누르면 목록이 닫힌다", async ({ page, errors }) => {
   await openApp(page);
   await page.locator("#search").click();
-  await expect(rows(page)).toHaveCount(16);
+  await expect(rows(page)).toHaveCount(17);
   await page.mouse.click(700, 500);
   await expect(rows(page)).toHaveCount(0);
 });
