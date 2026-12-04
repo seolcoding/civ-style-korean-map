@@ -73,7 +73,7 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
       paintYields(ctx, row, { bx, by: by + ph, w, yields: YIELDS, icons: ICONS });
       ctx.save(); ctx.beginPath(); ctx.rect(bx, by, w, ph); ctx.clip();
     }
-    paintBanner(ctx, { bx, by, w, h: ph, sizeW, big, fig, label, pc, on: unitP ? province === c : selected === c, tag: mb.tag, tagW: mb.tagW });
+    paintBanner(ctx, { bx, by, w, h: ph, sizeW, big, fig, label, pc, on: unitP ? province === c : selected === c, tag: mb.tag });
     if (ex) {
       ctx.restore();
       if (grow) paintGrowth(ctx, grow, { x: bx + w - grow.w + 1, cy: by + ph / 2, up: UI.nacre, down: UI.seal });
