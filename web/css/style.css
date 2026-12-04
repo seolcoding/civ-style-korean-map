@@ -374,6 +374,7 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .medal.silver .m-disc { --m1: #ffffff; --m2: #bfc8cf; --m3: #6d7880; --mi: #20282e; }
 .medal.bronze .m-disc { --m1: #ffd9b8; --m2: #c27a45; --m3: #6e3a17; --mi: #2e1606; }
 .medal.pewter .m-disc { --m1: #aab4b8; --m2: #5f6b71; --m3: #343d43; --mi: #f2ead8; }
+.m-of { opacity: .65; font-variant-numeric: tabular-nums; }
 .m-lbl { font-size: var(--t-meta); color: var(--pearl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .cp-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 /* 도시 뷰 (cityview.js): the eyebrow over the city's name, a gold-green rule down the panel's edge, the button lit */
@@ -868,3 +869,6 @@ dialog h3 { color: var(--dan-yellow); }
 @media (max-width: 720px) {
   #lens-dock, #legend, #timebar, #scene-strip, #hint { --cl: 8px; }
 }
+
+/* 도시 뷰's little moving things (life.js), over the map and under everything else */
+#life-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
