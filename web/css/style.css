@@ -773,6 +773,8 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
   #scene-strip { left: var(--gap); right: var(--gap); bottom: calc(var(--rail-h) + var(--legend-h, 0px) + 2 * var(--gap)); padding: var(--s-2); }
   .ss-card { flex-basis: 164px; }
   /* first screen on a phone: the scene cards fold behind one row, the first-visit line is one line */
+  .locate-btn { width: 40px; height: 40px; right: 2px; }
+  .search input { padding-right: 44px; }
   #scene-strip:not(.expanded) .ss-cards { display: none; }
   #scene-strip .ss-head p { display: none; }
   #scene-strip .ss-more { display: inline-flex; margin-left: auto; }
