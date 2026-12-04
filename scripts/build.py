@@ -123,6 +123,14 @@ def main():
         stray = (~land) & (pop > 0)
         print(f"  dasymetric population: {pop[land].sum():,.0f} on land, {pop[stray].sum():,.0f} on water hexes dropped")
         pop[~land] = 0
+    # Each city's hexes hold exactly its 주민등록 population. A 행정동 along a city border overlaps hexes that belong to
+    # the neighbour (a hex goes to the city that covers most of it), so without this its people were counted on the
+    # other side: 서울 중구's hexes summed to +68 % of its population, 성동구's to −37 %. The pattern inside the city
+    # (dasymetric) stays; a city whose hexes got nobody gets its people spread evenly.
+    for c in cities:
+        cells = np.array(c["cells"])
+        got = pop[cells].sum()
+        pop[cells] = pop[cells] * (c["population"] / got) if got > 0 else c["population"] / len(cells)
     hex_age = np.zeros((n, len(AGE_CODES)))
     np.add.at(hex_age, oh, age[od] * of[:, None])
     hex_median = median_from_bins(hex_age)
