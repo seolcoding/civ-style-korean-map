@@ -3,11 +3,12 @@
 // screen (the lens, the open city, the grade's units); nothing is stored on the server. Until the site owner turns
 // it on (site.json chat_endpoint), the sheet still opens with questions to explore on the map by hand.
 import { lucide } from "./icons.js";
+import { gradeName } from "./grade.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const MAX_Q = 300;
 
-// site: site.json (chat_endpoint); getContext(): the screen in words; getGrade(): 1–6 or null; suggestions(): questions
+// site: site.json (chat_endpoint); getContext(): the screen in words; getGrade(): "1"–"6", "m" (중학교), "h" (고등학교) or null; suggestions(): questions
 export function initChat({ button, site, getContext, getGrade, suggestions }) {
   const turns = []; // { role, content }
   let busy = false;
@@ -31,7 +32,7 @@ export function initChat({ button, site, getContext, getGrade, suggestions }) {
   }
   function header() {
     const g = getGrade();
-    dlg.querySelector(".ch-who").textContent = (g ? `${g}학년 눈높이로 답해요. ` : "") + (endpoint() ? "지금 보고 있는 지도를 바탕으로 답해요." : "도우미는 아직 준비 중이에요. 아래 질문을 지도에서 직접 찾아보세요.");
+    dlg.querySelector(".ch-who").textContent = (g ? `${gradeName(g)} 눈높이로 답해요. ` : "") + (endpoint() ? "지금 보고 있는 지도를 바탕으로 답해요." : "도우미는 아직 준비 중이에요. 아래 질문을 지도에서 직접 찾아보세요.");
     const qs = (suggestions?.() || []).slice(0, 4);
     sugg.innerHTML = qs.map((q) => `<button type="button" class="unit-ask" data-q="${esc(q)}">${lucide("messages-square", "currentColor", 13)}${esc(q)}</button>`).join("");
     form.hidden = !endpoint();

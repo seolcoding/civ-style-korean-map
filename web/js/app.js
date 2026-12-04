@@ -1,3 +1,4 @@
+import { drawNeighborLines, drawNeighborLabels } from "./neighbors.js";
 import { lucide } from "./icons.js";
 import { fmt, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
@@ -32,7 +33,7 @@ import { makeLife } from "./life.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
 import { makeSeabed, seaName } from "./seabed.js";
-import { initGrade } from "./grade.js";
+import { initGrade, gradeName } from "./grade.js";
 import { initChat } from "./chat.js";
 import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
 import { makeMarineParks } from "./marineparks.js";
@@ -153,6 +154,9 @@ export async function main() {
   let SUR = null;
   // the camera untouched since the first fit is fitted again inside the new bounds (one first view, however the loads race)
   const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { const was = fitted && camIsFit(); SUR = d; if (was) { fit(); hash?.replace(); } staticKey = ""; draw(); } }); // (stage 4)
+  // 이웃 나라 도시·도 이름 (neighbors.js): loaded after the surrounding land, background only
+  let NBR = null;
+  const loadNeighbors = () => loadOpt("neighbors").then((d) => { if (d && Array.isArray(d.cities)) { NBR = d; staticKey = ""; draw(); } });
   // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
   let SEA = null, MP = null; // MP: 해상·해안 국립공원의 바다 구역 (marineparks.js), once layers.json is in
   const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
@@ -383,6 +387,7 @@ export async function main() {
         SUR.path ||= SUR.polys.reduce((p, { ring: r }) => { p.moveTo(r[0][0], r[0][1]); for (let j = 1; j < r.length; j++) p.lineTo(r[j][0], r[j][1]); p.closePath(); return p; }, new Path2D());
         ctx.fillStyle = SURROUND_LAND; ctx.fill(SUR.path);
         ctx.strokeStyle = "rgba(242,234,216,.3)"; ctx.lineWidth = 1 / s; ctx.stroke(SUR.path);
+        drawNeighborLines(ctx, NBR, s);
       }
       const grow = 1 + 0.6 / s; // overlap hexes slightly to hide seams
       const byColor = new Map();
@@ -524,6 +529,7 @@ export async function main() {
     iconHits.push(...surHits);
     if (state.showRoads) iconHits.push(...drawShields(ctx, SHIELDS, { ...at, zs }));
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
+    drawNeighborLabels(ctx, NBR, { ...at, zs }); // 북한·중국·일본 cities and provinces: last, so every Korean name wins its place
     if (state.selected && !cityView.paint(ctx)) { // dark casing, then the nacre line (도시 뷰 paints its veil and glow instead)
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -1248,7 +1254,7 @@ export async function main() {
       if (v != null && Number.isFinite(v)) out.push(`이 곳의 ${L.name}: ${L.fmt(v)}`);
     }
     const G = gradeUI.profile.grade;
-    for (const u of L ? gradeUI.unitsFor(L.id) : []) out.push(`${G}학년 단원 '${u.title}': ${u.summary}${(u.standards || []).map((k) => ` ${k} ${gradeUI.data?.standards?.[k]?.text || ""}`).join("")}`);
+    for (const u of L ? gradeUI.unitsFor(L.id) : []) out.push(`${gradeName(G)} 단원 '${u.title}': ${u.summary}${(u.standards || []).map((k) => ` ${k} ${gradeUI.data?.standards?.[k]?.text || ""}`).join("")}`);
     return out.join("\n");
   }
   const chat = initChat({ button: $("#btn-chat"), site: SITE, getContext: chatContext, getGrade: () => gradeUI.profile.grade,
@@ -1814,7 +1820,7 @@ export async function main() {
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
   const initial = parseHash(location.hash);
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
-  later(); loadSurround(); loadRoutes(); loadSeabed();
+  later(); loadSurround().then(loadNeighbors); loadRoutes(); loadSeabed();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
   const got = await (needsAll ? later() : Promise.race([later(), new Promise((r) => setTimeout(r, performance.now() < 2500 ? 150 : 0))]));
   if (got) upgrade(got); else later().then(upgrade).catch((err) => console.error(err));

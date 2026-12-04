@@ -1,4 +1,4 @@
-// 학년별 지도 (프로필): who is looking (학생 / 선생님 / 학부모 / 그냥 둘러보기), which 초등 grade, and what they
+// 학년별 지도 (프로필): who is looking (학생 / 선생님 / 학부모 / 그냥 둘러보기), which grade (초1~6, 중학교, 고등학교), and what they
 // care about. A grade narrows the lens dock to the map content of that grade's 교과 units (data/curriculum.json, made
 // by scripts/curriculum.py from the 2022 개정 교육과정 성취기준) and adds a 교과서 group with the units; interests move
 // their groups to the top. The profile lives in this browser only (localStorage); a link can carry a grade (#g=4).
@@ -15,14 +15,17 @@ export const INTERESTS = [
   ["economy", "일자리와 경제", ["산출"]],
   ["life", "생활과 동네", ["생활", "주택"]],
 ];
+// 초1~6 은 학년마다, 중학교(m)·고등학교(h)는 학년을 나누지 않고 하나로 묶었다
+export const GRADES = ["1", "2", "3", "4", "5", "6", "m", "h"];
+export const gradeName = (g) => ({ m: "중학교", h: "고등학교" })[g] || (g ? `${g}학년` : "");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export function readProfile() {
   let p = {};
   try { p = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { /* private window */ }
-  const g = /(?:^#|&)g=([1-6])(?:&|$)/.exec(location.hash); // a grade link (#g=5) wins over what is stored
-  if (g) p.grade = +g[1];
-  return { role: ROLES.some(([k]) => k === p.role) ? p.role : "general", grade: p.grade >= 1 && p.grade <= 6 ? +p.grade : null,
+  const g = /(?:^#|&)g=([1-6mh])(?:&|$)/.exec(location.hash); // a grade link (#g=5, #g=m) wins over what is stored
+  if (g) p.grade = g[1];
+  return { role: ROLES.some(([k]) => k === p.role) ? p.role : "general", grade: GRADES.includes(String(p.grade)) ? String(p.grade) : null,
     interests: Array.isArray(p.interests) ? p.interests.filter((k) => INTERESTS.some(([i]) => i === k)) : [] };
 }
 function saveProfile(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ } }
@@ -49,9 +52,9 @@ export function initGrade({ button, dock, lenses, onLens, onFlow, onAsk, onChang
 
   function label() {
     const g = profile.grade;
-    button.innerHTML = `${lucide("graduation-cap", "currentColor", 16)}<span class="lbl">${g ? `${g}학년 지도` : "학년"}</span>`;
+    button.innerHTML = `${lucide("graduation-cap", "currentColor", 16)}<span class="lbl">${g ? `${gradeName(g)} 지도` : "학년"}</span>`;
     button.setAttribute("aria-pressed", String(!!g));
-    button.title = g ? `${g}학년 교과서에 나오는 지도만 보는 중 (바꾸려면 누르기)` : "학년을 고르면 그 학년 교과서에 나오는 지도만 보여 준다";
+    button.title = g ? `${gradeName(g)} 교과서에 나오는 지도만 보는 중 (바꾸려면 누르기)` : "학년을 고르면 그 학년 교과서에 나오는 지도만 보여 준다";
   }
 
   function unitsHtml(G) {
@@ -69,9 +72,9 @@ export function initGrade({ button, dock, lenses, onLens, onFlow, onAsk, onChang
     label();
     const S = scopeOf(C, profile.grade);
     const order = INTERESTS.filter(([k]) => profile.interests.includes(k)).flatMap(([, , g]) => g);
-    dock.setScope(S ? { allow: S.allow, flows: S.flows, units: unitsHtml(S.G), unitsTitle: `${profile.grade}학년 교과서`, order } : { order });
+    dock.setScope(S ? { allow: S.allow, flows: S.flows, units: unitsHtml(S.G), unitsTitle: `${gradeName(profile.grade)} 교과서`, order } : { order });
     onChange?.(profile, S);
-    if (!quiet && S) toast(`${profile.grade}학년 교과서에 나오는 지도만 보여 준다`);
+    if (!quiet && S) toast(`${gradeName(profile.grade)} 교과서에 나오는 지도만 보여 준다`);
   }
 
   // the 교과서 group: a unit opens to show its words, its lenses and questions to ask the 도우미
@@ -96,7 +99,7 @@ export function initGrade({ button, dock, lenses, onLens, onFlow, onAsk, onChang
 
   function render() {
     const radio = (name, list, cur) => list.map(([k, t]) => `<label class="chip"><input type="radio" name="${name}" value="${k}"${String(cur) === String(k) ? " checked" : ""}><span>${t}</span></label>`).join("");
-    const grades = [["", "전체 지도"], ...[1, 2, 3, 4, 5, 6].map((g) => [g, `${g}학년`])];
+    const grades = [["", "전체 지도"], ...GRADES.map((g) => [g, gradeName(g)])];
     const sub = (g) => C?.grades?.[g]?.subject || "";
     dlg.innerHTML = `<header class="dlg-head"><h2 id="dlg-profile-t" tabindex="-1" autofocus>내 지도 설정</h2><form method="dialog"><button class="icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></form></header>
       <form class="dlg-body pf-form">
@@ -113,7 +116,7 @@ export function initGrade({ button, dock, lenses, onLens, onFlow, onAsk, onChang
     f.onsubmit = (e) => {
       e.preventDefault();
       const fd = new FormData(f);
-      profile = { role: fd.get("role") || "general", grade: +fd.get("grade") || null, interests: fd.getAll("interest") };
+      profile = { role: fd.get("role") || "general", grade: fd.get("grade") || null, interests: fd.getAll("interest") };
       saveProfile(profile); openUnit = null; dlg.close(); apply(false);
       const S = scopeOf(C, profile.grade), first = S?.G.units[0]?.lenses?.find((id) => S.allow.has(id) && id !== "terrain");
       if (first) onLens(first);
