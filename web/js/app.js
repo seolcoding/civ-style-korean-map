@@ -28,6 +28,7 @@ import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView } from "./cityview.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
+import { makeSeabed, seaName } from "./seabed.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -130,6 +131,9 @@ export async function main() {
   // Land around the country (북한, 중국 동해안, 일본 서부·대마도): background only, no statistics. data/surround.json
   let SUR = null;
   const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { SUR = d; staticKey = ""; draw(); } }); // (stage 4)
+  // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
+  let SEA = null;
+  const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
   let fitted = false, hash = null, almanac = null, hint = null;
 
   // per-cell fill colours for the active lens (recomputed on lens change)
@@ -325,6 +329,7 @@ export async function main() {
       const r0 = Math.max(0, Math.floor(cam.y / 1.5) - 1), r1 = Math.min(W.rows - 1, Math.ceil((cam.y + vh / s) / 1.5) + 1);
       const c0 = Math.max(0, Math.floor(cam.x / SQ3) - 1), c1 = Math.min(W.cols - 1, Math.ceil((cam.x + vw / s) / SQ3) + 1);
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+      if (SEA) SEA.draw(ctx, s, zs);
       if (SUR) { // neighbouring land: one muted tone under everything, a faint coast line
         const x0 = cam.x, x1 = cam.x + vw / s, y0 = cam.y, y1 = cam.y + vh / s;
         ctx.beginPath();
@@ -607,8 +612,23 @@ export async function main() {
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
     else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
-    else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else hideTip();
+    else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else if (!seaTip(mx, my)) hideTip();
   });
+  // over the open sea: its name and depth band (seabed.js)
+  function seaTip(mx, my) {
+    if (!SEA) return false;
+    const x = mx / cam.s + cam.x, y = my / cam.s + cam.y;
+    if (SUR && SUR.polys.some((p) => onRing(p.ring, x, y))) return false; // neighbouring land is not sea
+    const name = seaName(SUR, x, y);
+    tip.innerHTML = `<div class="t-head">${name || "바다"}</div><div class="t-sub">${SEA.label(SEA.bandAt(x, y))}</div>`;
+    placeTip(mx, my);
+    return true;
+  }
+  const onRing = (r, x, y) => {
+    let c = false;
+    for (let a = 0, b = r.length - 1; a < r.length; b = a++) if ((r[a][1] > y) !== (r[b][1] > y) && x < ((r[b][0] - r[a][0]) * (y - r[a][1])) / (r[b][1] - r[a][1]) + r[a][0]) c = !c;
+    return c;
+  };
   const endPointer = (e) => {
     const [mx, my] = local(e);
     pts.delete(e.pointerId);
@@ -1447,7 +1467,7 @@ export async function main() {
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
   const initial = parseHash(location.hash);
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
-  later(); loadSurround();
+  later(); loadSurround(); loadSeabed();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
   const got = await (needsAll ? later() : Promise.race([later(), new Promise((r) => setTimeout(r, performance.now() < 2500 ? 150 : 0))]));
   if (got) upgrade(got); else later().then(upgrade).catch((err) => console.error(err));
