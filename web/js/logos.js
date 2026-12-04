@@ -5,6 +5,7 @@
 import { lucide } from "./icons.js";
 import { drawGlyph, glyphSvg, GLYPH_OF, GLYPH_PATHS } from "./glyphs.js";
 import { brownPlate, brownPlateSvg } from "./roadsigns.js";
+import { heritageLook } from "./heritagetypes.js";
 
 const CAP = "M22 10 12 5 2 10l10 5 10-5Z M6 12v5c3 2 9 2 12 0v-5"; // mortarboard (simplified)
 const COLORS = { university: "#3f78c4", company: "#b8432f", public: "#4f7a5a" };
@@ -213,8 +214,7 @@ export async function loadLogos(onImage = () => {}) {
   const facilityIcon = (f, color, size = 15) => glyphSvg(glyphOf(f), color, size);
 
   // ---- national parks and heritage sites ----
-  // drawn as brown 관광지·문화유산 안내 plates (roadsigns.js), the way Korean road signs point to them
-  const SITE_GLYPH = { 국보: ["hanok", "#e4c66b"], 보물: ["hanok", "#e4c66b"], 사적: ["castle", "#e8d9b0"], 명승: ["mountain-snow", "#cfe6dc"], 천연기념물: ["trees", "#9fd3a0"], 국가민속문화유산: ["hanok", "#e8d9b0"] };
+  // drawn as brown 관광지·문화유산 안내 plates (roadsigns.js), each with the pictogram of what it is (heritagetypes.js)
   let parkAnchors = null;
   function drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected = null, avoid = [], placer = null }) {
     const hits = [];
@@ -246,12 +246,13 @@ export async function loadLogos(onImage = () => {}) {
       if (s < 20 && st.kind !== "국보" && st.kind !== "사적") continue;
       const [x, y] = toScreen(G.cx[st.cell], G.cy[st.cell]);
       if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
-      const [g, color] = SITE_GLYPH[st.kind] || SITE_GLYPH.보물;
+      const g = (st.look ??= heritageLook(st.kind, st.name))[2];
       // a little off the cell centre so it does not sit on facility badges
       const ox = x + 0.3 * s * (((st.cell * 7) % 5) / 5 - 0.4), oy = y - 0.3 * s;
-      if (clear.has(st.cell) || !free(ox, oy, 7.5)) continue;
-      brownPlate(ctx, g, ox, oy, 14);
-      hits.push({ x: ox, y: oy, r: 6, site: st });
+      const ps = s >= 20 ? 18 : 15; // plate size
+      if (clear.has(st.cell) || !free(ox, oy, ps / 2 + 0.5)) continue;
+      brownPlate(ctx, g, ox, oy, ps);
+      hits.push({ x: ox, y: oy, r: ps / 2, site: st });
     }
     return hits;
   }
@@ -265,8 +266,8 @@ export async function loadLogos(onImage = () => {}) {
         <div class="t-sub">${pk.marine ? `${pk.marine.kind} 국립공원 · ${pk.marine.designated}년 지정` : "국립공원"} · ${pk.area_km2} km²</div>${pk.marine ? `<div class="t-sub">바다 쪽 구역은 지도의 옥빛 칸 (대략 ${Number(pk.marine.sea_km2).toLocaleString("ko-KR")} km²)</div>` : ""}${pk.visitors ? `<div>연 탐방객 ${Number(pk.visitors).toLocaleString("ko-KR")}명</div>` : ""}</div></div>`;
     }
     if (h.site) {
-      const [g, color] = SITE_GLYPH[h.site.kind] || SITE_GLYPH.보물;
-      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS[g])}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)}</div></div></div>`;
+      const [, label, g] = h.site.look ??= heritageLook(h.site.kind, h.site.name);
+      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS[g])}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)} · ${esc(label)}</div></div></div>`;
     }
     return null;
   }

@@ -1,5 +1,6 @@
 // What is drawn over the tiles in screen space, each claiming its place in one per-frame registry (the placer): wonder
 // badges, names of seas and islands, facility badges. app.js lays out the city banners with the same placer.
+import { drawSprite } from "./sprites.js";
 import { POWER_COLORS, FAC_COLORS, inkOn } from "./palettes.js";
 
 export const POWER = Object.fromEntries(Object.entries({ nuclear: ["원", "원자력"], coal: ["탄", "석탄"], gas: ["가", "가스"], hydro: ["수", "수력"], oil: ["유", "석유"], wind: ["풍", "풍력"], solar: ["양", "태양광"], other: ["전", "기타"] })
@@ -27,7 +28,7 @@ export function claimWonders(wonders, { toScreen, G, vw, vh, placer, r }) {
   for (const w of wonders) {
     const [x, y] = toScreen(G.cx[w.cell], G.cy[w.cell]);
     if (x < -60 || y < -30 || x > vw + 60 || y > vh + 30) continue;
-    if (placer.tryPlace([x - r, y - r, x + r, y + r], "wonder", w.name)) wonderSpots.push({ w, x, y, r });
+    if (placer.tryPlace([x - r * 1.3, y - r * 1.6, x + r * 1.3, y + r * 1.4], "wonder", w.name)) wonderSpots.push({ w, x, y, r });
   }
   return wonderSpots;
 }
@@ -39,13 +40,24 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   for (const l of SUR.labels) {
     const [x, y] = toScreen(l.x, l.y);
-    const sea = l.kind === "sea" || l.kind === "strait", country = l.kind === "country";
+    const bay = l.kind === "bay", sea = l.kind === "sea" || l.kind === "strait" || bay, country = l.kind === "country";
+    const named = l.kind === "land-island" || l.kind === "small-island"; // islands that are land tiles: the name, no mark
     if (sea || country ? (x < -40 || y < -20 || x > vw + 40 || y > vh + 20) : (x < 2 || y < 2 || x > vw - 2 || y > vh - 2)) continue;
     if ((l.kind === "strait" || l.kind === "reef" || l.kind === "foreign-island") && zs < 4) continue;
     if (l.kind === "island" && !/독도|울릉도|백령도/.test(l.text) && zs < 5) continue;
-    const size = sea ? (l.kind === "sea" ? 15 : 12) : country ? 13 : 11.5;
+    if ((l.kind === "land-island" && zs < 3.5) || ((l.kind === "small-island" || bay) && zs < 6)) continue;
+    if (named) { // 거제도, 진도 …: a quiet serif name on the island itself, if the spot is free
+      const size = l.kind === "land-island" ? 12.5 : 11;
+      ctx.font = `600 ${size}px "Gowun Batang", serif`;
+      const tw = ctx.measureText(l.text).width;
+      if (!placer.tryPlace([x - tw / 2 - 2, y - size / 2 - 1, x + tw / 2 + 2, y + size / 2 + 1], "label", l.text)) continue;
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.55)"; ctx.strokeText(l.text, x, y);
+      ctx.fillStyle = "rgba(242,234,216,.88)"; ctx.fillText(l.text, x, y);
+      continue;
+    }
+    const size = sea ? (l.kind === "sea" ? 15 : bay ? 11 : 12) : country ? 13 : 11.5;
     ctx.font = `${sea ? "400" : "700"} ${size}px "Gowun Batang", serif`;
-    const tw = ctx.measureText(l.text).width + (sea ? l.text.length * 6 : 0);
+    const tw = ctx.measureText(l.text).width + (sea ? l.text.length * (bay ? 3 : 6) : 0);
     const dotted = !sea && !country;
     let tx = x, ty = y;
     if (dotted) {
@@ -68,7 +80,7 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
       ctx.beginPath(); ctx.arc(x, y, l.text === "독도" ? 3.2 : 2.4, 0, Math.PI * 2);
       ctx.fillStyle = "#f2ead8"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
     }
-    if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = "6px"; }
+    if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = bay ? "3px" : "6px"; }
     else if (country) ctx.fillStyle = "rgba(242,234,216,.42)";
     else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = "#f2ead8"; }
     ctx.fillText(l.text, tx, ty);
@@ -77,22 +89,28 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
   ctx.restore();
 }
 
+// what each 세계유산 is drawn as (sprites.js); a site not listed gets a palace
+const WONDER_SPRITE = {
+  "석굴암과 불국사": "stupa", "해인사 장경판전": "panjeon", "종묘": "jongmyo", "창덕궁": "palace", "수원 화성": "hwaseong",
+  "경주역사유적지구": "cheomseong", "고창·화순·강화 고인돌 유적": "dolmen", "제주 화산섬과 용암동굴": "crater", "조선왕릉": "wangneung",
+  "한국의 역사마을: 하회와 양동": "village", "남한산성": "sanseong", "백제역사유적지구": "pagoda5", "산사, 한국의 산지승원": "sansa",
+  "한국의 서원": "seowon", "한국의 갯벌": "mudflat", "가야고분군": "tumuli", "반구천의 암각화": "petroglyph",
+};
 // wonder badges (from claimWonders), parks and heritage sites (logos.js), facility badges; returns their hit records
 export function drawIcons(ctx, { toScreen, vw, vh, s, G, LG, LY, placer, wonderSpots, iconsByCell, clear, selected }) {
   const iconHits = [];
   // wonders hold their tiles before any banner is laid out (claimWonders); the name takes the first free place below,
   // above or beside the badge, or is left out
   for (const { w, x, y, r } of wonderSpots) {
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k + Math.PI / 6; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-    ctx.closePath(); ctx.fillStyle = "#e4c66b"; ctx.fill(); ctx.strokeStyle = "#3b2a0a"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.beginPath();
-    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + Math.PI / 5 * k, rr = k % 2 ? r * 0.28 : r * 0.62; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-    ctx.closePath(); ctx.fillStyle = "#7a2f1f"; ctx.fill();
+    // each site drawn as what it is (sprites.js), standing on a gold 세계유산 plinth
+    const h = r * 2.7;
+    ctx.beginPath(); ctx.ellipse(x, y + r * 0.95, r * 1.25, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#e4c66b"; ctx.fill(); ctx.strokeStyle = "#3b2a0a"; ctx.lineWidth = 1.2; ctx.stroke();
+    if (!drawSprite(ctx, WONDER_SPRITE[w.name] || "palace", x, y + r * 0.95, h)) drawSprite(ctx, "palace", x, y + r * 0.95, h);
     if (s >= 11) {
       ctx.font = `700 11px "Gowun Batang", serif`; ctx.textBaseline = "middle";
       const tw = ctx.measureText(w.name).width;
-      for (const [lx, ly, al] of [[x, y + r + 8, "center"], [x, y - r - 8, "center"], [x + r + 4, y, "left"], [x - r - 4, y, "right"]]) {
+      for (const [lx, ly, al] of [[x, y + r * 1.4 + 8, "center"], [x, y - r * 1.6 - 8, "center"], [x + r * 1.3 + 4, y, "left"], [x - r * 1.3 - 4, y, "right"]]) {
         const x0 = al === "center" ? lx - tw / 2 : al === "left" ? lx : lx - tw;
         if (!placer.tryPlace([x0 - 2, ly - 7, x0 + tw + 2, ly + 7], "label", w.name)) continue;
         ctx.textAlign = al; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.85)"; ctx.strokeText(w.name, lx, ly);
