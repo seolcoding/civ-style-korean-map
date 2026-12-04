@@ -1,14 +1,18 @@
 // 도시 뷰의 작은 생활: while one 시군구 is framed (cityview.js), a canvas over the map fills it with little moving things.
 // Cars and buses run along the gaps between the tiles (the blocks of buildings.js stand inside each hex, so the hex
 // edges read as streets), people stroll the pavements and the parks, trains run the railways, cars the motorways and
-// the bridges (landmarks.js draws their decks), boats sail the rivers, cloud shadows drift over and now and then a
+// the bridges (landmarks.js draws their decks), boats sail the rivers, the harbours of 부산 (busan.js) work their quay
+// cranes over box ships, ferries and fishing boats, cloud shadows drift over and now and then a
 // flock of birds flies across. Everything lives in world units and is clipped to the city's tiles, so it moves with
 // the camera and stays on the raised city. Nothing runs when motion is reduced or the page is hidden.
+import { pickHex } from "./world.js";
+
 const BUS = ["#2f6fd6", "#3aa35a", "#d8503f"]; // 서울 버스: 간선 파랑, 지선 초록, 광역 빨강
 const CARS = ["#f4f1ea", "#f4f1ea", "#c9ced3", "#c9ced3", "#2b3036", "#2b3036", "#c2483c", "#3f6db3", "#f0a43a", "#7a8a5a"]; // white and silver lead; 주황 = 택시
 const SHIRTS = ["#e85d5d", "#f2b84b", "#5fa8e8", "#7bc47f", "#b48ae6", "#f4f1ea", "#ef8fb3", "#3d4a5c"];
 const ROAD_OFF = 0.055; // lane offset from the tile edge (world units, hex radius = 1)
 const DECK = 0.08; // bridge deck height above the water, as landmarks.js draws it
+const PLINTH = 0.5; // the raised city's wall height (cityview.js WALL): water just south of it shows below the wall
 
 // a small deterministic PRNG, so a city keeps its traffic when you come back to it
 function rng(seed) {
@@ -49,7 +53,7 @@ function within(lines, [x0, y0, x1, y1], m = 1.5) {
   return out.filter((t) => t.len > 0.6);
 }
 
-export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getBoxes }) {
+export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getHarbor, getBoxes }) {
   const ctx = canvas.getContext("2d");
   let raf = 0, last = 0, scene = null, sceneOf = null, drawnAt = "";
   const FRAME_MS = 1000 / 30;
@@ -134,11 +138,40 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
         for (let j = 0; j < n; j++) decks.push({ t, u: R() * t.len, sp: 0.4 + R() * 0.25, dir: j % 2 ? 1 : -1, color: CARS[(R() * CARS.length) | 0] });
       }
     }
+    // harbours: a quay crane on each coastal edge busan.json gives, a ship berthed under the first ones, another
+    // coming or going along the lane over open water; fishing harbours a few boats idling about
+    // (water the raised city's south wall would hide is drawn at the wall's foot, PLINTH further down the screen)
+    const port = { cranes: [], ships: [], boats: [] }, PR = rng((Number(city.id) || 7) * 31 + 5); // (its own seed: the same harbour whatever else loaded first)
+    const owned = (x, y) => { const i = pickHex(W, x, y); return i >= 0 && W.owner[i] >= 0; };
+    const underWall = (x, y) => [0.15, 0.3, 0.45].some((d) => inCity.has(pickHex(W, x, y - d)));
+    for (const h of getHarbor?.() || []) {
+      let [lx0, ly0, lx1, ly1] = h.lane, hx = h.x, hy = h.y;
+      const pts = Array.from({ length: 9 }, (_, j) => [lx0 + ((lx1 - lx0) * j) / 8, ly0 + ((ly1 - ly0) * j) / 8]);
+      if (pts.some(([x, y]) => underWall(x, y)) && !pts.some(([x, y]) => owned(x, y + PLINTH))) { ly0 += PLINTH; ly1 += PLINTH; hy += PLINTH; }
+      const lane = track([[lx0, ly0], [lx1, ly1]]);
+      h.quays.forEach(([x, y, hd], j) => {
+        const drop = Math.sin(hd) > 0.3 ? PLINTH : 0; // a quay on the south side: its ship lies at the wall's foot
+        port.cranes.push({ x, y, h: hd, ph: PR() * 6.28, sp: 0.35 + PR() * 0.3, reach: 0.36 + drop * Math.sin(hd) });
+        if (j < 2 && h.kind !== "fishing") { // berthed alongside, a little out over the water
+          const bx = x + Math.cos(hd) * 0.22, by = y + Math.sin(hd) * 0.22 + drop;
+          port.ships.push({ x: bx, y: by, h: hd + Math.PI / 2, kind: h.kind === "shipyard" ? "hull" : "box", seed: PR() });
+        }
+      });
+      if (h.kind === "container") port.ships.push({ t: lane, u: PR() * lane.len, sp: 0.04 + PR() * 0.03, dir: PR() < 0.5 ? 1 : -1, kind: "box", seed: PR() });
+      else if (h.kind === "ferry") {
+        port.ships.push({ x: hx, y: hy, h: Math.atan2(ly1 - ly0, lx1 - lx0), kind: "cruise", seed: PR() });
+        port.ships.push({ t: lane, u: PR() * lane.len, sp: 0.06, dir: 1, kind: "ferry", seed: PR() });
+      }
+      if (h.kind === "fishing" || h.kind === "shipyard") for (let j = 0; j < (h.kind === "fishing" ? 4 : 2); j++) {
+        const a = PR() * 6.28, r = 0.15 + PR() * 0.35;
+        port.boats.push({ cx: hx, cy: hy, a, r, sp: (PR() < 0.5 ? -1 : 1) * (0.08 + PR() * 0.1) });
+      }
+    }
     // the clip: the city's tiles, in world units
     const clip = new Path2D();
     for (const i of city.cells) { const x = G.cx[i], y = G.cy[i]; clip.moveTo(x + k[0][0], y + k[0][1]); for (let j = 1; j < 6; j++) clip.lineTo(x + k[j][0], y + k[j][1]); clip.closePath(); }
     const clouds = Array.from({ length: 3 }, () => ({ x: x0 - 2 + R() * (x1 - x0 + 4), y: y0 - 1 + R() * (y1 - y0 + 2), r: 1.4 + R() * 1.6 }));
-    return { city, box, vx, vy, adj, inCity, street, walkers, strollers, trains, motor, boats, decks, clip, clouds, birds: [], nextBirds: 2 + R() * 4, R };
+    return { city, box, vx, vy, adj, inCity, street, walkers, strollers, trains, motor, boats, decks, port, clip, clouds, birds: [], nextBirds: 2 + R() * 4, R };
   }
 
   // the next corner after b, coming from a: never straight back unless it is a dead end
@@ -194,6 +227,69 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     ctx.restore();
   }
 
+  // a big ship seen from above, bow along +x: a box ship's deck is rows of coloured containers, a ferry and a cruise ship
+  // are white with their decks, a hull on the slipway is bare primer
+  const BOXES = ["#c2483c", "#3a7bd5", "#3aa35a", "#e8812a", "#e9b72e", "#7a8a5a", "#f4f1ea", "#2f4f6f"];
+  function ship(x, y, h, kind, seed, t, moving) {
+    const L = kind === "cruise" ? 0.5 : kind === "ferry" ? 0.36 : kind === "hull" ? 0.34 : 0.46, Wd = kind === "cruise" ? 0.09 : kind === "box" ? 0.075 : 0.07;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(h);
+    if (moving) { // the wake
+      ctx.strokeStyle = "rgba(235,248,255,.5)"; ctx.lineWidth = 0.014; ctx.lineCap = "round";
+      const wob = Math.sin(t * 2) * 0.012;
+      ctx.beginPath(); ctx.moveTo(-L / 2, -Wd * 0.3); ctx.lineTo(-L / 2 - 0.5, -Wd * 2 + wob); ctx.moveTo(-L / 2, Wd * 0.3); ctx.lineTo(-L / 2 - 0.5, Wd * 2 - wob); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(12,16,20,.3)"; ctx.beginPath(); ctx.ellipse(0.02, 0.03, L / 2, Wd / 2, 0, 0, 6.283); ctx.fill();
+    const hull = () => { ctx.beginPath(); ctx.moveTo(-L / 2, -Wd / 2); ctx.lineTo(L * 0.32, -Wd / 2); ctx.quadraticCurveTo(L / 2 + 0.02, 0, L * 0.32, Wd / 2); ctx.lineTo(-L / 2, Wd / 2); ctx.closePath(); };
+    hull(); ctx.fillStyle = kind === "box" ? "#23384f" : kind === "hull" ? "#8a4a3a" : "#f6f4ee"; ctx.fill();
+    ctx.strokeStyle = "rgba(12,16,20,.55)"; ctx.lineWidth = 0.008; ctx.stroke();
+    if (kind === "box") {
+      let k = Math.floor(seed * 1e4);
+      const bw = 0.034, rows = 3, cols = Math.floor((L * 0.72) / bw);
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        k = (k * 1103515245 + 12345) & 0x7fffffff;
+        if (k % 9 === 0) continue; // a gap in the stack
+        ctx.fillStyle = BOXES[k % BOXES.length];
+        ctx.fillRect(-L * 0.36 + i * bw, -Wd * 0.4 + (j * Wd * 0.8) / rows, bw * 0.9, (Wd * 0.8) / rows - 0.004);
+      }
+      ctx.fillStyle = "#f4f1ea"; ctx.fillRect(-L * 0.47, -Wd * 0.42, 0.04, Wd * 0.84); // the bridge at the stern
+    } else if (kind === "hull") {
+      ctx.fillStyle = "#b8b4aa"; ctx.fillRect(-L * 0.3, -Wd * 0.3, L * 0.5, Wd * 0.6);
+    } else {
+      ctx.fillStyle = "#2f6fd6"; ctx.fillRect(-L / 2, -Wd / 2, L * 0.82, 0.008); ctx.fillRect(-L / 2, Wd / 2 - 0.008, L * 0.82, 0.008);
+      ctx.fillStyle = "#e3e0d6"; ctx.fillRect(-L * 0.36, -Wd * 0.32, L * 0.6, Wd * 0.64);
+      if (kind === "cruise") { ctx.fillStyle = "#6fc3e8"; ctx.fillRect(-L * 0.1, -Wd * 0.14, 0.05, Wd * 0.28); }
+      ctx.fillStyle = "#c2483c"; ctx.beginPath(); ctx.arc(-L * 0.28, 0, Wd * 0.16, 0, 6.283); ctx.fill(); // the funnel
+    }
+    ctx.restore();
+  }
+  // a quay crane on the coast at (x, y), its boom reaching out over the water along heading h. The view is from above
+  // and a little south, so its height reads as a lift up the screen; the trolley runs out and back along the boom.
+  function crane(c, t, s) {
+    const lift = 0.16, ux = Math.cos(c.h), uy = Math.sin(c.h), px = -uy, py = ux; // u: out to sea, p: along the quay
+    const lw = Math.max(0.01, 1.3 / s);
+    // shadow on the ground and the water
+    ctx.strokeStyle = "rgba(12,16,20,.25)"; ctx.lineWidth = lw * 2.4;
+    ctx.beginPath(); ctx.moveTo(c.x - ux * 0.1 + 0.05, c.y - uy * 0.1 + 0.05); ctx.lineTo(c.x + ux * (c.reach - 0.02) + 0.05, c.y + uy * (c.reach - 0.02) + 0.05); ctx.stroke();
+    // four legs from the rails up to the boom
+    ctx.strokeStyle = "#c2483c"; ctx.lineWidth = lw * 1.6; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (const a of [-0.05, 0.05]) for (const b of [-0.035, 0.035]) { const gx = c.x + ux * a + px * b, gy = c.y + uy * a + py * b; ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - lift); }
+    ctx.stroke();
+    // the boom (two girders) from behind the legs out over the water, and the A-frame over the legs
+    ctx.lineWidth = lw * 2;
+    ctx.beginPath();
+    for (const b of [-0.03, 0.03]) { ctx.moveTo(c.x - ux * 0.12 + px * b, c.y - uy * 0.12 + py * b - lift); ctx.lineTo(c.x + ux * c.reach + px * b, c.y + uy * c.reach + py * b - lift); }
+    ctx.stroke();
+    ctx.strokeStyle = "#f4f1ea"; ctx.lineWidth = lw * 1.2;
+    ctx.beginPath(); ctx.moveTo(c.x, c.y - lift - 0.08); ctx.lineTo(c.x - ux * 0.12, c.y - uy * 0.12 - lift); ctx.moveTo(c.x, c.y - lift - 0.08); ctx.lineTo(c.x + ux * c.reach, c.y + uy * c.reach - lift); ctx.stroke();
+    // the trolley and the box on its wires
+    const f = 0.06 + (c.reach - 0.1) * (0.5 + 0.5 * Math.sin(t * c.sp + c.ph)), tx = c.x + ux * f, ty = c.y + uy * f;
+    const drop = (0.1 + (c.reach - 0.36) * 0.9) * (0.5 + 0.5 * Math.cos(t * c.sp * 2 + c.ph)); // (down to the ship at the wall's foot)
+    ctx.fillStyle = "#3d4a5c"; ctx.fillRect(tx - 0.02, ty - lift - 0.015, 0.04, 0.03);
+    ctx.strokeStyle = "#1f2328"; ctx.lineWidth = lw * 0.6; ctx.beginPath(); ctx.moveTo(tx, ty - lift); ctx.lineTo(tx, ty - lift + 0.02 + drop); ctx.stroke();
+    ctx.fillStyle = BOXES[Math.floor(c.ph * 10) % BOXES.length]; ctx.fillRect(tx - 0.03, ty - lift + 0.02 + drop, 0.06, 0.022);
+  }
+
   function frame(now) {
     raf = 0;
     const city = getCity();
@@ -204,7 +300,7 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     const ck = cam.x + "," + cam.y + "," + cam.s;
     if (last && now - last < FRAME_MS - 2 && ck === drawnAt) { raf = requestAnimationFrame(frame); return; }
     drawnAt = ck;
-    const nb = getBridges?.()?.length || 0; // (landmarks may arrive after the mode is entered)
+    const nb = (getBridges?.()?.length || 0) + 100 * (getHarbor?.()?.length || 0); // (landmarks and harbours may arrive after the mode is entered)
     if (sceneOf !== city || scene.nb !== nb) { scene = build(city); scene.nb = nb; sceneOf = city; }
     const S = scene, dt = last ? Math.min(0.1, (now - last) / 1000) : 0, t = now / 1000;
     last = now;
@@ -269,6 +365,22 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
       car(x + Math.cos(n) * off, y + Math.sin(n) * off, d.dir > 0 ? h : h + Math.PI, 0.09, 0.05, d.color, DECK);
     }
     ctx.restore();
+    // the harbour, on the water just off the city (outside its tiles, so not clipped to them)
+    const P = S.port;
+    for (const b of P.boats) {
+      b.a += b.sp * dt;
+      const x = b.cx + Math.cos(b.a) * b.r, y = b.cy + Math.sin(b.a) * b.r * 0.7;
+      boat(x, y, b.a + (b.sp > 0 ? Math.PI / 2 : -Math.PI / 2), "boat", t);
+    }
+    for (const sh of P.ships) {
+      if (sh.t) {
+        sh.u += sh.dir * sh.sp * dt;
+        if (sh.u > sh.t.len - 0.1 || sh.u < 0.1) { sh.dir *= -1; sh.u = Math.max(0.1, Math.min(sh.t.len - 0.1, sh.u)); }
+        const [x, y, h] = at(sh.t, sh.u);
+        ship(x, y, sh.dir > 0 ? h : h + Math.PI, sh.kind, sh.seed, t, true);
+      } else ship(sh.x, sh.y, sh.h, sh.kind, sh.seed, t, false);
+    }
+    for (const c of P.cranes) crane(c, t, s);
     // birds: a small flock now and then, high above (their shadows on the ground below them)
     S.nextBirds -= dt;
     if (S.nextBirds <= 0) {

@@ -11,7 +11,7 @@
 //            per-lens tile arrays are fetched on first use and prefetched when the page is idle
 import { worldLoader, geometry, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, SQ3, pixelRatio, edgePath } from "./world.js";
 import { TERRAIN_COLORS, PROV_COLORS } from "./palettes.js";
-import { makeMetros, bannerLabel, citySize, measureBanner, paintBanner, paintPin } from "./banner.js";
+import { makeMetros, bannerLabel, bannerTag, citySize, measureBanner, paintBanner, paintPin } from "./banner.js";
 import { stage, stageFail, handoff } from "./stages.js";
 
 const data = worldLoader();
@@ -76,7 +76,7 @@ function paintBanners(ctx, cam, zs, vw, vh) {
     const x = (G.cx[c.centre] - cam.x) * cam.s, y = (G.cy[c.centre] - cam.y) * cam.s;
     if (x < -80 || y < -30 || x > vw + 80 || y > vh + 30) continue;
     const big = c.population > 1e6, label = bannerLabel(c), fig = String(citySize(c.population));
-    const m = measureBanner(ctx, label, fig, big), gap = Math.max(4, zs * 0.6);
+    const m = measureBanner(ctx, label, fig, big, bannerTag(c, false)), gap = Math.max(4, zs * 0.6);
     const bx = x - m.w / 2, by = y - m.h - gap, box = [bx - 2, by - 2, bx + m.w + 2, by + m.h + 2];
     if ((box[1] < 0 && box[3] > 0) || !free(box)) continue;
     if (zs < 4 && c.population < 3e5) continue;
