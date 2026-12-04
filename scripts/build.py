@@ -640,6 +640,12 @@ def main():
                 "foreign_share": "2024", "doctors_per_1000": "2026.2Q", "youth_net_migration_rate": "2025", "employment_rate": "2026 상반기",
                 "pir_years": "집값 2026 ÷ 급여 2023", "heritage": "2026", "power": "OSM 2026", "universities": "OSM 2026", "faith": "OSM 2026"}
     cat_f = OUT / "lens_catalog.json"
+    # lens entries from the metric scripts (extra3.py: 재정자립도, 전월세 …) join sgis_themes.py's catalog
+    extra_cat = [e for f_ in sorted((ROOT / "build").glob("extra*_catalog.json")) for e in json.loads(f_.read_text())]
+    if extra_cat:
+        base_cat = json.loads(cat_f.read_text()) if cat_f.exists() else []
+        keys_ = {e["key"] for e in extra_cat}
+        cat_f.write_text(json.dumps([e for e in base_cat if e["key"] not in keys_] + extra_cat, ensure_ascii=False, indent=1))
     if cat_f.exists():
         import re as _re
         for e in json.loads(cat_f.read_text()):

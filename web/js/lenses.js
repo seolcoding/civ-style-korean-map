@@ -23,6 +23,7 @@ export const LENS_ICONS = {
   t_density: "users", t_median_age: "hourglass", t_old: "accessibility", t_extinction: "trending-down", t_grdp: "coins", t_gdppc: "banknote", t_production: "hammer", t_science: "flask-conical", t_culture: "drama", t_food: "wheat",
 };
 export const KEY_ICONS = {
+  fiscal_independence: "wallet", renter_share: "door-open", er_km: "siren", peds_km: "baby", elem_change_10y: "school", pm25: "wind",
   chicken_per10k: "drumstick", cafe_per10k: "coffee", convenience_per10k: "store", restaurant_per10k: "utensils", pub_per10k: "beer", hagwon_per10k: "book-open", hospital_per10k: "stethoscope",
   pc_room_per10k: "gamepad-2", karaoke_per10k: "mic-vocal", lodging_per10k: "bed", culture_per10k: "ticket", daycare_per_1000_kids: "blocks", health_per_1000_elderly: "heart-pulse",
   old_house_share: "house", apt_share: "building", row_house_share: "building", detached_share: "house", small_house_share: "house",
@@ -162,10 +163,13 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nati
       const log = e.scale === "log";
       const unit = e.unit && e.unit !== "%" ? (/^[%‰℃]/.test(e.unit) ? e.unit : " " + e.unit) : "";
       const pct100 = e.kind === "share" && sorted(e.key).at(-1) > 1.5; // share already given in percent
-      const f = e.kind === "share" ? (v) => (pct100 ? v : v * 100).toFixed(1) + "%" : (v) => fmt(v, Math.abs(v) < 100 ? (Math.abs(v) < 10 ? 2 : 1) : 0) + unit;
-      const L = autoLens("x_" + e.key, e.group || "생활", e.name || e.key, e.key, e.note || `${e.name || e.key}${e.unit ? ` (${e.unit})` : ""}.`, f, log ? "log" : undefined);
+      const plain = (v) => fmt(v, Math.abs(v) < 100 ? (Math.abs(v) < 10 ? 2 : 1) : 0) + unit;
+      // "change": a signed figure around `center` (초등학생 10년 증감 −53% … +119%)
+      const f = e.kind === "share" ? (v) => (pct100 ? v : v * 100).toFixed(1) + "%" : e.kind === "change" ? (v) => signed(v, v.toFixed(1) + (e.unit === "%" ? "%" : unit)) : plain;
+      const mid = typeof e.center === "number" ? e.center : undefined;
+      const L = autoLens("x_" + e.key, e.group || "생활", e.name || e.key, e.key, e.note || `${e.name || e.key}${e.unit ? ` (${e.unit})` : ""}.`, f, log ? "log" : undefined, mid);
       const num = e.kind === "share" ? f : (v) => fmt(v, Math.abs(v) < 100 ? (Math.abs(v) < 10 ? 2 : 1) : 0); // ticks and tables: no unit
-      for (const l of L) { l.sources = e.source_id ? [].concat(e.source_id) : []; l.catalog = e; l.tick = num; l.stops = stopsOf(CATALOG_PALETTE[e.higher_is] || CATALOG_PALETTE.neutral); }
+      for (const l of L) { l.sources = e.source_id ? [].concat(e.source_id) : []; l.catalog = e; l.tick = num; l.stops = stopsOf(mid != null ? "lossGain" : CATALOG_PALETTE[e.higher_is] || CATALOG_PALETTE.neutral); }
       return L;
     }),
     // ---- lenses that appear once build.py has merged the fields (scripts/extra2.py) ----

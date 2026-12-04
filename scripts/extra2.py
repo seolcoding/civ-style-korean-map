@@ -30,11 +30,11 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import kosis  # noqa: E402
-from resolve import FORMER_GU, PROV_ALIAS, Resolver, clean  # noqa: E402
+from resolve import FORMER_GU, PROV_ALIAS, Resolver, clean, load_admin  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
-ADM = json.loads((BUILD / "admin.json").read_text())
+ADM = load_admin()
 CITIES = ADM["cities"]
 IDS = [c["id"] for c in CITIES]
 _PROV = {k: p.get("short", k) for k, p in ADM.get("provinces", {}).items()}

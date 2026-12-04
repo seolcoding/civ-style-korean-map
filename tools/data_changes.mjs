@@ -19,9 +19,10 @@ export const LABELS = {
   pop_change_10y: "10년 인구 증감", jobs_total: "일자리", grdp_per_capita_manwon: "1인당 지역내총생산", grdp_eok: "지역내총생산", wage_avg_manwon: "평균 임금",
   apt_price_per_m2_manwon: "아파트 ㎡당 거래가", tfr: "합계출산율", births: "출생아 수", employment_rate: "고용률", pir_years: "소득 대비 집값",
   doctors_per_1000: "인구 천 명당 의사", single_hh_share: "1인 가구 비율", vacant_share: "빈집 비율", foreign_share: "외국인 비율", degree_share: "대학 졸업 이상",
+  fiscal_independence: "재정자립도", renter_share: "전월세 가구 비율", er_km: "응급실 거리", peds_km: "소아과 거리", elem_change_10y: "초등학생 10년 증감", pm25: "초미세먼지",
 };
 // rank direction for the movers (the data's own ranks run from the highest value down)
-const LOW_FIRST = new Set(["median_age", "old_share", "pir_years", "vacant_share"]);
+const LOW_FIRST = new Set(["median_age", "old_share", "pir_years", "vacant_share", "er_km", "peds_km", "pm25"]);
 const has = (v) => typeof v === "number" && !Number.isNaN(v);
 
 function rankMap(cities, key) {
