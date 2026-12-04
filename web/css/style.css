@@ -446,6 +446,27 @@ dialog.sheet[open] { display: flex; flex-direction: column; }
 dialog.sheet::backdrop { background: rgb(8 12 16 / .6); }
 dialog#explorer-dialog { width: min(1400px, calc(100vw - 32px)); }
 dialog#help-dialog { width: min(480px, calc(100vw - 32px)); }
+dialog#quiz-dialog { width: min(560px, calc(100vw - 32px)); }
+.qz-score { display: flex; gap: var(--s-4); justify-content: flex-end; font-size: var(--t-small); }
+.qz-score b { color: var(--gold); font-size: var(--t-ui); }
+.qz-q { margin: var(--s-3) 0 var(--s-4); font-size: 1.15rem; text-align: center; }
+.qz-q b { color: var(--nacre); }
+.qz-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--s-3); align-items: stretch; }
+.qz-vs { align-self: center; color: var(--pearl-dim); font-size: var(--t-small); }
+.qz-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: var(--s-4) var(--s-3); background: var(--lacquer-3); color: var(--pearl); border: 1px solid var(--line-strong); border-radius: var(--r-2); font: inherit; cursor: pointer; }
+.qz-card:hover:not([aria-disabled]), .qz-card:focus-visible { border-color: var(--nacre); }
+.qz-card b { font-size: 1.2rem; }
+.qz-card small { color: var(--pearl-dim); font-size: var(--t-small); }
+.qz-val { min-height: 1.4em; font-variant-numeric: tabular-nums; font-weight: 600; }
+.qz-card[aria-disabled] { cursor: default; }
+.qz-card.win { border-color: var(--health); box-shadow: inset 0 0 0 1px var(--health); }
+.qz-card.win .qz-val { color: var(--health); }
+.qz-card.lose { opacity: .7; }
+.qz-card.lose.picked { border-color: var(--production); }
+.qz-res { margin: var(--s-4) 0 var(--s-3); text-align: center; }
+.qz-res.ok { color: var(--health); } .qz-res.no { color: var(--production); }
+.qz-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; }
+.qz-acts .primary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 14px; background: var(--nacre); color: var(--lacquer); border: 0; border-radius: var(--r-1); font-weight: 600; }
 .dlg-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-6); border-bottom: 1px solid var(--line); }
 .dlg-head h2 { font-family: var(--font-title); font-size: var(--t-title); font-weight: 700; }
 .dlg-head form { display: flex; }
@@ -561,7 +582,7 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 @media (max-width: 1100px) {
   /* tablet: the named dialogs move into the "more" menu, the dock and panel slim down */
   :root { --dock-w: 188px; --panel-w: 360px; }
-  #btn-advisors, #btn-explorer, #btn-sources, #btn-link, #btn-help, #btn-share-more { display: none; }
+  #btn-advisors, #btn-explorer, #btn-quiz, #btn-sources, #btn-link, #btn-help, #btn-share-more { display: none; }
   .more-wrap { display: flex; }
   #nation-yields { display: none; }
   .search { flex: 1; min-width: 0; }
@@ -672,7 +693,7 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
   .job { grid-template-columns: minmax(0, 116px) minmax(0, 1fr) 48px; }
 
   /* dialogs fill the screen */
-  dialog.sheet, dialog#explorer-dialog, dialog#help-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  dialog.sheet, dialog#explorer-dialog, dialog#help-dialog, dialog#quiz-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
   .dlg-head { padding: calc(var(--s-1) + var(--safe-t)) var(--s-1) var(--s-1) var(--s-4); }
   .dlg-body { padding: var(--s-4) var(--s-4) calc(var(--s-6) + var(--safe-b)); }
   .ex-scroll { max-height: 56dvh; }
