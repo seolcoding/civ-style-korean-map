@@ -2,6 +2,18 @@
 
 Claude 가 자동화할 수 없는 일(계정·결제·외부 서비스 설정·판단)을 모아 둡니다. 끝낸 항목은 `[x]` 로 바꾸고 날짜를 적어 주세요. 다른 작업에서 생긴 할 일도 여기에 이어서 적습니다.
 
+## 다음 개선 10개 (2026-12-04, PR #55)
+
+자동으로 되는 것: 첫 화면 이름표, 내 위치로·우리 동네, 폰 첫 화면, `/area/` 지역 페이지 3,790쪽, `?embed`, 해시 캐시·PWA, 배포 후 스모크 테스트.
+
+- [ ] **카카오톡 공유 켜기.** [Kakao Developers](https://developers.kakao.com) → 내 애플리케이션 → 앱 만들기 → 앱 키의 **JavaScript 키** 복사 → 플랫폼 > Web 에 `https://kankan-korea.pages.dev` 와 `https://dev.kankan-korea.pages.dev` 등록 → `web/site.json` 의 `kakao_js_key` 에 넣기 (Claude 에게 키를 주며 "카카오 공유 켜 줘" 라고 해도 됩니다). JavaScript 키는 등록한 도메인에서만 동작해 공개돼도 괜찮은 값입니다.
+- [ ] **Google Search Console 에 `sitemap-areas.xml` 제출.** https://search.google.com/search-console → 사이트 추가 → Sitemaps 에 `sitemap.xml`, `sitemap-areas.xml`. 네이버 서치어드바이저(https://searchadvisor.naver.com)도 같은 방법.
+- [ ] **데이터 월간 자동 갱신 러너 준비.** 파이프라인은 `raw/`(원자료)가 있는 컴퓨터에서만 돕니다. 그 맥을 GitHub self-hosted runner 로 등록(저장소 Settings > Actions > Runners > New self-hosted runner, macOS 안내대로 3줄)하고, Settings > Secrets and variables > Actions 에서
+  - Variables: `DATA_RUNNER` = `self-hosted`
+  - Secrets: `KOSIS_API_KEY`, `PUBLIC_DATA_API_KEY`, `SGIS_CONSUMER_KEY`, `SGIS_CONSUMER_SECRET`, `ECOS_API_KEY`
+  를 넣으면 매달 4일 새벽에 갱신 PR 이 dev 로 열립니다(`.github/workflows/data-refresh.yml`). Actions 탭에서 "data-refresh" → Run workflow 로 바로 시험할 수도 있습니다.
+- [ ] **언론·지자체에 embed 안내.** `<iframe src="https://kankan-korea.pages.dev/?embed#l=density&c=11680" width="800" height="520" style="border:0" loading="lazy"></iframe>` 처럼 쓰면 지도만 들어갑니다(렌즈·도시는 주소 뒤 `#` 부분).
+
 ## 크레딧 · 문의 창구 (2026-12-04)
 
 자동으로 되는 것: 사이트 "정보 · 문의" 창의 크레딧, GitHub 문의 이슈 양식, 이메일 문의 버튼(ssalssi1@gmail.com), 새 이슈 자동 라벨(`inquiry` / `data` / `logo`)과 접수 댓글(`.github/workflows/triage.yml`).
