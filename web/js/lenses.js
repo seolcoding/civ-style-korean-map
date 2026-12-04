@@ -95,7 +95,7 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nati
   const gs = span("growth", 0);
   const list = [
     { id: "terrain", group: "지도", name: "지형", accent: "#8fb96a", note: `고도와 기복(DEM)으로 나눈 평원·초원·구릉·산. 짙은 회색은 ${W.urban_class ? "도시 중심(UN 도시화 분류)" : "인구밀도 1,500명/km² 이상인 시가지"}.` },
-    { id: "political", group: "지도", name: "행정구역", accent: "#e8efe9", note: `${nProv}개 시도(광주·전남은 전남광주통합특별시)와 시·군·자치구 ${cities.length}곳. 색은 시도를 가를 뿐 값이 아니다. 굵은 선은 시도, 가는 선은 도시 경계.` },
+    { id: "political", group: "지도", name: "행정구역", accent: "#f2ead8", note: `${nProv}개 시도(광주·전남은 전남광주통합특별시)와 시·군·자치구 ${cities.length}곳. 색은 시도를 가를 뿐 값이 아니다. 굵은 선은 시도, 가는 선은 도시 경계.` },
     { id: "density", group: "사람", name: "인구밀도", scale: "log", value: (i) => W.pop[i] / km2 || null, min: 5, max: 30000,
       stops: lensStops("density"), note: "행정동 주민등록인구를 SGIS 2024 1km 격자 인구 분포에 맞춰 헥스에 나눴다 (명/km²).", fmt: (v) => fmt(v) + "명/km²" },
     { id: "median_age", group: "사람", name: "중위연령", value: (i) => W.median_age[i], min: 30, max: 70,

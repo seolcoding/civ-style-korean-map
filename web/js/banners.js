@@ -59,11 +59,11 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
     const pc = PROV_COLORS[unitP ? c.id : c.province] || "#777";
     if (unitP && (bx !== spots[0][0] || by !== spots[0][1])) leads.push(() => { // a moved banner keeps a line to its pin
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(Math.min(bx + w, Math.max(bx, x)), Math.min(by + h, Math.max(by, y)));
-      ctx.strokeStyle = "rgba(15,23,30,.9)"; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = "rgba(232,239,233,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.strokeStyle = "rgba(20,17,12,.9)"; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = "rgba(242,234,216,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
     });
     if (compact) todo.push(() => {
       ctx.fillStyle = pc; roundRect(bx, by, w, h, 4); ctx.fill();
-      ctx.strokeStyle = province === c ? "#e8efe9" : "rgba(15,23,30,.9)"; ctx.lineWidth = province === c ? 2 : 1.2; ctx.stroke();
+      ctx.strokeStyle = province === c ? "#f2ead8" : "rgba(20,17,12,.9)"; ctx.lineWidth = province === c ? 2 : 1.2; ctx.stroke();
       ctx.fillStyle = inkOn(pc); ctx.font = `700 11.5px Pretendard Variable, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(fig, bx + w / 2, by + h / 2 + 0.5);
     });

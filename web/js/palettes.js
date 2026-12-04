@@ -7,8 +7,8 @@
 
 // ---- surfaces the canvas draws itself (mirrors of the CSS tokens in css/style.css) ----
 export const UI = {
-  lacquer: "#17222c", lacquer2: "#1f2e3a", lacquer3: "#2a3c4a", ink: "#0f171e",
-  pearl: "#e8efe9", pearlDim: "#a9b8b4", nacre: "#9fd3c7", seal: "#d15d4d", sealRing: "#ea9602",
+  lacquer: "#1c1915", lacquer2: "#26221c", lacquer3: "#352f26", ink: "#12100b",
+  pearl: "#f2ead8", pearlDim: "#bdb19a", nacre: "#9fd3c7", seal: "#d15d4d", sealRing: "#ea9602",
   seaDeep: "#1b3a52",
 };
 

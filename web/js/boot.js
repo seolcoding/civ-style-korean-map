@@ -49,7 +49,7 @@ function paint() {
   }
   const lines = (arr, style, w) => { ctx.beginPath(); for (let j = 0; j < arr.length; j += 4) { ctx.moveTo(arr[j], arr[j + 1]); ctx.lineTo(arr[j + 2], arr[j + 3]); } ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.stroke(); };
   if (G.edgesDone) {
-    lines(G.coastEdges, "rgba(232,239,233,.55)", zs > 6 ? 1.2 : 0.7);
+    lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
     if (G.parksDone) { ctx.setLineDash([3 / s, 3 / s]); lines(G.parkEdges, "rgba(170,230,150,.9)", zs > 10 ? 2 : 1.2); ctx.setLineDash([]); }
     if (zs > 3) lines(G.cityEdges, "rgba(20,20,20,.4)", zs > 10 ? 1.2 : 0.6);
     lines(G.provEdges, "rgba(255,248,230,.85)", zs > 10 ? 3 : 1.6);

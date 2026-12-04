@@ -3,7 +3,8 @@
 // never leaves a hole: on the map a city without a logo shows only its banner text and an institution its name
 // as plain text; 자치구 borrow their metro's logo; in the panel institutions fall back to small icons.
 import { lucide } from "./icons.js";
-import { drawGlyph, glyphSvg, GLYPH_OF } from "./glyphs.js";
+import { drawGlyph, glyphSvg, GLYPH_OF, GLYPH_PATHS } from "./glyphs.js";
+import { brownPlate, brownPlateSvg } from "./roadsigns.js";
 
 const CAP = "M22 10 12 5 2 10l10 5 10-5Z M6 12v5c3 2 9 2 12 0v-5"; // mortarboard (simplified)
 const COLORS = { university: "#3f78c4", company: "#b8432f", public: "#4f7a5a" };
@@ -84,7 +85,7 @@ export async function loadLogos(onImage = () => {}) {
     }
     ctx.font = "600 10px Pretendard Variable, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const t = label || "";
-    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.7)"; ctx.strokeText(t, x, y);
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.7)"; ctx.strokeText(t, x, y);
     ctx.fillStyle = COLORS[kind] === "#b8432f" ? "#f1c8bd" : "#cfe6dc"; ctx.fillText(t, x, y);
     return ctx.measureText(t).width;
   }
@@ -212,14 +213,14 @@ export async function loadLogos(onImage = () => {}) {
   const facilityIcon = (f, color, size = 15) => glyphSvg(glyphOf(f), color, size);
 
   // ---- national parks and heritage sites ----
-  const SITE_GLYPH = { 국보: ["crown", "#e4c66b"], 보물: ["landmark", "#e4c66b"], 사적: ["castle", "#e8d9b0"], 명승: ["mountain-snow", "#cfe6dc"], 천연기념물: ["trees", "#9fd3a0"], 국가민속문화유산: ["landmark", "#e8d9b0"] };
+  // drawn as brown 관광지·문화유산 안내 plates (roadsigns.js), the way Korean road signs point to them
+  const SITE_GLYPH = { 국보: ["hanok", "#e4c66b"], 보물: ["hanok", "#e4c66b"], 사적: ["castle", "#e8d9b0"], 명승: ["mountain-snow", "#cfe6dc"], 천연기념물: ["trees", "#9fd3a0"], 국가민속문화유산: ["hanok", "#e8d9b0"] };
   let parkAnchors = null;
   function drawLayers(ctx, { toScreen, G, s, vw, vh, LY, selected = null, avoid = [], placer = null }) {
     const hits = [];
     if (!LY) return hits;
     const clear = clearCells(G, selected), taken = avoid.slice();
     const free = (x, y, r) => { const b = [x - r, y - r, x + r, y + r]; if (overlaps(b, taken)) return false; taken.push(b); return true; };
-    const halo = (name, x, y, size, color) => { drawGlyph(ctx, name, x, y, size, "rgba(15,23,30,.75)", 5); drawGlyph(ctx, name, x, y, size, color, 2.2); };
     if (!parkAnchors) parkAnchors = (LY.parks || []).map((pk) => {
       const mx = pk.cells.reduce((a, c) => a + G.cx[c], 0) / pk.cells.length, my = pk.cells.reduce((a, c) => a + G.cy[c], 0) / pk.cells.length;
       return pk.cells.reduce((b, c) => ((G.cx[c] - mx) ** 2 + (G.cy[c] - my) ** 2 < (G.cx[b] - mx) ** 2 + (G.cy[b] - my) ** 2 ? c : b), pk.cells[0]);
@@ -229,14 +230,14 @@ export async function loadLogos(onImage = () => {}) {
       if (x < -60 || y < -30 || x > vw + 60 || y > vh + 30) return;
       const size = s >= 10 ? 16 : 13;
       if (clear.has(parkAnchors[k]) || !free(x, y, size / 2 + 1)) return;
-      halo("trees", x, y, size, "#9fd3a0");
+      brownPlate(ctx, "trees", x, y, size + 3);
       if (s >= 8) {
         ctx.font = "600 10.5px Pretendard Variable, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
         const t = pk.name.replace(/ ?국립공원$/, "");
         const tw = ctx.measureText(t).width, ly = y + size / 2 + 1;
         const labelBox = [x - tw / 2 - 2, ly - 1, x + tw / 2 + 2, ly + 13];
         if (placer && !placer.tryPlace(labelBox, "site", pk.name)) { hits.push({ x, y, r: size / 2, park: pk }); return; }
-        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.75)"; ctx.strokeText(t, x, y + size / 2 + 1);
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.75)"; ctx.strokeText(t, x, y + size / 2 + 1);
         ctx.fillStyle = "#cfe6dc"; ctx.fillText(t, x, y + size / 2 + 1);
       }
       hits.push({ x, y, r: size / 2, park: pk });
@@ -248,8 +249,8 @@ export async function loadLogos(onImage = () => {}) {
       const [g, color] = SITE_GLYPH[st.kind] || SITE_GLYPH.보물;
       // a little off the cell centre so it does not sit on facility badges
       const ox = x + 0.3 * s * (((st.cell * 7) % 5) / 5 - 0.4), oy = y - 0.3 * s;
-      if (clear.has(st.cell) || !free(ox, oy, 6.5)) continue;
-      halo(g, ox, oy, 11, color);
+      if (clear.has(st.cell) || !free(ox, oy, 7.5)) continue;
+      brownPlate(ctx, g, ox, oy, 14);
       hits.push({ x: ox, y: oy, r: 6, site: st });
     }
     return hits;
@@ -260,12 +261,12 @@ export async function loadLogos(onImage = () => {}) {
     if (h.inst) return placeTip(h.inst);
     if (h.park) {
       const pk = h.park;
-      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${glyphSvg("trees", "#9fd3a0", 22)}</span><div><div class="t-head">${esc(pk.name)}</div>
+      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS.trees)}</span><div><div class="t-head">${esc(pk.name)}</div>
         <div class="t-sub">국립공원 · ${pk.area_km2} km²</div>${pk.visitors ? `<div>연 탐방객 ${Number(pk.visitors).toLocaleString("ko-KR")}명</div>` : ""}</div></div>`;
     }
     if (h.site) {
       const [g, color] = SITE_GLYPH[h.site.kind] || SITE_GLYPH.보물;
-      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${glyphSvg(g, color, 22)}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)}</div></div></div>`;
+      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS[g])}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)}</div></div></div>`;
     }
     return null;
   }

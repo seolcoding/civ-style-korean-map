@@ -47,7 +47,7 @@ export function makeLandmarks(doc, cityName = () => "") {
         ctx.font = `700 11px "Gowun Batang", serif`; ctx.textAlign = "center"; ctx.textBaseline = "top";
         const tw = ctx.measureText(lm.name).width;
         if (placer.tryPlace([sx - tw / 2 - 2, sy + 3, sx + tw / 2 + 2, sy + 17], "label", lm.name)) {
-          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.85)"; ctx.strokeText(lm.name, sx, sy + 4);
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.85)"; ctx.strokeText(lm.name, sx, sy + 4);
           ctx.fillStyle = "#f4ead2"; ctx.fillText(lm.name, sx, sy + 4);
         }
       }
