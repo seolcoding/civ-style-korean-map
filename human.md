@@ -13,6 +13,16 @@ Claude 가 자동화할 수 없는 일(계정·결제·외부 서비스 설정·
 - [ ] **(선택) 공개 메일 주소 분리.** 개인 Gmail 이 사이트와 README 에 공개되어 스팸이 늘 수 있습니다. 별도 주소(예: Gmail 별칭 `ssalssi1+kankan@gmail.com`, 또는 도메인을 사면 `hello@도메인`)로 바꾸려면 `web/site.json` 의 `contact_email` 한 줄과 README 를 고치면 됩니다.
 - [ ] **(선택) 로고 삭제 요청 처리.** `logo` 라벨 이슈는 권리자 확인 후 `web/data/logos.json` 과 `web/assets/logos/` 에서 내리고, `web/data/corrections.json` 에 정정 기록을 남깁니다. Claude 에게 이슈 번호를 주면 PR 까지 만들 수 있습니다.
 
+## 지도 도우미 (학년별 지도, 2026-12-04)
+
+학년 모드와 탐구 질문은 바로 동작합니다. AI 도우미 답변만 키가 있어야 켜집니다. 자세한 절차는 [docs/CURRICULUM.md](docs/CURRICULUM.md).
+
+- [ ] **Anthropic API 키 만들기와 월 한도 걸기** (유료, 사용량 과금)
+- [ ] **Cloudflare Pages 에 `ANTHROPIC_API_KEY` 비밀값 추가** (Production, Preview)
+- [ ] **`web/site.json` 의 `chat_endpoint` 를 `"/api/chat"` 으로** (Claude 에게 "도우미 켜 줘" 라고 해도 됩니다)
+- [ ] **(권장) Cloudflare Rate limiting 규칙으로 `/api/chat` 연타 막기**
+- [ ] **(선택) 1~2학년 통합교과 성취기준 원문 대조**: 교육부 고시 제2022-33호 [별책 3] 과 `scripts/curriculum/standards_2022.json` 의 `[2슬02-01]` 등 4개 문장
+
 ## 홍보 · 도메인 · 수익화
 
 계획 문서: [칸칸대한민국 홍보·도메인·수익화 계획](https://claude.ai/artifact/6i4CiXMJ8YoywAfW3YSupv). 저장소 쪽 준비(후원 버튼 자리, 영문 README, 홍보 초안, 도메인 절차 문서)는 끝났고, 아래는 계정·결제·게시가 필요해 직접 하셔야 하는 일입니다. 끝낸 항목은 체크해 두세요.
@@ -62,3 +72,9 @@ Claude 가 자동화할 수 없는 일(계정·결제·외부 서비스 설정·
 - [ ] 영문 UI 최소판을 만들지 결정 (Claude 에게 요청 가능). 그 뒤 Reddit, Show HN ([en-reddit.md](docs/launch/en-reddit.md), [en-show-hn.md](docs/launch/en-show-hn.md))
 - [ ] 한 달 방문 수를 보고 광고(카카오 애드핏 등) 여부 결정. 추천은 보류
 - [ ] 언론사·지자체·교육 문의가 오면 임베드 · 맞춤 지도 견적 응대. 유료 작업에는 로고를 끄는 옵션과 OSM(ODbL) 조건을 먼저 확인
+
+## 스튜디오 — 카드뉴스·영상 메이커 (2026-12-04)
+
+- [ ] 처음 한 번 `https://kankan-korea.pages.dev/#studio=<열쇠>` 로 열어 브라우저에 기억시키기 (열쇠는 프로젝트 스레드에서 전달, 저장소에는 해시만 있음)
+- [ ] 열쇠를 바꾸고 싶으면 `printf %s '새열쇠' | sha256sum` 값을 `web/site.json` 의 `studio_lock` 에 넣기
+- 사용법: [docs/STUDIO.md](docs/STUDIO.md)

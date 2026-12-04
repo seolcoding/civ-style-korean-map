@@ -9,7 +9,7 @@
 //   stage 3  interactive: cities.json, provinces.json, nation.json and app.js with the modules a first view needs
 //   stage 4  after that, in app.js: layers, routes, time series, catalog lenses, logos, fonts, the remaining modules;
 //            per-lens tile arrays are fetched on first use and prefetched when the page is idle
-import { worldLoader, geometry, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, SQ3 } from "./world.js";
+import { worldLoader, geometry, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, SQ3, pixelRatio, edgePath } from "./world.js";
 import { TERRAIN_COLORS, PROV_COLORS } from "./palettes.js";
 import { makeMetros, bannerLabel, citySize, measureBanner, paintBanner, paintPin } from "./banner.js";
 import { stage, stageFail, handoff } from "./stages.js";
@@ -23,7 +23,7 @@ let W = null, G = null, cities = null, metros = null, queued = false, byColor = 
 function paint() {
   queued = false;
   if (handoff.app || !W) return;
-  const dpr = window.devicePixelRatio || 1, vw = canvas.clientWidth, vh = canvas.clientHeight;
+  const dpr = pixelRatio(), vw = canvas.clientWidth, vh = canvas.clientHeight;
   if (!vw || !vh) return;
   if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
   const cam = clampCamera(fitCamera(G, vw, vh), G, vw, vh), s = cam.s, zs = s / (W.R / 2500), ctx = canvas.getContext("2d");
@@ -47,7 +47,7 @@ function paint() {
     else for (const i of arr) { const x = G.cx[i], y = G.cy[i]; ctx.moveTo(x + k[0][0] * grow, y + k[0][1] * grow); for (let j = 1; j < 6; j++) ctx.lineTo(x + k[j][0] * grow, y + k[j][1] * grow); ctx.closePath(); }
     ctx.fillStyle = f; ctx.fill();
   }
-  const lines = (arr, style, w) => { ctx.beginPath(); for (let j = 0; j < arr.length; j += 4) { ctx.moveTo(arr[j], arr[j + 1]); ctx.lineTo(arr[j + 2], arr[j + 3]); } ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.stroke(); };
+  const lines = (arr, style, w) => { ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(edgePath(arr)); };
   if (G.edgesDone) {
     lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
     if (G.parksDone) { ctx.setLineDash([3 / s, 3 / s]); lines(G.parkEdges, "rgba(170,230,150,.9)", zs > 10 ? 2 : 1.2); ctx.setLineDash([]); }

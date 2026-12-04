@@ -157,7 +157,7 @@ export function makeCityView({ cam, G, canvas, panel, metrics, reducedMotion, dr
 
   // the map outside the city, softly out of focus: drawn over the sharp map right after it is blitted, before the
   // markers. The blurred copy is remade only when the map underneath changes (key = app.js's static key)
-  function backdrop(ctx, src, key) {
+  function backdrop(ctx, src, key, blit = [1, 0, 0, 1, 0, 0]) { // blit: where the map layer sits while the camera moves (app.js)
     if (!city || !("filter" in ctx)) return;
     const { vw, vh, dpr } = metrics(), s = cam.s, k = G.corners;
     if (softKey !== key || !soft) {
@@ -172,7 +172,7 @@ export function makeCityView({ cam, G, canvas, panel, metrics, reducedMotion, dr
     for (const i of city.cells) { const x = (G.cx[i] - cam.x) * s, y = (G.cy[i] - cam.y) * s; hexes.moveTo(x + k[0][0] * s, y + k[0][1] * s); for (let j = 1; j < 6; j++) hexes.lineTo(x + k[j][0] * s, y + k[j][1] * s); hexes.closePath(); }
     const out = new Path2D(); out.rect(-2, -2, vw + 4, vh + 4); out.addPath(hexes);
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clip(out, "evenodd");
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(soft, 0, 0);
+    ctx.setTransform(...blit); ctx.drawImage(soft, 0, 0);
     ctx.restore();
   }
 

@@ -40,13 +40,24 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   for (const l of SUR.labels) {
     const [x, y] = toScreen(l.x, l.y);
-    const sea = l.kind === "sea" || l.kind === "strait", country = l.kind === "country";
+    const bay = l.kind === "bay", sea = l.kind === "sea" || l.kind === "strait" || bay, country = l.kind === "country";
+    const named = l.kind === "land-island" || l.kind === "small-island"; // islands that are land tiles: the name, no mark
     if (sea || country ? (x < -40 || y < -20 || x > vw + 40 || y > vh + 20) : (x < 2 || y < 2 || x > vw - 2 || y > vh - 2)) continue;
     if ((l.kind === "strait" || l.kind === "reef" || l.kind === "foreign-island") && zs < 4) continue;
     if (l.kind === "island" && !/독도|울릉도|백령도/.test(l.text) && zs < 5) continue;
-    const size = sea ? (l.kind === "sea" ? 15 : 12) : country ? 13 : 11.5;
+    if ((l.kind === "land-island" && zs < 3.5) || ((l.kind === "small-island" || bay) && zs < 6)) continue;
+    if (named) { // 거제도, 진도 …: a quiet serif name on the island itself, if the spot is free
+      const size = l.kind === "land-island" ? 12.5 : 11;
+      ctx.font = `600 ${size}px "Gowun Batang", serif`;
+      const tw = ctx.measureText(l.text).width;
+      if (!placer.tryPlace([x - tw / 2 - 2, y - size / 2 - 1, x + tw / 2 + 2, y + size / 2 + 1], "label", l.text)) continue;
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.55)"; ctx.strokeText(l.text, x, y);
+      ctx.fillStyle = "rgba(242,234,216,.88)"; ctx.fillText(l.text, x, y);
+      continue;
+    }
+    const size = sea ? (l.kind === "sea" ? 15 : bay ? 11 : 12) : country ? 13 : 11.5;
     ctx.font = `${sea ? "400" : "700"} ${size}px "Gowun Batang", serif`;
-    const tw = ctx.measureText(l.text).width + (sea ? l.text.length * 6 : 0);
+    const tw = ctx.measureText(l.text).width + (sea ? l.text.length * (bay ? 3 : 6) : 0);
     const dotted = !sea && !country;
     let tx = x, ty = y;
     if (dotted) {
@@ -69,7 +80,7 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
       ctx.beginPath(); ctx.arc(x, y, l.text === "독도" ? 3.2 : 2.4, 0, Math.PI * 2);
       ctx.fillStyle = "#f2ead8"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
     }
-    if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = "6px"; }
+    if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = bay ? "3px" : "6px"; }
     else if (country) ctx.fillStyle = "rgba(242,234,216,.42)";
     else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = "#f2ead8"; }
     ctx.fillText(l.text, tx, ty);

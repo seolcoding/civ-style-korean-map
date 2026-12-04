@@ -51,7 +51,8 @@ function within(lines, [x0, y0, x1, y1], m = 1.5) {
 
 export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getBoxes }) {
   const ctx = canvas.getContext("2d");
-  let raf = 0, last = 0, scene = null, sceneOf = null;
+  let raf = 0, last = 0, scene = null, sceneOf = null, drawnAt = "";
+  const FRAME_MS = 1000 / 30;
 
   // everything that moves in one city, laid out once when the city is entered
   function build(city) {
@@ -193,6 +194,11 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     const city = getCity();
     if (!city || reducedMotion()) { clear(); scene = sceneOf = null; return; }
     if (document.hidden) { last = 0; raf = requestAnimationFrame(frame); return; }
+    // 30 frames a second is plenty for this traffic, and halves (on a 120 Hz phone, quarters) what it costs the battery;
+    // a frame where the map has moved is drawn at once, so the cars never lag behind their roads
+    const ck = cam.x + "," + cam.y + "," + cam.s;
+    if (last && now - last < FRAME_MS - 2 && ck === drawnAt) { raf = requestAnimationFrame(frame); return; }
+    drawnAt = ck;
     const nb = getBridges?.()?.length || 0; // (landmarks may arrive after the mode is entered)
     if (sceneOf !== city || scene.nb !== nb) { scene = build(city); scene.nb = nb; sceneOf = city; }
     const S = scene, dt = last ? Math.min(0.1, (now - last) / 1000) : 0, t = now / 1000;

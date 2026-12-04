@@ -123,6 +123,15 @@ def main():
         stray = (~land) & (pop > 0)
         print(f"  dasymetric population: {pop[land].sum():,.0f} on land, {pop[stray].sum():,.0f} on water hexes dropped")
         pop[~land] = 0
+    # Each city's hexes hold exactly its 주민등록 population. A 행정동 along a city border overlaps hexes that belong to
+    # the neighbour (a hex goes to the city that covers most of it), so without this its people were counted on the
+    # other side: 서울 중구's hexes summed to +68 % of its population, 성동구's to −37 %. The pattern inside the city
+    # (dasymetric) stays; a city whose hexes got nobody gets its people spread evenly.
+    for c in cities:
+        cells = np.array(c["cells"])
+        cells = cells[land[cells]]  # (a city's cells are its land hexes; never put people on water)
+        got = pop[cells].sum()
+        pop[cells] = pop[cells] * (c["population"] / got) if got > 0 else c["population"] / len(cells)
     hex_age = np.zeros((n, len(AGE_CODES)))
     np.add.at(hex_age, oh, age[od] * of[:, None])
     hex_median = median_from_bins(hex_age)
@@ -663,9 +672,15 @@ def main():
         {"id": "lucide", "name": "Lucide 아이콘", "org": "Lucide Contributors (ISC)", "url": "https://lucide.dev", "used_for": "산출·패널 아이콘"},
         {"id": "osm", "name": "하천, 국립공원, 대학, 발전소(100MW 이상·원전), 공항, 항만, KTX역, 종교시설", "org": "OpenStreetMap 기여자 (ODbL) · Overpass API", "url": "https://www.openstreetmap.org/copyright", "used_for": "하천·공원·시설 아이콘, 신앙 주제"},
     ]
-    lm = OUT / "landmarks.json"  # scripts/landmarks.py (hand-curated; its own source line)
-    if lm.exists():
-        sources.append(json.loads(lm.read_text())["source"])
+    # files made by their own scripts (landmarks.py, bathymetry.py, marine_parks.py, sea_routes.py), each with its source line
+    for nm in ("landmarks", "bathymetry", "marine_parks", "sea_routes"):
+        f = OUT / f"{nm}.json"
+        if f.exists():
+            doc = json.loads(f.read_text())
+            src = doc["source"]
+            sources += src if isinstance(src, list) else [src]
+            if doc.get("local_source"):  # landmarks.json: 지역 명소 (local_attractions.json) has its own line
+                sources.append(doc["local_source"])
     (OUT / "sources.json").write_text(json.dumps(sources, ensure_ascii=False))
     print(f"cities {len(out_cities)}, nation pop {nat['population']:,.0f}, jobs {nat['jobs']:,.0f}, farmland {nat['farmland_ha']:,.0f} ha")
     tc = np.bincount(terrain[land], minlength=6)
