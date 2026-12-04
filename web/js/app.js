@@ -19,6 +19,7 @@ import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPatt
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
 import { citySize, makeMetros } from "./banner.js";
 import { stage, stagesDone, handoff } from "./stages.js";
+import { makeDongChips, chipTipHtml } from "./dongchips.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -428,6 +429,7 @@ export async function main() {
     const at = { toScreen, G, vw, vh, placer };
     wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7 });
     const paintBanners = layoutBanners();
+    const paintChips = dongChips.layout(ctx, { city: state.selected, s, toScreen, vw, vh, placer, lens: state.lens, current: state.dong?.k }); // 행정동 chips (dongchips.js)
     drawSurroundLabels(ctx, SUR, { ...at, zs });
     iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
@@ -437,6 +439,7 @@ export async function main() {
       outlineCells(state.selected.cells, "rgba(15,23,30,.9)", 6.5); outlineCells(state.selected.cells, UI.nacre, 3.2);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    paintChips();
     paintBanners();
     drawMinimapView();
   }
@@ -603,6 +606,8 @@ export async function main() {
     if (e.pointerType === "touch" || !view) return; // no hover on touch: a tap opens the city (nor before the map answers)
     const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
     if (i !== state.hover) { state.hover = i; draw(); legend.setHover(i >= 0 && W.owner[i] >= 0 && view.stops && !view.bivar ? view.value(i) : null); }
+    const dh = dongChips.hit(mx, my);
+    if (dh) { tip.innerHTML = chipTipHtml(dongs.list[dh.k], state.lens); placeTip(mx, my); return; }
     const b = bannerAt(mx, my), ic = !b && iconAt(mx, my), fl = !b && !ic && flows.mode && flows.flowAt(mx, my);
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
@@ -615,6 +620,8 @@ export async function main() {
     canvas.classList.remove("dragging");
     if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; } // the finger left over from a pinch neither pans nor taps
     if (drag && !drag.moved && e.type === "pointerup" && view) {
+      const dh = dongChips.hit(mx, my);
+      if (dh) { hint?.dismiss(); pickDong(dh.k); drag = null; return; } // a 동 chip: that 동
       const b = bannerAt(mx, my);
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
@@ -799,11 +806,12 @@ export async function main() {
     if (changed) focusPanel();
     draw(); legend.refreshSelection(); hint?.render();
     if (changed) hash?.push();
-    loadDongs().then(() => { if (state.selected === c) dongSection(c); });
+    loadDongs().then(() => { if (state.selected === c) { dongSection(c); draw(); } }); // (draw: the 동 chips)
   }
   // ---- 동네: the 행정동 of a city (data/dongs.json, fetched on first use) ----
   const dongs = makeDongs({ W, landIdx, cityIds, fetchTable: () => loadOpt("dongs"), fetchTiles: () => data.ensure(["dong"]) });
   const loadDongs = dongs.load, dongAt = dongs.at;
+  const dongChips = makeDongChips({ G, dongs });
   const EXT = () => lenses.find((l) => l.id === "extinction") || {};
   let dongSort = ["pop", -1];
   function dongSection(c) {
@@ -1423,7 +1431,7 @@ export async function main() {
   }).observe(canvas);
   renderStrip();
   booted = true;
-  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, cityCard, flyToDong, loadDongs,
+  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get view() { return view; }, setUnit, viewOf,
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   if (upgraded) addLogoCss();
