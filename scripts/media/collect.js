@@ -95,12 +95,18 @@
       const ok = imgs.filter((x) => /^[AE]/.test(x.nuri));
       const yr = (x) => +((x.desc.match(/\((\d{4})/) || [])[1] || 2000);
       ok.sort((a, b) => (yr(a) < 1980) - (yr(b) < 1980) || a.sn - b.sn);
-      const pick = ok[0];
-      if (pick && !r.photos.some((p) => p.source === 'khs')) {
+      // 첫 후보가 끊기거나 깨진 파일이면 다음 후보(최대 4장, 두 번씩)
+      for (const pick of ok.slice(0, 4)) {
+        if (r.photos.some((p) => p.source === 'khs')) break;
         const path = pick.url.replace(/^https?:\/\/[^/]+/, '');
-        const blob = await fetch(path).then((x) => { if (!x.ok) throw new Error('img ' + x.status); return x.blob(); });
-        r.photos.push({ source: 'khs', source_name: '국가유산청', file_url: pick.url.replace(/^http:/, 'https:'), page_url: page,
-          caption: pick.desc, license: NURI[pick.nuri[0]], author: '국가유산청', retrieved: now(), ...(await webp(blob)) });
+        for (let a = 0; a < 2; a++) {
+          try {
+            const blob = await fetch(path).then((x) => { if (!x.ok) throw new Error('img ' + x.status); return x.blob(); });
+            r.photos.push({ source: 'khs', source_name: '국가유산청', file_url: pick.url.replace(/^http:/, 'https:'), page_url: page,
+              caption: pick.desc, license: NURI[pick.nuri[0]], author: '국가유산청', retrieved: now(), ...(await webp(blob)) });
+            break;
+          } catch (e) { await sleep(800); }
+        }
       }
       r.khs_done = true;
       await sleep(150);
