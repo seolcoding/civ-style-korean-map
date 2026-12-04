@@ -28,7 +28,7 @@ test("L steps to the next lens, not while typing; help lists it", async ({ page,
   await expect(page.locator('#lens-dock .lens-btn[aria-pressed="true"]')).toHaveAttribute("data-id", ids[1]);
   await page.locator("#map").focus();
   await page.keyboard.press("?");
-  await expect(page.locator("#help-dialog")).toContainText("다음 렌즈로 넘기기");
+  await expect(page.locator("#help-dialog")).toContainText("다음 주제로 넘기기");
 });
 
 for (const vp of [{ width: 900, height: 800 }, { width: 390, height: 844 }]) {

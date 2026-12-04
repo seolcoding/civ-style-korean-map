@@ -151,7 +151,7 @@ def main():
                                    "day_index": round(100 * (pop[c] + inflow.get(c, 0) - outflow.get(c, 0)) / pop[c], 1)}
                                for c in pop}}
     out["sources"].append({"id": "commute", "name": "통근·통학지별 통근·통학 인구(12세 이상)-시군구", "org": "통계청 인구총조사 · KOSIS DT_1PA2521",
-                           "vintage": yr, "used_for": "통근 교역로, 주간인구 지수"})
+                           "vintage": yr, "used_for": "통근·통학, 주간인구 지수"})
 
     # ---- migration ----
     sex = [x for x in meta("DT_1B26003_A02", "SBB")]
@@ -170,10 +170,10 @@ def main():
     out["sources"].append({"id": "migration", "name": "전출지/전입지(시군구)별 이동자수", "org": "통계청 국내인구이동통계 · KOSIS DT_1B26003_A02",
                            "vintage": yr, "used_for": "인구이동 흐름, 순이동률"})
 
-    # ---- rail freight (산업 교역로) ----
+    # ---- rail freight (산업 물류) ----
     out["freight"] = freight(adm)
     out["sources"].append({"id": "freight", "name": "기종점별 화물 수송실적(철도)", "org": "한국철도공사 · KOSIS DT_357001_LE003",
-                           "vintage": out["freight"]["year"], "used_for": "철도 화물 교역로(컨테이너·시멘트·철강·석탄 등)"})
+                           "vintage": out["freight"]["year"], "used_for": "철도 화물 흐름(컨테이너·시멘트·철강·석탄 등)"})
 
     # ---- passenger rail (scripts/transport.py → build/transport.json): add map coordinates ----
     tp = ROOT / "build" / "transport.json"

@@ -12,7 +12,7 @@ export const YIELDS = {
 };
 
 // ---- icons: one Lucide glyph per lens, a fallback per group, and a per-key table for lens_catalog.json entries ----
-export const GROUP_ICONS = { 지도: "map", 사람: "users", 산출: "coins", "문화와 신앙": "landmark", 땅: "mountain", 생활: "store", 주택: "house", "시간 여행": "clock", 교역로: "route", "지도 표시": "layers", 장면: "clapperboard" };
+export const GROUP_ICONS = { 지도: "map", 사람: "users", 산출: "coins", "문화와 신앙": "landmark", 땅: "mountain", 생활: "store", 주택: "house", "시간 여행": "clock", "오가는 길": "route", "지도 표시": "layers", 장면: "clapperboard" };
 export const LENS_ICONS = {
   terrain: "mountain", political: "map", density: "users", median_age: "hourglass", old_share: "accessibility", young_share: "baby", extinction: "trending-down",
   pop_change: "arrow-right-left", food: "wheat", production: "hammer", gold: "coins", science: "flask-conical", culture: "drama", gdp_pc: "banknote", growth: "trending-up",
@@ -89,7 +89,7 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nati
     id: k, group: "산출", name: YIELDS[k].name, scale: "log",
     value: (i) => W.yields[k][i] || null, min: (k === "food" ? 10 : k === "gold" ? 50 : 20) * (km2 / 16.2), max: (k === "food" ? 3000 : k === "gold" ? 300000 : 60000) * (km2 / 16.2),
     stops: lensStops(k),
-    note: `헥스마다 ${YIELDS[k].what}. 시군구 값을 ${k === "food" ? "평지 면적" : "인구"} 비율로 나눴다.${k === "gold" ? " 생산은 일터 기준이라 도심·공단은 실제보다 낮게, 주거지는 높게 보인다." : ""}`,
+    note: `칸마다 ${YIELDS[k].what}. 시군구 값을 ${k === "food" ? "평지 면적" : "인구"} 비율로 나눴다.${k === "gold" ? " 생산은 일터 기준이라 도심·공단은 실제보다 낮게, 주거지는 높게 보인다." : ""}`,
     fmt: (v) => fmtYield(k, v),
   });
   const gs = span("growth", 0);
@@ -97,7 +97,7 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nati
     { id: "terrain", group: "지도", name: "지형", accent: "#8fb96a", note: `고도와 기복(DEM)으로 나눈 평원·초원·구릉·산. 짙은 회색은 ${W.urban_class ? "도시 중심(UN 도시화 분류)" : "인구밀도 1,500명/km² 이상인 시가지"}.` },
     { id: "political", group: "지도", name: "행정구역", accent: "#e8efe9", note: `${nProv}개 시도(광주·전남은 전남광주통합특별시)와 시·군·자치구 ${cities.length}곳. 색은 시도를 가를 뿐 값이 아니다. 굵은 선은 시도, 가는 선은 도시 경계.` },
     { id: "density", group: "사람", name: "인구밀도", scale: "log", value: (i) => W.pop[i] / km2 || null, min: 5, max: 30000,
-      stops: lensStops("density"), note: "행정동 주민등록인구를 SGIS 2024 1km 격자 인구 분포에 맞춰 헥스에 나눴다 (명/km²).", fmt: (v) => fmt(v) + "명/km²" },
+      stops: lensStops("density"), note: "행정동 주민등록인구를 SGIS 2024 1km 격자 인구 분포에 맞춰 칸에 나눴다 (명/km²).", fmt: (v) => fmt(v) + "명/km²" },
     { id: "median_age", group: "사람", name: "중위연령", value: (i) => W.median_age[i], min: 30, max: 70,
       stops: lensStops("median_age"), note: "행정동 5세 연령별 인구로 계산한 중위연령.", fmt: (v) => v.toFixed(1) + "세" },
     // (per-hex shares are stored in whole percents, so they are printed without a decimal; units keep one)
@@ -111,13 +111,13 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nati
     { id: "growth", group: "산출", name: "성장률", city: "growth", value: (i) => cityAt(i)?.growth, min: gs[0], max: gs[1],
       stops: lensStops("growth"), note: "시·군 실질 GRDP 연평균 성장률 (2020년 기준년가격, 가장 이른 연도부터). 0을 가운데 두고 줄면 붉게, 늘면 푸르게 밝아진다.", fmt: (v) => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%" },
     { id: "heritage", group: "문화와 신앙", name: "국가유산", scale: "log", value: (i) => W.heritage[i] || null, min: 1, max: 40,
-      stops: lensStops("heritage"), note: "헥스 안의 국가지정 국가유산(국보·보물·사적·명승·천연기념물·민속) 수. 좌표가 있는 것만.", fmt: (v) => fmt(v) + "건" },
+      stops: lensStops("heritage"), note: "칸 안의 국가지정 국가유산(국보·보물·사적·명승·천연기념물·민속) 수. 좌표가 있는 것만.", fmt: (v) => fmt(v) + "건" },
     { id: "faith", group: "문화와 신앙", name: "교회와 절", value: (i) => { const c = W.christian[i], b = W.buddhist[i]; return c + b ? c / (c + b) : null; }, min: 0, max: 1,
       stops: lensStops("faith"), note: "OSM에 등록된 종교시설 중 교회의 비율. 반반이면 어둡고, 절이 많을수록 초록으로, 교회가 많을수록 분홍으로 밝아진다. OSM 등록 정도가 지역마다 달라 경향만 본다.", fmt: (v) => "교회 " + Math.round(v * 100) + "%" },
     { id: "university", group: "문화와 신앙", name: "대학", value: (i) => W.university[i] || null, min: 0, max: 6,
       stops: lensStops("university"), note: "OSM의 대학 캠퍼스 수 (대학원대학·병원 제외).", fmt: (v) => fmt(v) + "곳" },
     { id: "elev", group: "땅", name: "고도", value: (i) => (W.terrain[i] >= 2 ? W.elev[i] : null), min: 0, max: 1300,
-      stops: lensStops("elev"), note: "헥스 안 37개 지점의 평균 고도 (Terrarium/SRTM).", fmt: (v) => fmt(v) + " m" },
+      stops: lensStops("elev"), note: "칸 안 37개 지점의 평균 고도 (Terrarium/SRTM).", fmt: (v) => fmt(v) + " m" },
     // 0.5 is the usual "at risk" line, so it sits at the dark centre of the scale (log, ×5 either way)
     { id: "extinction", group: "사람", name: "인구 재생산 지표", sub: "지방소멸위험지수", limits: "extinction", value: (i) => W.extinction_risk[i], min: 0.1, max: 2.5, scale: "log",
       stops: lensStops("extinction"), note: "20~39세 여성 수 ÷ 65세 이상 인구 (행정동 주민등록인구, 한국고용정보원의 지방소멸위험지수 산식). 0.5를 가운데 두고 그보다 낮을수록 붉게, 높을수록 푸르게 밝아진다.", fmt: (v) => v.toFixed(2) },
@@ -133,11 +133,11 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nati
     ...cityLens("wildfire", "땅", "산불", "wildfire_10y", 1, 300, "최근 10년 산불 발생 건수(산림청).", (v) => fmt(v) + "건", "log"),
     ...(hasArr("jobs") ? [
       { id: "jobs_density", group: "산출", name: "일자리 밀도", scale: "log", value: (i) => W.jobs[i] / km2 || null, min: 2, max: 20000,
-        stops: lensStops("jobs_density"), note: "헥스 안 사업체 종사자 수 ÷ 면적 (명/km², 통계청 SGIS 전국사업체조사). 사는 곳이 아니라 일하는 곳 기준이다.", fmt: (v) => fmt(v) + "명/km²" },
+        stops: lensStops("jobs_density"), note: "칸 안 사업체 종사자 수 ÷ 면적 (명/km², 통계청 SGIS 전국사업체조사). 사는 곳이 아니라 일하는 곳 기준이다.", fmt: (v) => fmt(v) + "명/km²" },
       { id: "day_night", group: "산출", name: "낮과 밤", scale: "log", min: 1 / 32, max: 32,
         // jobs ÷ residents; cells with jobs but nobody living there sit at the top of the scale
         value: (i) => { const j = W.jobs[i], p = W.pop[i]; return j + p < 10 ? null : p < 1 ? 99 : Math.max(j / p, 0.01); },
-        stops: lensStops("day_night"), note: "헥스 안 일자리 ÷ 주민 수. 1이면 어둡고, 1보다 클수록 낮에 사람이 모이는 일터(주황), 작을수록 밤에 돌아오는 주거지(파랑)로 밝아진다. 주민과 일자리를 더해 10명이 안 되는 칸은 뺐다.",
+        stops: lensStops("day_night"), note: "칸 안 일자리 ÷ 주민 수. 1이면 어둡고, 1보다 클수록 낮에 사람이 모이는 일터(주황), 작을수록 밤에 돌아오는 주거지(파랑)로 밝아진다. 주민과 일자리를 더해 10명이 안 되는 칸은 뺐다.",
         fmt: (v) => (v >= 99 ? "일터뿐" : v.toFixed(2)) },
     ] : []),
     ...(W.urban_class ? (() => { // UN degree of urbanisation: an ordered three-class lens
@@ -180,10 +180,10 @@ export function makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nati
     ...autoLens("vacant", "땅", "빈집", "vacant_share", "전체 주택 가운데 사람이 살지 않는 주택의 비율(인구주택총조사).", pctf),
     ...(has("apt_price_per_m2_manwon") && has("tfr") ? bivariate("bi_price_tfr", "사람", "집값 × 출산율", "apt_price_per_m2_manwon", "tfr", "집값", "출산율",
       "아파트 ㎡당 중위가격과 합계출산율을 각각 세 무리(3분위)로 나눠 겹쳤다. 주황은 집값만 높은 곳, 파랑은 출산율만 높은 곳, 밝은 색은 둘 다 높은 곳, 어두운 회색은 둘 다 낮은 곳.") : []),
-    ...(hasArr("temp") ? [{ id: "temp", group: "땅", name: "연평균 기온", value: (i) => W.temp[i], min: 6, max: 17, stops: lensStops("temp"), note: W.climate_note || "관측소 연평균 기온을 헥스로 보간.", fmt: (v) => v.toFixed(1) + "℃" },
-      { id: "precip", group: "땅", name: "연강수량", value: (i) => W.precip[i], min: 900, max: 1900, stops: lensStops("precip"), note: W.climate_note || "관측소 연강수량을 헥스로 보간.", fmt: (v) => fmt(v) + " mm" }] : []),
+    ...(hasArr("temp") ? [{ id: "temp", group: "땅", name: "연평균 기온", value: (i) => W.temp[i], min: 6, max: 17, stops: lensStops("temp"), note: W.climate_note || "관측소 연평균 기온을 칸으로 보간.", fmt: (v) => v.toFixed(1) + "℃" },
+      { id: "precip", group: "땅", name: "연강수량", value: (i) => W.precip[i], min: 900, max: 1900, stops: lensStops("precip"), note: W.climate_note || "관측소 연강수량을 칸으로 보간.", fmt: (v) => fmt(v) + " mm" }] : []),
     { id: "relief", group: "땅", name: "기복", value: (i) => (W.terrain[i] >= 2 ? W.relief[i] : null), min: 0, max: 250,
-      stops: lensStops("relief"), note: "헥스 안 고도의 표준편차. 클수록 험한 땅.", fmt: (v) => fmt(v) + " m" },
+      stops: lensStops("relief"), note: "칸 안 고도의 표준편차. 클수록 험한 땅.", fmt: (v) => fmt(v) + " m" },
   ];
   // the per-hex arrays a lens reads (its value, colour and unit figures): fetched before it is drawn (app.js ensure)
   const NEEDS = { terrain: ["elev", "pop", "park"], density: ["pop"], median_age: ["median_age"], old_share: ["old_share"], young_share: ["young_share"],

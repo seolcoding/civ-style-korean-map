@@ -479,7 +479,7 @@ def main():
         temp = temp - 0.0065 * np.maximum(emean - 50, 0)
         world["temp"] = q(np.where(land, temp, np.nan), 1)
         world["precip"] = q(np.where(land, prec, np.nan), 0)
-        world["climate_note"] = f"기상청 종관기상관측 {len(st)}개 지점의 2016~2025 평균을 헥스로 보간(가까운 6곳 거리가중)하고, 기온은 고도 100m당 0.65℃를 뺐다. 일부 관측소 좌표는 근사값이다."
+        world["climate_note"] = f"기상청 종관기상관측 {len(st)}개 지점의 2016~2025 평균을 칸으로 보간(가까운 6곳 거리가중)하고, 기온은 고도 100m당 0.65℃를 뺐다. 일부 관측소 좌표는 근사값이다."
     # ---- 행정동 detail ("우리 동네"): which dong each hex mostly belongs to, and a table of all dongs ---------------
     hex_dong = np.full(n, -1)
     area_share = np.array(ov["frac"]) * np.array([d["area_km2"] for d in dongs])[od]  # km² of the dong inside the hex
@@ -638,8 +638,8 @@ def main():
     (OUT / "vintages.json").write_text(json.dumps(vintages, ensure_ascii=False))
     (OUT / "nation.json").write_text(json.dumps(nation, ensure_ascii=False))
     sources = [
-        {"id": "admdong", "name": "행정동 경계 (ver20261001)", "org": "vuski/admdongkor (행정안전부 행정동 기준)", "url": "https://github.com/vuski/admdongkor", "used_for": "도시·도 경계, 헥스 소유"},
-        {"id": "pop", "name": "행정구역(읍면동)별/5세별 주민등록인구", "org": "행정안전부 · KOSIS DT_1B04005N", "vintage": g["pop_month"], "used_for": "인구, 연령 렌즈"},
+        {"id": "admdong", "name": "행정동 경계 (ver20261001)", "org": "vuski/admdongkor (행정안전부 행정동 기준)", "url": "https://github.com/vuski/admdongkor", "used_for": "도시·도 경계, 칸 소유"},
+        {"id": "pop", "name": "행정구역(읍면동)별/5세별 주민등록인구", "org": "행정안전부 · KOSIS DT_1B04005N", "vintage": g["pop_month"], "used_for": "인구, 연령 주제"},
         {"id": "jobs", "name": "시군구별 산업대분류별 종사자 수", "org": "통계청 기업생멸행정통계 · KOSIS DT_6BD1135", "vintage": jobs_year, "used_for": "생산·과학·문화 산출, 시민의 일"},
         {"id": "grdp", "name": "GRDP(시/군/구)", "org": "통계청 · KOSIS DT_1C65_03E", "vintage": grdp_year, "used_for": "금 산출(당해년가격), 실질 성장률(2020년 기준년가격)"},
         {"id": "farm", "name": "시군별 논밭별 경지면적", "org": "통계청 농업면적조사 · KOSIS DT_1EB002", "vintage": farm_year, "used_for": "식량 산출"},
@@ -656,10 +656,10 @@ def main():
     sources += extra_sources + ecos_sources + [
         {"id": "mfg", "name": "광업·제조업조사 시도(시군구)/산업중분류별 주요지표(10인 이상)", "org": "통계청 · KOSIS DT_1FS1101", "vintage": mfg_year, "used_for": "도시 칭호(자동차 도시 등)"},
         {"id": "trend", "name": "행정구역(시군구)별 주민등록인구", "org": "행정안전부 · KOSIS DT_1B040A3", "vintage": f"{then_m}→{pm}", "used_for": "10년 인구 증감"},
-        {"id": "heritage", "name": "국가지정 국가유산 목록(국보·보물·사적·명승·천연기념물·국가민속문화유산)", "org": "국가유산청 공개 API", "url": "https://www.khs.go.kr/", "used_for": "불가사의 위치, 유산 렌즈"},
-        {"id": "unesco", "name": "한국의 유네스코 세계유산 17건", "org": "UNESCO 세계유산 목록", "url": "https://whc.unesco.org/en/statesparties/kr", "used_for": "불가사의"},
+        {"id": "heritage", "name": "국가지정 국가유산 목록(국보·보물·사적·명승·천연기념물·국가민속문화유산)", "org": "국가유산청 공개 API", "url": "https://www.khs.go.kr/", "used_for": "세계유산 위치, 유산 주제"},
+        {"id": "unesco", "name": "한국의 유네스코 세계유산 17건", "org": "UNESCO 세계유산 목록", "url": "https://whc.unesco.org/en/statesparties/kr", "used_for": "세계유산"},
         {"id": "lucide", "name": "Lucide 아이콘", "org": "Lucide Contributors (ISC)", "url": "https://lucide.dev", "used_for": "산출·패널 아이콘"},
-        {"id": "osm", "name": "하천, 국립공원, 대학, 발전소(100MW 이상·원전), 공항, 항만, KTX역, 종교시설", "org": "OpenStreetMap 기여자 (ODbL) · Overpass API", "url": "https://www.openstreetmap.org/copyright", "used_for": "하천·공원·시설 아이콘, 신앙 렌즈"},
+        {"id": "osm", "name": "하천, 국립공원, 대학, 발전소(100MW 이상·원전), 공항, 항만, KTX역, 종교시설", "org": "OpenStreetMap 기여자 (ODbL) · Overpass API", "url": "https://www.openstreetmap.org/copyright", "used_for": "하천·공원·시설 아이콘, 신앙 주제"},
     ]
     lm = OUT / "landmarks.json"  # scripts/landmarks.py (hand-curated; its own source line)
     if lm.exists():

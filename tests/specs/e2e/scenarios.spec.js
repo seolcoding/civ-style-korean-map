@@ -243,7 +243,7 @@ test.describe("교역로 살펴보기", () => {
     }
     await btns.first().click();
     await findCity(page, "울산");
-    const sec = page.locator("#city-panel .cp-section", { hasText: "교역로" });
+    const sec = page.locator("#city-panel .cp-section", { hasText: "오가는 길" });
     if (await sec.count()) expect(badTokens(await sec.innerText())).toEqual([]);
     await page.screenshot({ path: `${shotDir}/trade-ulsan.png` });
     expect(problems).toEqual([]);

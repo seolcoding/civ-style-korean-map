@@ -1,4 +1,4 @@
-// 알마낙: which source feeds which lens, plus notes on boundaries and method. Built from data/sources.json and the
+// 연감 (almanac): which source feeds which lens, plus notes on boundaries and method. Built from data/sources.json and the
 // lens → source-id map below; a lens may also carry its own `sources: [ids]` (catalog lenses do).
 const LENS_SOURCES = {
   terrain: ["dem", "admdong", "sgis_grid"], political: ["admdong"],
@@ -34,32 +34,32 @@ export function initAlmanac({ dialog, sources, lenses, W, provinces, methods = {
   const groups = [...new Set(lenses.map((l) => l.group))];
   const rows = groups.map((g) => `<tr class="alm-group"><th colspan="5" scope="colgroup">${esc(g)}</th></tr>` + lenses.filter((l) => l.group === g).map((L) => {
     const ss = of(L);
-    if (!ss.length) return `<tr id="alm-${L.id}"><th scope="row">${esc(L.name)}</th><td colspan="4" class="muted">${L.catalog && L.note ? esc(L.note) : "출처 표에 아직 없다. 렌즈 설명을 참고."}</td></tr>`;
+    if (!ss.length) return `<tr id="alm-${L.id}"><th scope="row">${esc(L.name)}</th><td colspan="4" class="muted">${L.catalog && L.note ? esc(L.note) : "출처 표에 아직 없다. 주제 설명을 참고."}</td></tr>`;
     return ss.map((s, k) => `<tr${k ? "" : ` id="alm-${L.id}"`} data-lens="${L.id}">${k ? "" : `<th scope="row" rowspan="${ss.length}">${esc(L.name)}</th>`}
       <td>${link(s)}</td><td>${esc(s.org)}</td><td class="mono">${tableId(s) || "–"}</td><td>${esc(s.vintage ?? "–")}</td></tr>`).join("");
   }).join("")).join("");
   const landCells = W.cells ? W.cells.length : 0;
   const km = (W.R / 1000).toLocaleString("ko-KR");
   const NOTES = [
-    ["1 km 헥스", `지도는 반지름 ${km} km 정육각형 격자다. 한 칸은 약 ${W.hex_km2.toFixed(1)} km²이고 육지는 ${landCells.toLocaleString("ko-KR")}칸이다. 칸마다 행정동 경계에 따라 한 도시와 시도에 속한다. ${byId.sgis_grid ? "인구는 통계청 SGIS 1 km 격자 인구에 맞춰 칸에 놓았고, 생산·금·과학·문화 산출은 일터(사업체 종사자)가 있는 칸에 놓았다." : "행정동 단위 값은 면적 비율로 칸에 나눴다."} 시·군·구 단위로만 나오는 통계는 그 도시의 모든 칸이 같은 값이다.`],
+    ["1 km 육각 칸", `지도는 반지름 ${km} km 정육각형 격자다. 한 칸은 약 ${W.hex_km2.toFixed(1)} km²이고 육지는 ${landCells.toLocaleString("ko-KR")}칸이다. 칸마다 행정동 경계에 따라 한 도시와 시도에 속한다. ${byId.sgis_grid ? "인구는 통계청 SGIS 1 km 격자 인구에 맞춰 칸에 놓았고, 생산·금·과학·문화 산출은 일터(사업체 종사자)가 있는 칸에 놓았다." : "행정동 단위 값은 면적 비율로 칸에 나눴다."} 시·군·구 단위로만 나오는 통계는 그 도시의 모든 칸이 같은 값이다.`],
     ["도시의 단위", `특별시·광역시의 자치구와 시·군이 각각 한 도시다(모두 ${provinces.reduce((a, p) => a + p.cities.length, 0)}곳). 수원·청주 같은 시의 일반구는 시에 합쳤다. 지도를 멀리서 보면 특별시·광역시의 자치구는 한 깃발로 묶여 보인다.`],
     ["전남광주통합특별시", `광주광역시와 전라남도는 하나의 시도(전남광주통합특별시)로 묶었다. 그래서 시도는 ${provinces.length}개다. 옛 광주광역시·전라남도 기준으로 나온 통계도 통합 시도로 다시 묶었다.`],
     ["인천 2026년 개편", "2026년 7월 인천 중구·동구는 제물포구·영종구로, 서구는 서해구·검단구로 나뉘었다. 옛 구 기준으로만 나온 통계는 새 구의 주민등록인구 비율로 나눴고(근사값), 출산율·고용률처럼 비율로 나오는 통계는 옛 구의 값을 가중평균했다."],
-    ["사라진 시·군", "마산시·진해시는 창원시에, 청원군은 청주시에, 연기군은 세종특별자치시에, 당진군·여주군은 당진시·여주시에 합쳤다. 시간 여행 렌즈의 옛 연도 값도 지금 경계로 다시 묶은 것이다."],
-    ["비교 단위", `값이 있는 렌즈는 시도 ${provinces.length}곳, 시군구, 칸 가운데 한 단위로 본다. ‘자동’은 전국이 보이면 시도, 확대하면 시군구, 더 확대하면 칸(칸 단위 자료가 있는 렌즈)으로 바꾼다. 시도 값은 시군구 값을 그냥 평균하지 않는다: 수는 더하고, 비율은 분자와 분모를 합쳐 다시 계산하거나 인구 같은 가중치로 평균한다(아래 표). 칸 단위 렌즈를 시도·시군구로 볼 때는 인구밀도 = 인구 ÷ 면적, 일자리 밀도 = 일터 종사자 ÷ 면적, 낮과 밤 = 일터 종사자 ÷ 주민, 산출 = 합계 ÷ 면적, 국가유산·대학 = 합계, 고도·기복·기온·강수 = 칸 값의 평균을 쓴다. 시도 단위의 색 범위는 가장 낮은 시도에서 가장 높은 시도까지다.`],
+    ["사라진 시·군", "마산시·진해시는 창원시에, 청원군은 청주시에, 연기군은 세종특별자치시에, 당진군·여주군은 당진시·여주시에 합쳤다. 시간 여행 주제의 옛 연도 값도 지금 경계로 다시 묶은 것이다."],
+    ["비교 단위", `값이 있는 주제는 시도 ${provinces.length}곳, 시군구, 칸 가운데 한 단위로 본다. ‘자동’은 전국이 보이면 시도, 확대하면 시군구, 더 확대하면 칸(칸 단위 자료가 있는 주제)으로 바꾼다. 시도 값은 시군구 값을 그냥 평균하지 않는다: 수는 더하고, 비율은 분자와 분모를 합쳐 다시 계산하거나 인구 같은 가중치로 평균한다(아래 표). 칸 단위 주제를 시도·시군구로 볼 때는 인구밀도 = 인구 ÷ 면적, 일자리 밀도 = 일터 종사자 ÷ 면적, 낮과 밤 = 일터 종사자 ÷ 주민, 산출 = 합계 ÷ 면적, 국가유산·대학 = 합계, 고도·기복·기온·강수 = 칸 값의 평균을 쓴다. 시도 단위의 색 범위는 가장 낮은 시도에서 가장 높은 시도까지다.`],
     ["인구 재생산 지표의 한계", "‘인구 재생산 지표’는 한국고용정보원이 쓰는 지방소멸위험지수 산식(20~39세 여성 인구 ÷ 65세 이상 인구)을 그대로 계산한 값이다. 두 연령층의 비율만 보므로 이주, 출산·정착 정책의 효과, 일자리와 생활 여건은 담지 않는다. 인구가 적은 읍·면·동이나 작은 군일수록 몇십 명의 전입·전출로 값이 크게 움직인다. 0.5나 0.2 같은 구간은 지수를 읽는 눈금일 뿐 그 지역의 앞날을 단정하는 판정이 아니다.", "extinction"],
     ...(site.logo_note ? [["로고", site.logo_note]] : []),
     ...(site.disclaimer || site.not_affiliated ? [["이 지도에 대해", [site.disclaimer, site.license_note, site.not_affiliated].filter(Boolean).join(" ")]] : []),
-    ["읽는 법", "색 범위는 대체로 전체 도시의 2~98% 구간에 맞췄다. 범례의 막대그래프는 그 렌즈 값의 분포이고, 막대를 가리키거나 끌면 그 범위의 칸만 남는다. 일터 기준 통계(생산·GRDP)와 사는 곳 기준 통계(인구·급여)는 같은 도시에서도 크게 다를 수 있다."],
+    ["읽는 법", "색 범위는 대체로 전체 도시의 2~98% 구간에 맞췄다. 범례의 막대그래프는 그 주제 값의 분포이고, 막대를 가리키거나 끌면 그 범위의 칸만 남는다. 일터 기준 통계(생산·GRDP)와 사는 곳 기준 통계(인구·급여)는 같은 도시에서도 크게 다를 수 있다."],
   ];
   dialog.querySelector(".alm-body").innerHTML = `
-    <h3>렌즈별 출처</h3>
-    <div class="alm-scroll"><table class="alm-table"><thead><tr><th>렌즈</th><th>자료</th><th>기관</th><th>통계표</th><th>시점</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3>주제별 출처</h3>
+    <div class="alm-scroll"><table class="alm-table"><thead><tr><th>주제</th><th>자료</th><th>기관</th><th>통계표</th><th>시점</th></tr></thead><tbody>${rows}</tbody></table></div>
     <h3>경계와 방법</h3>
     <dl class="alm-notes">${NOTES.map(([t, d, id]) => `<div${id ? ` id="alm-note-${id}"` : ""}><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl>
     ${(() => { // 시도 값을 만든 방법: one row per lens that reads a city field
       const rows = lenses.filter((L) => L.city && methods[L.city]).map((L) => `<tr><th scope="row">${esc(L.name)}</th><td>${esc(aggHowShort(L.city, methods[L.city]))}</td></tr>`).join("");
-      return rows ? `<h3 id="alm-agg">시도 값은 이렇게 계산했다</h3><div class="alm-scroll"><table class="alm-table"><thead><tr><th>렌즈</th><th>시군구 값 → 시도 값</th></tr></thead><tbody>${rows}</tbody></table></div>` : "";
+      return rows ? `<h3 id="alm-agg">시도 값은 이렇게 계산했다</h3><div class="alm-scroll"><table class="alm-table"><thead><tr><th>주제</th><th>시군구 값 → 시도 값</th></tr></thead><tbody>${rows}</tbody></table></div>` : "";
     })()}
     <h3>모든 출처</h3>`;
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });

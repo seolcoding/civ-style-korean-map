@@ -57,7 +57,7 @@ export function initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, 
       `대학 캠퍼스가 가장 많은 도시는 ${link(unis[0])}(${unis[0].universities.length}곳), ${link(unis[1])}, ${link(unis[2])}입니다.`,
     ] },
     { name: "문화", role: "유산과 신앙", color: YIELD_COLORS.culture, notes: [
-      `불가사의(세계유산) ${LY.wonders.length}곳 중 ${topWonderProv[1]}곳이 ${prov[topWonderProv[0]].name}에 있습니다.`,
+      `세계유산 ${LY.wonders.length}곳 중 ${topWonderProv[1]}곳이 ${prov[topWonderProv[0]].name}에 있습니다.`,
       `탐방객이 가장 많은 국립공원은 ${[...LY.parks].filter((p) => p.visitors).sort((a, b) => b.visitors - a.visitors).slice(0, 3).map((p) => `${p.name.replace(" 국립공원", "")}(${Math.round(p.visitors / 1e4)}만 명)`).join(", ")}입니다.`,
       `국가지정 유산이 가장 많은 도시는 ${link(her[0])}(${her[0].heritage_total}건), ${link(her[1])}, ${link(her[2])}입니다.`,
       `지도에 등록된 종교시설은 교회 ${fmt(faith.c)}곳, 절 ${fmt(faith.b)}곳입니다. 교회 비율이 가장 높은 곳은 ${link(churchy[0])}, 절이 가장 많은 쪽은 ${link(churchy.at(-1))}입니다.`,

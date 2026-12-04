@@ -13,7 +13,7 @@ const DOCK_KEY = "civ.dock.closed";
 export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, onRoads, onLandmarks, onOpen }) {
   let closedGroups = [];
   try { closedGroups = JSON.parse(localStorage.getItem(DOCK_KEY) || "[]"); } catch { /* private mode */ }
-  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="렌즈 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>렌즈</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="렌즈 거르기" aria-label="렌즈 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 렌즈가 없다</p>`;
+  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="주제 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>주제</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="주제 거르기" aria-label="주제 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 주제가 없다</p>`;
   const handle = dock.querySelector(".dock-handle"), lensFilter = dock.querySelector("#lens-filter");
   const group = (title, key = title) => {
     const d = document.createElement("details");
@@ -38,7 +38,7 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
       }
     }
     if (Object.keys(F.MODES).length) {
-      group("교역로").insertAdjacentHTML("beforeend", Object.entries(F.MODES).map(([k, m]) =>
+      group("오가는 길").insertAdjacentHTML("beforeend", Object.entries(F.MODES).map(([k, m]) =>
         `<button class="lens-btn flow-btn" type="button" data-flow="${k}" aria-pressed="${F.mode === k}">${lucide(m.icon || "route", m.color || UI.pearl, 16)}<span class="nm">${m.name}</span></button>`).join(""));
       dock.querySelectorAll(".flow-btn").forEach((b) => (b.onclick = () => onFlow(b.dataset.flow)));
     }
