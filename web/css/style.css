@@ -405,6 +405,14 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .infra { display: grid; gap: var(--s-2); font-size: var(--t-ui); }
 .row2 { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s-2); line-height: 1.5; }
 .row2 > span:first-child, .row2 small { color: var(--pearl-dim); }
+.sim-list { display: grid; gap: 2px; margin: 0 0 var(--s-3); padding: 0; list-style: none; }
+.sim-go { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 2px var(--s-3); width: 100%; padding: var(--s-2); border: 0; border-radius: 6px; background: none; color: var(--pearl); font: inherit; font-size: var(--t-ui); text-align: left; cursor: pointer; }
+.sim-go:hover, .sim-go:focus-visible { background: rgba(255, 255, 255, .06); }
+.sim-name small { margin-left: var(--s-2); color: var(--pearl-dim); font-size: var(--t-small); }
+.sim-score { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 18px; }
+.sim-score i { position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--nacre); opacity: .7; }
+.sim-score b { position: relative; padding-left: 4px; font-variant-numeric: tabular-nums; font-size: var(--t-small); }
+.sim-why { grid-column: 1 / -1; color: var(--pearl-dim); font-size: var(--t-small); }
 .civd { display: grid; gap: var(--s-2); font-size: var(--t-ui); }
 .civd-row { display: grid; grid-template-columns: 14px minmax(0, 76px) minmax(0, 1fr); gap: var(--s-2); align-items: baseline; }
 .civd-row small { color: var(--pearl-dim); font-size: var(--t-small); line-height: 1.45; }
@@ -478,6 +486,8 @@ body.panel-open .site-foot { right: calc(var(--panel-w) + var(--gap)); }
 .about p { max-width: 68ch; margin: 0 0 var(--s-3); line-height: 1.6; text-wrap: pretty; }
 .about h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--t-ui); color: var(--nacre); }
 .about .tag { color: var(--pearl-dim); }
+.about a { color: var(--nacre); text-underline-offset: 3px; }
+.about .credit b { color: var(--pearl); }
 .about-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-4) 0; }
 .about textarea { display: block; width: 100%; max-width: 68ch; min-height: 150px; padding: var(--s-2) var(--s-3); background: var(--ink); color: var(--pearl); border: 1px solid var(--line-strong); border-radius: var(--r-1); font: inherit; font-size: var(--t-small); line-height: 1.5; }
 .about .corr { list-style: none; margin: 0; padding: 0; max-width: 68ch; }
