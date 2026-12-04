@@ -2,6 +2,7 @@ import { lucide } from "./icons.js";
 import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
+import { similarSection } from "./similar.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
@@ -786,7 +787,14 @@ export async function main() {
     panel.style.setProperty("--prov", pc); panel.style.setProperty("--prov-ink", inkOn(pc));
     panel.innerHTML = cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, TL, T, FL, LG });
     panel.querySelector(".cp-actions").append(compare.buttonFor(c));
-    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
+    panel.querySelector("#sec-dong").insertAdjacentHTML("beforebegin", similarSection(c, cities, { provShort: (o) => provById[o.province].short, canCompare: true }));
+    const sim = panel.querySelector("#sec-similar");
+    if (sim) sim.onclick = (e) => {
+      const go = e.target.closest("[data-go]"), cmp = e.target.closest("[data-cmp]");
+      if (go) flyTo(cities.find((o) => o.id === go.dataset.go));
+      else if (cmp) { compare.set(cmp.dataset.cmp.split(",")); compare.open(); }
+    };
+    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();

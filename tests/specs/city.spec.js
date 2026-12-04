@@ -55,3 +55,20 @@ test("every city panel renders without broken values", async ({ page, errors }) 
   });
   expect(problems).toEqual([]);
 });
+
+test("닮은 도시: five peers, each flies to its city, and the compare button fills 비교", async ({ page, errors }) => {
+  await openApp(page);
+  await page.evaluate(() => { const a = window.__app; a.flyTo(a.cities.find((c) => c.name === "경북 의성군" || c.name.endsWith("의성군"))); });
+  const sec = page.locator("#city-panel #sec-similar");
+  await expect(sec).toBeVisible();
+  await expect(sec.locator(".sim-go")).toHaveCount(5);
+  expect(badTokens(await sec.innerText())).toEqual([]);
+  await expect(page.locator("#city-panel .cp-nav [data-to=sec-similar]")).toHaveCount(1);
+  const first = await sec.locator(".sim-go").first().getAttribute("data-go");
+  await sec.locator(".sim-cmp").click();
+  await expect(page.locator("#compare-dialog")).toBeVisible();
+  await expect(page.locator("#compare-dialog .cmp-city")).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await page.locator("#city-panel #sec-similar .sim-go").first().click();
+  await expect.poll(() => page.evaluate(() => window.__app.state?.selected?.id ?? null)).toBe(first);
+});
