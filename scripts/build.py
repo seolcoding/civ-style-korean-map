@@ -305,6 +305,8 @@ def main():
     for wd in L["wonders"]:
         oc[city_of[wd["cell"]]]["wonders"].append(wd["name"])
     for h in L["sites"]:
+        if h["cell"] not in city_of:  # an island too small for a land hex
+            continue
         c = oc[city_of[h["cell"]]]
         c["heritage"][h["kind"]] = c["heritage"].get(h["kind"], 0) + 1
     key = {"university": "universities", "power": "power", "airport": "airports", "port": "ports", "station": "stations"}
@@ -656,7 +658,7 @@ def main():
     sources += extra_sources + ecos_sources + [
         {"id": "mfg", "name": "광업·제조업조사 시도(시군구)/산업중분류별 주요지표(10인 이상)", "org": "통계청 · KOSIS DT_1FS1101", "vintage": mfg_year, "used_for": "도시 칭호(자동차 도시 등)"},
         {"id": "trend", "name": "행정구역(시군구)별 주민등록인구", "org": "행정안전부 · KOSIS DT_1B040A3", "vintage": f"{then_m}→{pm}", "used_for": "10년 인구 증감"},
-        {"id": "heritage", "name": "국가지정 국가유산 목록(국보·보물·사적·명승·천연기념물·국가민속문화유산)", "org": "국가유산청 공개 API", "url": "https://www.khs.go.kr/", "used_for": "세계유산 위치, 유산 주제"},
+        {"id": "heritage", "name": "국가지정 국가유산 목록(국보·보물·사적·명승·천연기념물·국가민속문화유산)", "org": "국가유산청 공개 API", "url": "https://www.khs.go.kr/", "used_for": "세계유산 위치, 유산 주제, 국가유산 그림(국가유산청 분류). 좌표가 없는 유산은 주소를 OpenStreetMap Nominatim으로 찾아 대략 놓음"},
         {"id": "unesco", "name": "한국의 유네스코 세계유산 17건", "org": "UNESCO 세계유산 목록", "url": "https://whc.unesco.org/en/statesparties/kr", "used_for": "세계유산"},
         {"id": "lucide", "name": "Lucide 아이콘", "org": "Lucide Contributors (ISC)", "url": "https://lucide.dev", "used_for": "산출·패널 아이콘"},
         {"id": "osm", "name": "하천, 국립공원, 대학, 발전소(100MW 이상·원전), 공항, 항만, KTX역, 종교시설", "org": "OpenStreetMap 기여자 (ODbL) · Overpass API", "url": "https://www.openstreetmap.org/copyright", "used_for": "하천·공원·시설 아이콘, 신앙 주제"},

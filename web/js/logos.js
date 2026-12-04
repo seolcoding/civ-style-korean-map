@@ -246,10 +246,11 @@ export async function loadLogos(onImage = () => {}) {
       if (s < 20 && st.kind !== "국보" && st.kind !== "사적") continue;
       const [x, y] = toScreen(G.cx[st.cell], G.cy[st.cell]);
       if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
-      const g = (st.look ??= heritageLook(st.kind, st.name))[2];
+      const g = (st.look ??= heritageLook(st.kind, st.name, st.cls))[2];
       // a little off the cell centre so it does not sit on facility badges
-      const ox = x + 0.3 * s * (((st.cell * 7) % 5) / 5 - 0.4), oy = y - 0.3 * s;
       const ps = s >= 20 ? 18 : 15; // plate size
+      // an island too small for a land hex (독도, 백도) carries its name label on the spot, so the plate sits above it
+      const ox = x + 0.3 * s * (((st.cell * 7) % 5) / 5 - 0.4), oy = y - 0.3 * s - (st.sea ? ps : 0);
       if (clear.has(st.cell) || !free(ox, oy, ps / 2 + 0.5)) continue;
       brownPlate(ctx, g, ox, oy, ps);
       hits.push({ x: ox, y: oy, r: ps / 2, site: st });
@@ -266,8 +267,8 @@ export async function loadLogos(onImage = () => {}) {
         <div class="t-sub">국립공원 · ${pk.area_km2} km²</div>${pk.visitors ? `<div>연 탐방객 ${Number(pk.visitors).toLocaleString("ko-KR")}명</div>` : ""}</div></div>`;
     }
     if (h.site) {
-      const [, label, g] = h.site.look ??= heritageLook(h.site.kind, h.site.name);
-      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS[g])}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)} · ${esc(label)}</div></div></div>`;
+      const [, label, g] = h.site.look ??= heritageLook(h.site.kind, h.site.name, h.site.cls);
+      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS[g])}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)} · ${esc(label)}</div>${h.site.cls ? `<div class="t-sub">국가유산청 분류: ${esc(h.site.cls.replaceAll(">", " › "))}</div>` : ""}${h.site.approx ? `<div class="t-sub">위치는 주소로 찾은 대략의 자리</div>` : ""}</div></div>`;
     }
     return null;
   }
