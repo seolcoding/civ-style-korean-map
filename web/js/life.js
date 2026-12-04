@@ -124,10 +124,15 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     }
     // bridges: cars both ways on the deck
     const decks = [];
-    for (const { line, span: [t0, t1] } of getBridges?.() || []) {
-      const [ax, ay, bx, by] = line, dx = bx - ax, dy = by - ay;
-      const t = track([[ax + dx * t0, ay + dy * t0], [ax + dx * t1, ay + dy * t1]]);
-      for (let j = 0; j < 4; j++) decks.push({ t, u: R() * t.len, sp: 0.4 + R() * 0.25, dir: j % 2 ? 1 : -1, color: CARS[(R() * CARS.length) | 0] });
+    for (const { line, span, runs } of getBridges?.() || []) {
+      // along the real deck (bridges.js deckRuns: the tunnel left out), or the old straight line over the water
+      let tracks;
+      if (runs) tracks = runs.map(track);
+      else { const [ax, ay, bx, by] = line, dx = bx - ax, dy = by - ay, [t0, t1] = span; tracks = [track([[ax + dx * t0, ay + dy * t0], [ax + dx * t1, ay + dy * t1]])]; }
+      for (const t of tracks) {
+        const n = Math.max(2, Math.min(8, Math.round(t.len * 2)));
+        for (let j = 0; j < n; j++) decks.push({ t, u: R() * t.len, sp: 0.4 + R() * 0.25, dir: j % 2 ? 1 : -1, color: CARS[(R() * CARS.length) | 0] });
+      }
     }
     // the clip: the city's tiles, in world units
     const clip = new Path2D();

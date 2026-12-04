@@ -35,6 +35,7 @@ import { initGrade } from "./grade.js";
 import { initChat } from "./chat.js";
 import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
 import { makeMarineParks } from "./marineparks.js";
+import { deckRuns } from "./bridges.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -959,7 +960,7 @@ export async function main() {
   const lifeCanvas = document.createElement("canvas");
   lifeCanvas.id = "life-layer"; lifeCanvas.setAttribute("aria-hidden", "true"); canvas.after(lifeCanvas);
   const life = makeLife({ canvas: lifeCanvas, cam, G, W, layers: () => LY, builtUp, metrics: () => ({ vw, vh, dpr }), reducedMotion, getCity: () => cityView.city,
-    getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => ({ line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
+    getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => (lm.path ? { runs: deckRuns(lm) } : { line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
   const cityView = makeCityView({ cam, G, canvas, panel, metrics: () => ({ vw, vh, dpr, panelW: panelW(), left: vw > 760 ? dockRight() : 0 }), reducedMotion, draw, onChange: () => hash?.push() }); // 도시 뷰 (cityview.js)
   // phones: the panel is a bottom sheet with two heights. Tap the grip to switch, drag it to resize, drag it down to close.
   let sheetFull = false, justDragged = false;

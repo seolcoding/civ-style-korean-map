@@ -21,6 +21,9 @@ import sys
 import numpy as np
 from pyproj import Transformer
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import bridge_geom  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web" / "data"
 SQ3 = math.sqrt(3)
@@ -300,6 +303,15 @@ class Grid:
         return best
 
 
+def point_at(path, d):
+    """the point `d` km along a polyline"""
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        L = math.hypot(bx - ax, by - ay)
+        if d <= L: return ax + (bx - ax) * d / (L or 1), ay + (by - ay) * d / (L or 1)
+        d -= L
+    return tuple(path[-1])
+
+
 def check_wiki(items):
     import requests
     bad = 0
@@ -337,6 +349,9 @@ def main():
         if "end" in it:  # a bridge stands at its midpoint
             lat, lon = (lat + it["end"][0]) / 2, (lon + it["end"][1]) / 2
         x, y = G.world(lon, lat)
+        geo = bridge_geom.geometry(it, G) if "end" in it else None  # its real line from OpenStreetMap (bridge_geom.py)
+        if geo:  # the middle of the real deck
+            x, y = point_at(geo["path"], geo["length"] / 2)
         cell = G.hex_at(x, y)
         if cell < 0 or G.owner[cell] < 0: cell = G.nearest_land(x, y)
         if cell < 0:
@@ -345,7 +360,9 @@ def main():
              "cell": int(cell), "city": it.get("city_id") or (G.city_by_name[it["city"]] if "city" in it else G.city_ids[G.owner[cell]]), "tier": it.get("tier", 2), "blurb": it["blurb"]}
         if "end" in it:
             (x0, y0), (x1, y1) = G.world(it["lon"], it["lat"]), G.world(it["end"][1], it["end"][0])
+            if geo: (x0, y0), (x1, y1) = geo["path"][0], geo["path"][-1]
             o["line"] = [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)]
+        if geo: o.update(path=geo["path"], kinds=geo["kinds"], mains=geo["mains"])
         for key in ("accent", "color", "wonder", "wiki", "src"):
             if key in it: o[key] = it[key]
         out.append(o)
@@ -353,7 +370,9 @@ def main():
     (WEB / "landmarks.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
     # its line in the sources list (build.py adds it again when it rewrites sources.json)
     sf = WEB / "sources.json"
-    srcs = [x for x in json.loads(sf.read_text()) if x.get("id") not in (SOURCE["id"], LOCAL_SOURCE["id"])] + [SOURCE, LOCAL_SOURCE]
+    mine = {x["id"]: x for x in (SOURCE, LOCAL_SOURCE, bridge_geom.SOURCE)}  # replaced where they stand, else added
+    srcs = [mine.pop(x["id"], x) for x in json.loads(sf.read_text())]
+    srcs += list(mine.values())
     sf.write_text(json.dumps(srcs, ensure_ascii=False))
     by = {}
     for o in out: by[o["cat"]] = by.get(o["cat"], 0) + 1
