@@ -6,6 +6,7 @@ import { CARD_FORMATS } from "./formats.js";
 import { bandOf } from "./lenses.js";
 import { citySize } from "./banner.js";
 import { UI, OTHER_COLOR, CITIZEN_COLORS } from "./palettes.js";
+import { citizensHtml } from "./pictograms.js";
 
 // ---- citizens: the workforce as Civ specialists ----
 const CITIZEN = Object.fromEntries(Object.entries({
@@ -13,36 +14,6 @@ const CITIZEN = Object.fromEntries(Object.entries({
   science: ["학자·엔지니어", ["정보통신", "전문과학", "교육"]], culture: ["예술가·요리사", ["예술", "숙박"]], health: ["의료인", ["보건"]], other: ["그 밖의 시민", ["협회"]],
 }).map(([k, [name, inds]]) => [k, { name, inds, color: CITIZEN_COLORS[k] }]));
 const citGroup = (ind) => Object.keys(CITIZEN).find((g) => CITIZEN[g].inds.some((k) => ind.startsWith(k))) || "other";
-// the national workforce by group, once per city list
-const nationalJobs = new WeakMap();
-function natJobsOf(cities) {
-  let r = nationalJobs.get(cities);
-  if (!r) {
-    const natJobs = {};
-    for (const c of cities) for (const [ind, v] of Object.entries(c.jobs)) natJobs[citGroup(ind)] = (natJobs[citGroup(ind)] || 0) + v;
-    nationalJobs.set(cities, (r = { natJobs, natTotal: Object.values(natJobs).reduce((a, b) => a + b, 0) }));
-  }
-  return r;
-}
-function citizens(c, cities) {
-  const { natJobs, natTotal } = natJobsOf(cities);
-  const g = {};
-  for (const [ind, v] of Object.entries(c.jobs)) g[citGroup(ind)] = (g[citGroup(ind)] || 0) + v;
-  const tot = Object.values(g).reduce((a, b) => a + b, 0) || 1;
-  const total = Math.max(1, Math.min(30, citySize(c.population) * 2));
-  // largest-remainder apportionment of `total` pips
-  const keys = Object.keys(CITIZEN);
-  const raw = keys.map((k) => ((g[k] || 0) / tot) * total);
-  const n = raw.map(Math.floor);
-  let left = total - n.reduce((a, b) => a + b, 0);
-  raw.map((r, k) => [r - n[k], k]).sort((a, b) => b[0] - a[0]).forEach(([, k]) => { if (left > 0) { n[k]++; left--; } });
-  const pips = keys.flatMap((k, j) => Array(n[j]).fill(k));
-  const rows = keys.filter((k) => k !== "other").map((k) => {
-    const sh = (g[k] || 0) / tot, ns = (natJobs[k] || 0) / natTotal;
-    return { g: k, oneIn: sh ? Math.round(1 / sh) : null, natOneIn: Math.round(1 / ns), ratio: sh / ns };
-  });
-  return { total, pips, rows };
-}
 
 function tradeSec(c, cities, FL, ICON) {
   if (!FL) return "";
@@ -155,10 +126,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const infraSec = infra ? `<section class="cp-section" id="sec-infra"><h3>시설과 유산</h3><div class="infra">${infra}</div></section>` : "";
   const title = c.title ? `<div class="cp-title" title="${c.title.why}">칭호 · ${c.title.name}</div>` : "";
   const civDistricts = (c.districts_civ || []).length ? `<section class="cp-section"><h3>${ICON.factory} 구역</h3><div class="civd">${c.districts_civ.map((d) => `<div class="civd-row"><span class="civd-ico" data-k="${d.key}"></span><b>${d.name}</b><small>${d.why}</small></div>`).join("")}${c.title ? `<div class="civd-title">칭호 <b>${c.title.name}</b> · ${c.title.why}</div>` : ""}</div></section>` : "";
-  const cit = citizens(c, cities);
-  const citSec = `<section class="cp-section"><h3>${ICON.people} 시민 ${cit.total}명 <small>일자리 ${fmt(c.jobs_total)}개를 ${cit.total}명으로 줄여 그림</small></h3>
-    <div class="pips">${cit.pips.map((g) => `<span class="pip${g === "other" ? " other" : ""}" style="background:${CITIZEN[g].color}" title="${CITIZEN[g].name}"></span>`).join("")}</div>
-    <div class="cit-rows">${cit.rows.map((r) => `<div class="cit-row"><span class="dot" style="background:${CITIZEN[r.g].color}"></span><span>${CITIZEN[r.g].name}</span><span>${r.oneIn ? `${r.oneIn}명 중 1명` : "–"}</span><small class="${r.ratio >= 1.5 ? "hi" : r.ratio <= 0.67 ? "lo" : ""}">전국 ${r.natOneIn}명 중 1명</small></div>`).join("")}</div></section>`;
+  const citSec = citizensHtml(c, { cities, CITIZEN, groupOf: citGroup, icon: ICON.people });
   // facts as label · value rows, grouped; the small line under a value is its rank and reference period
   const rk = (k) => (c.ranks?.[k] != null ? `${c.ranks[k]}위` : "");
   const pc1 = (v, d = 1) => (v * 100).toFixed(d) + "%", sg = (v) => (v > 0 ? "+" : "");
