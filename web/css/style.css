@@ -871,7 +871,7 @@ dialog h3 { color: var(--dan-yellow); }
 }
 
 /* 도시 뷰's little moving things (life.js), over the map and under everything else */
-#life-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#life-layer, #ferry-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* 세계유산 공개 화면 (wonder3d.js): the baked turntable on a gold-lit stage, name and year beside it */
 dialog.wonder-reveal { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--pearl);
