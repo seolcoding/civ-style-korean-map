@@ -665,8 +665,11 @@ def main():
     for nm in ("landmarks", "bathymetry", "marine_parks", "sea_routes"):
         f = OUT / f"{nm}.json"
         if f.exists():
-            src = json.loads(f.read_text())["source"]
+            doc = json.loads(f.read_text())
+            src = doc["source"]
             sources += src if isinstance(src, list) else [src]
+            if doc.get("local_source"):  # landmarks.json: 지역 명소 (local_attractions.json) has its own line
+                sources.append(doc["local_source"])
     (OUT / "sources.json").write_text(json.dumps(sources, ensure_ascii=False))
     print(f"cities {len(out_cities)}, nation pop {nat['population']:,.0f}, jobs {nat['jobs']:,.0f}, farmland {nat['farmland_ha']:,.0f} ha")
     tc = np.bincount(terrain[land], minlength=6)
