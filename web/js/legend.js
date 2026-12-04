@@ -19,6 +19,7 @@ export function initLegend(el, api) {
   let active = null;   // bins currently filtering the map (hovered, brushed or pinned)
   let counts = null, unit = "곳", hoverV = null, hist = "";
   const uid = (r) => (r.isProv ? "p" + r.id : r.id); // provinces and cities share the leaderboard markup
+  let dotRecs = new Map(); // uid → [unit, value] of each dot on the strip
 
   // ---- histogram ----
   function histHtml(L) {
@@ -31,6 +32,7 @@ export function initLegend(el, api) {
     const strip = L.agg && L.unit.recs.length <= 20; // 16 시도: one dot each instead of bars
     const bars = counts.map((n, k) => { const c = L._ramp((k + 0.5) / NB); return `<span class="hb" data-b="${k}"><i style="height:${n && !strip ? Math.max(4, (100 * n) / max).toFixed(1) : 0}%;background:rgb(${c[0]},${c[1]},${c[2]})"></i></span>`; }).join("");
     let dots = "";
+    dotRecs = new Map();
     if (strip) {
       const lanes = [];
       const rows = L.unit.recs.map((r) => [r, L.uval(r)]).filter((x) => x[1] != null && !Number.isNaN(x[1])).sort((a, b) => a[1] - b[1]);
@@ -38,11 +40,12 @@ export function initLegend(el, api) {
         const t = clamp01(lensT(L, v)), c = L._ramp(t);
         let lane = lanes.findIndex((x) => t - x > 0.05); if (lane < 0) lane = lanes.length;
         lanes[lane] = t;
-        dots += `<i class="sd" data-b="${bin(v)}" style="left:${(t * 100).toFixed(2)}%;bottom:${3 + (lane % 4) * 10}px;background:rgb(${c[0]},${c[1]},${c[2]})" title="${api.unitName(r)} ${L.fmt(v)}"></i>`;
+        dotRecs.set(uid(r), [r, v]);
+        dots += `<i class="sd" data-b="${bin(v)}" data-u="${uid(r)}" style="left:${(t * 100).toFixed(2)}%;bottom:${3 + (lane % 4) * 10}px;background:rgb(${c[0]},${c[1]},${c[2]})"></i>`;
       }
     }
-    hist = `<div class="hist${strip ? " strip" : ""}" role="img" aria-label="${L.name} 값 분포. 막대를 가리키거나 끌면 그 범위만 지도에 남는다.">${bars}${dots}<b class="hm hm-ref" hidden></b><b class="hm hm-sel" hidden></b><b class="hm hm-hover" hidden></b></div>`;
-    return `<div class="hist-read"><span class="hr-text"></span><button type="button" class="hr-clear" hidden>범위 지우기</button></div>`;
+    hist = `<div class="hist${strip ? " strip" : ""}" role="img" aria-label="${L.name} 값 분포. 막대를 가리키거나 끌면 그 범위만 지도에 남는다.${strip ? " 점을 누르면 그 지역으로 간다." : ""}">${bars}${dots}<b class="hm hm-ref" hidden></b><b class="hm hm-sel" hidden></b><b class="hm hm-hover" hidden></b></div>`;
+    return `<div class="hist-read"><span class="hr-text"></span><button type="button" class="hr-clear" hidden><span class="hr-x" aria-hidden="true">✕</span> 범위 지우기</button></div>`;
   }
   const binRange = (L, b) => [b[0] === 0 ? -Infinity : lensInv(L, b[0] / NB), b[1] === NB - 1 ? Infinity : lensInv(L, (b[1] + 1) / NB)];
   function paintHist() {
@@ -54,9 +57,13 @@ export function initLegend(el, api) {
     if (active) {
       let n = 0; for (let k = active[0]; k <= active[1]; k++) n += counts[k];
       const lo = active[0] === 0 ? null : tick(L, lensInv(L, active[0] / NB)), hi = active[1] === NB - 1 ? null : tick(L, lensInv(L, (active[1] + 1) / NB));
-      read.textContent = `${lo == null ? `${hi} 미만` : hi == null ? `${lo} 이상` : `${lo} ~ ${hi}`} · ${n.toLocaleString("ko-KR")}${unit}`;
-    } else read.textContent = `${L.agg ? L.unit.name : "칸"} ${counts.reduce((a, b) => a + b, 0).toLocaleString("ko-KR")}${unit}의 분포`;
+      const kept = pinned && String(pinned) === String(active);
+      read.textContent = `${lo == null ? `${hi} 미만` : hi == null ? `${lo} 이상` : `${lo} ~ ${hi}`} · ${n.toLocaleString("ko-KR")}${unit}${kept ? "만 표시" : ""}`;
+    } else read.textContent = `${L.agg ? L.unit.name : "칸"} ${counts.reduce((a, b) => a + b, 0).toLocaleString("ko-KR")}${unit}의 분포 · 끌어서 범위 고르기`;
+    // a kept range reads as a filter chip: the range it keeps, and ✕ to show everything again
+    read.parentElement.classList.toggle("pinned", !!pinned);
     clear.hidden = !pinned;
+    clear.title = pinned ? "범위를 지우고 모든 지역 다시 보기" : "";
     mark(".hm-hover", hoverV);
     mark(".hm-ref", refOf(L)?.v ?? null);
     const sel = api.getSelected();
@@ -74,10 +81,32 @@ export function initLegend(el, api) {
   }
   // hover filters while the pointer is over a bar; press and drag brushes a range that stays; a click on the
   // pinned range (or the clear button) removes it
-  let brush = null;
+  let brush = null, dotDown = null, tipTimer = 0;
+  // a dot on the 시도 strip: hovering (or a finger on it) names the place and its value; a click or tap flies the map
+  // there and makes its outline flash
+  const dotOf = (e) => e.target.closest?.(".sd[data-u]");
+  function dotTip(d, linger) {
+    clearTimeout(tipTimer);
+    let tip = el.querySelector(".sd-tip");
+    if (!d) { if (tip) tip.hidden = true; d = null; el.querySelectorAll(".sd.hot").forEach((n) => n.classList.remove("hot")); return; }
+    const rv = dotRecs.get(d.dataset.u);
+    if (!rv) return;
+    if (!tip) { tip = document.createElement("div"); tip.className = "sd-tip"; tip.setAttribute("role", "status"); el.append(tip); }
+    const L = api.getLens();
+    tip.innerHTML = `<b>${rv[0].isProv ? rv[0].name : api.unitName(rv[0])}</b> ${L.fmt(rv[1])}`;
+    tip.hidden = false;
+    el.querySelectorAll(".sd.hot").forEach((n) => n !== d && n.classList.remove("hot"));
+    d.classList.add("hot");
+    const a = d.getBoundingClientRect(), b = el.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.max(4, Math.min(b.width - w - 4, a.left + a.width / 2 - b.left - w / 2)) + "px";
+    tip.style.top = a.top - b.top - tip.offsetHeight - 6 + "px";
+    if (linger) tipTimer = setTimeout(() => dotTip(null), linger);
+  }
   const binAt = (e) => { const r = el.querySelector(".hist").getBoundingClientRect(); return Math.min(NB - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * NB))); };
   el.addEventListener("pointerdown", (e) => {
     if (!e.target.closest(".hist")) return;
+    const d = dotOf(e);
+    if (d) { dotDown = { u: d.dataset.u, x: e.clientX, y: e.clientY }; dotTip(d); e.preventDefault(); return; }
     const k = binAt(e);
     brush = { k0: k, moved: false, was: pinned };
     e.target.closest(".hist").setPointerCapture(e.pointerId);
@@ -85,21 +114,36 @@ export function initLegend(el, api) {
   });
   el.addEventListener("pointermove", (e) => {
     if (!e.target.closest?.(".hist")) return;
+    if (dotDown) return;
+    if (e.pointerType === "mouse" && !brush) dotTip(dotOf(e));
     const k = binAt(e);
     if (brush) { if (k !== brush.k0) brush.moved = true; setActive([Math.min(brush.k0, k), Math.max(brush.k0, k)]); }
     else setActive([k, k]);
   });
   el.addEventListener("pointerup", (e) => {
+    if (dotDown) {
+      const d = dotDown; dotDown = null;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12 && dotRecs.has(d.u)) {
+        if (e.pointerType !== "mouse") dotTip(el.querySelector(`.sd[data-u="${d.u}"]`), 2000);
+        api.focus(dotRecs.get(d.u)[0]);
+      } else dotTip(null);
+      return;
+    }
     if (!brush) return;
     const k = binAt(e), b = [Math.min(brush.k0, k), Math.max(brush.k0, k)];
     const inside = brush.was && !brush.moved && k >= brush.was[0] && k <= brush.was[1];
-    pinned = inside ? null : b; brush = null;
+    const was = brush.was; pinned = inside ? null : b; brush = null;
     active = null; setActive(pinned || (e.pointerType === "mouse" ? [k, k] : null));
     paintHist();
+    if (pinned && String(pinned) !== String(was)) api.flash?.(binRange(api.getLens(), pinned)); // the places now kept glow for a moment
   });
-  el.addEventListener("pointerleave", () => { if (!brush) setActive(pinned); }, true);
-  el.addEventListener("pointerout", (e) => { if (!brush && e.target.closest?.(".hist") && !e.relatedTarget?.closest?.(".hist")) setActive(pinned); });
-  el.addEventListener("click", (e) => { if (e.target.closest(".hr-clear")) { pinned = null; setActive(null); paintHist(); } });
+  el.addEventListener("pointerleave", () => { dotDown = null; if (!brush) setActive(pinned); }, true);
+  el.addEventListener("pointerout", (e) => {
+    if (e.pointerType === "mouse" && dotOf(e) && !e.relatedTarget?.closest?.(".sd")) dotTip(null);
+    if (!brush && e.target.closest?.(".hist") && !e.relatedTarget?.closest?.(".hist")) setActive(pinned);
+  });
+  const clearRange = () => { pinned = null; setActive(null); paintHist(); };
+  el.addEventListener("click", (e) => { if (e.target.closest(".hr-clear")) clearRange(); });
 
   // the value marked on the ramp and the histogram: the national figure when the lens has one, else the median
   // of whatever is being compared
