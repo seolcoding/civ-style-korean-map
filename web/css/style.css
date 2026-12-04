@@ -987,3 +987,14 @@ dialog.chat .dlg-body { display: flex; flex-direction: column; gap: var(--s-3); 
 .ch-form textarea { flex: 1; min-width: 0; padding: var(--s-2); background: var(--lacquer-2); color: var(--pearl); border: 1px solid var(--line-strong); border-radius: var(--r-1); font: inherit; resize: none; }
 .ch-send { padding: 0 var(--s-3); }
 .ch-send:disabled { opacity: .5; }
+
+/* ---- ?embed: the map alone inside someone else's page (iframe). Search, menus, dock, scenes and the first-visit line
+   go; the legend stays (it says what the colours mean) and a link opens the same view on the full site ---- */
+html.embed body { grid-template-rows: minmax(0, 1fr); }
+html.embed #topbar, html.embed #lens-dock, html.embed #scene-strip, html.embed #hint, html.embed #minimap, html.embed #btn-about,
+html.embed .t3-btn, html.embed #compare-tray, html.embed .site-foot { display: none !important; }
+html.embed #stage { --dock-w: 0px; --rail-h: 0px; }
+#embed-open { position: absolute; right: var(--gap); top: var(--gap); z-index: 6; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-1);
+  background: var(--float); border: 1px solid var(--line-strong); color: var(--pearl); font-size: var(--t-small); text-decoration: none; }
+#embed-open:hover { border-color: var(--nacre); }
+html.embed #legend { bottom: var(--gap); }

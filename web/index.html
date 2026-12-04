@@ -30,6 +30,9 @@
      core (data/tiles/core.bin, ~28 KB gz) and the city banners (cities_core.json), so those and the small first-paint
      modules are asked for first. boot.js then fetches what the interactive map needs and loads app.js; panels, time
      series, routes, logos and web fonts come after the map answers (font-display: swap; the system font stands in). -->
+<!-- ?embed (언론·지자체 페이지에 iframe 으로 넣을 때): the map alone, no top bar or menus, and a link to the full site.
+     Set before the first paint so the top bar never flashes. -->
+<script>if (/[?&]embed(=|&|$)/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="preload" href="data/tiles/manifest.json" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/tiles/core.bin" as="fetch" crossorigin fetchpriority="high">

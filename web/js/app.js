@@ -865,6 +865,7 @@ export async function main() {
     draw();
   }
   const cityShort = (c) => shortName(c.name);
+  const framed = (() => { try { return window.top !== window; } catch { return true; } })(); // inside someone's iframe (?embed)
   const valRow = (label, V, v) => { const b = bandOf(V, v); return `<div class="row"><span>${label}</span><b>${v == null || Number.isNaN(v) ? "자료 없음" : V.fmt(v)}${b ? ` <span class="t-band">· ${b}</span>` : ""}</b></div>`; };
   const rankLine = (V, r) => { const k = rankIn(V, r); return k ? `${V.unit.name} ${V._rkN}곳 중 ${k}위` : ""; };
   // Tile tip, kept to a name, the lens value of the unit on screen and one secondary line. Shift adds the tile's detail.
@@ -987,7 +988,7 @@ export async function main() {
     const h = panel.querySelector(".cp-banner h2"), a = document.activeElement;
     if (!h) return;
     if (a && !panel.contains(a)) panelFrom = a.tagName === "BUTTON" ? a : null;
-    h.tabIndex = -1; h.focus({ preventScroll: true });
+    h.tabIndex = -1; if (!(framed && !navigator.userActivation?.hasBeenActive)) h.focus({ preventScroll: true }); // (an iframe may not take the focus before a click there)
   }
   function openCity(c) {
     const changed = state.selected !== c;
@@ -1773,6 +1774,15 @@ export async function main() {
     }
   }).observe(canvas);
   renderStrip();
+  // ?embed: a link that opens the same view on the full site (new tab, the embedding page stays)
+  if (document.documentElement.classList.contains("embed")) {
+    const a = document.createElement("a");
+    a.id = "embed-open"; a.target = "_blank"; a.rel = "noopener";
+    a.innerHTML = `${SITE.name || "칸칸대한민국"}에서 크게 보기 ${lucide("arrow-right", "currentColor", 14)}`;
+    const sync = () => { a.href = location.origin + "/" + location.hash; };
+    sync(); addEventListener("hashchange", sync); setInterval(sync, 1000); // (the app replaces the hash without an event)
+    $("#stage").append(a);
+  }
   booted = true;
   window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
