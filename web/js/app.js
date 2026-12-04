@@ -8,7 +8,7 @@ import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
 import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
-import { placeBanners } from "./banners.js";
+import { placeBanners, MAJOR } from "./banners.js";
 import { initDock } from "./dock.js";
 import { initYieldBar } from "./yieldbar.js";
 import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
@@ -132,14 +132,17 @@ export async function main() {
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
     draw();
   }
-  const fitCam = (cover) => fitCamera(G, vw, vh, cover); // (the same frame boot.js drew)
+  // (the same frame boot.js drew; once the surrounding land is in, held inside it as clampCam would, so "fitted" is one
+  // camera whichever of the two the first frames used)
+  const fitCam = (cover) => clampCamera(fitCamera(G, vw, vh, cover), G, vw, vh, SUR?.bounds);
   function fit() { Object.assign(cam, fitCam()); }
   // The view never leaves the drawn world: the surrounding land's extent once loaded, a margin around the grid before.
   // So zooming out stops when the map fills the screen, and panning stops at its edge — no empty band.
   const clampCam = () => clampCamera(cam, G, vw, vh, SUR?.bounds);
   // Land around the country (북한, 중국 동해안, 일본 서부·대마도): background only, no statistics. data/surround.json
   let SUR = null;
-  const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { SUR = d; staticKey = ""; draw(); } }); // (stage 4)
+  // the camera untouched since the first fit is fitted again inside the new bounds (one first view, however the loads race)
+  const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { const was = fitted && camIsFit(); SUR = d; if (was) { fit(); hash?.replace(); } staticKey = ""; draw(); } }); // (stage 4)
   // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
   let SEA = null, MP = null; // MP: 해상·해안 국립공원의 바다 구역 (marineparks.js), once layers.json is in
   const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
@@ -498,8 +501,11 @@ export async function main() {
     // the open city's outline goes over the markers and under the banners.
     placer = makePlacer(uiBoxes(), vw, vh);
     const at = { toScreen, G, vw, vh, placer };
-    wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7 });
-    const paintBanners = layoutBanners();
+    // the big cities (특례시 size and up, and the open city with its neighbours) claim their banner spots before the World
+    // Heritage icons, so 서울 is never left unnamed because 종묘 sits on its pin; the rest come after the icons
+    const paintBig = layoutBanners(true);
+    wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7, nudge: zs < 10 });
+    const paintRest = layoutBanners(false), paintBanners = () => { paintRest(); paintBig(); };
     const paintChips = dongChips.layout(ctx, { city: state.selected, s, toScreen, vw, vh, placer, lens: state.lens, current: state.dong?.k }); // 행정동 chips (dongchips.js)
     drawSurroundLabels(ctx, SUR, { ...at, zs });
     const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected), focus: cityView.on ? { id: cityView.city.id, s, span: bridgeSpan } : null }) : []; // landmarks.js: bridges, towers, hanok …
@@ -659,7 +665,8 @@ export async function main() {
     return a;
   }
   // decides where every banner goes (claiming the places in `placer`) and returns the function that paints them
-  function layoutBanners() {
+  let bannerRows = 0;
+  function layoutBanners(major) {
     const s = cam.s / K, zoomedOut = s < 7;
     const V = view, L = V.base, unitP = V.kind === "p";
     const BV = V.stops && !V.bivar ? (V.agg ? V : L.unitVal ? viewOf(L, "c") : null) : null; // where a banner's figure comes from
@@ -675,9 +682,11 @@ export async function main() {
     // cities around it next, so its neighbours are named before a far-away big city takes the room
     const order = unitP ? provByPop : zoomedOut ? byPopOverview : byPop, first = !unitP && state.selected && order.includes(state.selected) ? state.selected : null;
     const head = first ? [first, ...neighboursOf(first).filter((c) => order.includes(c))] : [], inHead = new Set(head);
-    const r = placeBanners(ctx, { order: first ? [...head, ...order.filter((c) => !inHead.has(c))] : order, first, unitP, figure, s, toScreen, G, vw, vh, placer, LG,
-      selected: state.selected, province: state.province });
-    bannerHits = r.hits;
+    const all = first ? [...head, ...order.filter((c) => !inHead.has(c))] : order;
+    const isMajor = (c) => unitP || inHead.has(c) || c.population >= MAJOR;
+    const r = placeBanners(ctx, { order: all.filter((c) => isMajor(c) === major), first, unitP, figure, s, toScreen, G, vw, vh, placer, LG,
+      selected: state.selected, province: state.province, rows: major ? undefined : bannerRows });
+    if (major) { bannerHits = r.hits; bannerRows = r.rowsLeft; } else bannerHits = [...bannerHits, ...r.hits];
     return r.paint;
   }
 
@@ -1406,7 +1415,8 @@ export async function main() {
         <button type="button" class="icon-btn" data-ss="next" aria-label="다음 장면" title="다음 장면">${lucide("chevron-right", "currentColor", 18)}</button>
         <button type="button" class="icon-btn" data-ss="close" aria-label="장면 닫기" title="장면 닫기 (지도는 그대로)">${x}</button></div></div>`;
     } else if (introOn && scenes.length) {
-      strip.innerHTML = `<div class="ss-head"><h3>장면</h3><p>한 번 눌러 보는 지도 ${scenes.length}장. 위쪽 ‘장면’에서 언제든 다시 연다.</p><button type="button" class="icon-btn" data-ss="close" aria-label="장면 소개 닫기">${x}</button></div>
+      // (on a phone the cards stay folded behind one row until asked for: the first screen is the map, not cards)
+      strip.innerHTML = `<div class="ss-head"><h3>장면</h3><p>한 번 눌러 보는 지도 ${scenes.length}장. 위쪽 ‘장면’에서 언제든 다시 연다.</p><button type="button" class="ss-more" data-ss="more" aria-expanded="false">${scenes.length}장 보기</button><button type="button" class="icon-btn" data-ss="close" aria-label="장면 소개 닫기">${x}</button></div>
         <div class="ss-cards">${scenes.map((s) => `<button type="button" class="ss-card" data-scene="${s.id}"><b>${s.title}</b><small>${s.caption}</small></button>`).join("")}</div>`;
     } else { strip.hidden = true; strip.innerHTML = ""; return; }
     strip.hidden = false;
@@ -1414,6 +1424,7 @@ export async function main() {
   strip.addEventListener("click", (e) => {
     const card = e.target.closest("[data-scene]"), b = e.target.closest("[data-ss]");
     if (card) openScene(card.dataset.scene);
+    else if (b?.dataset.ss === "more") { const on = strip.classList.toggle("expanded"); b.setAttribute("aria-expanded", String(on)); b.textContent = on ? "접기" : `${scenes.length}장 보기`; }
     else if (b?.dataset.ss === "close") { if (state.scene) leaveScene(); else intro.dismiss(); }
     else if (b && state.scene) { const k = scenes.indexOf(state.scene) + (b.dataset.ss === "next" ? 1 : -1); openScene(scenes[(k + scenes.length) % scenes.length].id); strip.querySelector(`[data-ss="${b.dataset.ss}"]`)?.focus(); }
   });
@@ -1427,6 +1438,7 @@ export async function main() {
       if (!hintOn || state.scene || !hintAfterStages) { hintEl.hidden = true; return; } // (the loading line holds its place until it has gone)
       const where = isPhone() ? "아래" : "왼쪽", r = state.selected || state.province;
       hintEl.innerHTML = `<p>${r ? `<b>${r.isProv ? r.short : cityShort(r)}</b>의 통계를 열었다. ${where} 주제를 누르면 지도가 인구·집값·출산율로 바뀐다.`
+        : isPhone() ? "도시를 누르면 순위·통계, 아래 주제를 누르면 다른 지도" // (phones: one line, the map needs the room)
         : `공공데이터를 1 km 육각 칸 ${Math.round(landIdx.length / 1e4)}만 개에 담은 지도. 도시를 누르면 순위와 통계가, ${where} 주제를 누르면 다른 지도가 나온다.`}</p><button type="button" class="icon-btn" aria-label="안내 닫기">${lucide("x", "currentColor", 16)}</button>`;
       hintEl.hidden = false;
     },

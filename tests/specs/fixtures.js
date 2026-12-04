@@ -6,7 +6,16 @@ const OPTIONAL = /\/data\/(transport|flows|logos)\.json$/;
 const OWN = (u) => u.includes("127.0.0.1") || u.includes("localhost") || (process.env.CIV_URL && u.startsWith(new URL(process.env.CIV_URL).origin));
 const BAD = /NaN|undefined|Infinity|\bnull\b|\[object Object\]/;
 
+// Web fonts come from third-party CDNs; the tests stub them with an empty stylesheet so a slow or blocked CDN can never
+// fail or slow a test (the system font stands in, as it does while the real font loads). CIV_URL runs (production
+// smoke) keep them real.
+const FONT_CDN = /^https:\/\/(cdn\.jsdelivr\.net\/gh\/orioncactus|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
+
 const test = base.test.extend({
+  page: async ({ page }, use) => {
+    if (!process.env.CIV_URL) await page.route(FONT_CDN, (r) => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
+    await use(page);
+  },
   errors: async ({ page }, use) => {
     const errors = [];
     page.on("console", (m) => { if (m.type() === "error" && !(m.text().includes("404") && OPTIONAL.test(m.location()?.url || ""))) errors.push(`console: ${m.text()}`); });

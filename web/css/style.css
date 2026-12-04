@@ -279,6 +279,7 @@ body.panel-open #scene-strip { right: calc(var(--panel-w) + 180px + 3 * var(--ga
 .ss-head h3 { font-size: var(--t-ui); font-weight: 600; }
 .ss-head p { flex: 1; min-width: 0; font-size: var(--t-small); color: var(--pearl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-head .icon-btn { width: 28px; min-height: 28px; }
+.ss-more { display: none; align-items: center; min-height: 32px; padding: 0 var(--s-3); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--lacquer-2); color: var(--pearl); font-size: var(--t-small); }
 .ss-cards { display: flex; gap: var(--s-2); margin-top: var(--s-1); overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; padding-bottom: 2px; }
 .ss-card { flex: 0 0 176px; scroll-snap-align: start; display: block; min-height: 58px; padding: var(--s-2) 10px; background: var(--lacquer-2); border: 1px solid var(--line); border-radius: var(--r-1); text-align: left; }
 .ss-card:hover { border-color: var(--nacre); }
@@ -764,6 +765,11 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 
   #scene-strip { left: var(--gap); right: var(--gap); bottom: calc(var(--rail-h) + var(--legend-h, 0px) + 2 * var(--gap)); padding: var(--s-2); }
   .ss-card { flex-basis: 164px; }
+  /* first screen on a phone: the scene cards fold behind one row, the first-visit line is one line */
+  #scene-strip:not(.expanded) .ss-cards { display: none; }
+  #scene-strip .ss-head p { display: none; }
+  #scene-strip .ss-more { display: inline-flex; margin-left: auto; }
+  #hint p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ss-now p { grid-column: 1 / 3; }
   .ss-nav { grid-row: 1; }
 
