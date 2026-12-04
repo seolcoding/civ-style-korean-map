@@ -15,7 +15,9 @@ test("landmarks.json: known categories and sprites, on land, in a real city", as
       if (!SPRITES.includes(lm.sprite)) p(`sprite ${lm.sprite}`);
       if (!(W.owner[lm.cell] >= 0)) p(`cell ${lm.cell} is not land`);
       if (!ids.has(lm.city)) p(`city ${lm.city}`);
-      if (!(lm.tier === 1 || lm.tier === 2)) p(`tier ${lm.tier}`);
+      if (!(lm.tier === 1 || lm.tier === 2 || lm.tier === 3)) p(`tier ${lm.tier}`);
+      // tier 3 = a place the 시군구 features on its own tourism pages: it carries that page
+      if (lm.tier === 3 && !/^https?:\/\/[^ ]+$/.test(lm.src || "")) p(`no source page (${lm.src})`);
       if (!lm.blurb) p("no blurb");
       if (isBridge(lm.sprite) && !(lm.line?.length === 4)) p("bridge without its line");
       // the point is within a few tiles of its cell (cell = nearest land to the point)
@@ -47,11 +49,24 @@ test("Seoul close up shows landmark sprites with a tooltip; the toggle hides the
 test("a city's panel lists its landmarks and a card flies to one", async ({ page, errors }) => {
   await openApp(page, "l=terrain&c=47170"); // 안동시: 임청각, 도산서원, 병산서원, 하회탈
   const cards = page.locator("#sec-landmarks .lm-card");
-  await expect(cards).toHaveCount(4);
+  await expect(cards.first()).toBeVisible();
+  expect(await cards.count()).toBeGreaterThanOrEqual(4);
   await expect(page.locator("#sec-landmarks")).toContainText("도산서원");
   await expect(page.locator('.cp-nav [data-to="sec-landmarks"]')).toHaveCount(1);
   const before = await page.evaluate(() => ({ ...window.__app.cam }));
   await page.locator("#sec-landmarks .lm-card", { hasText: "도산서원" }).click();
   await expect.poll(() => page.evaluate(() => window.__app.cam.x)).not.toBe(before.x);
   await expect.poll(() => page.evaluate(() => window.__app.placer.boxes.some((b) => b.kind === "landmark" && b.name === "도산서원"))).toBe(true);
+});
+
+test("places from the city's own tourism pages show in its panel with their source", async ({ page, errors }) => {
+  const id = await (async () => { await openApp(page); return page.evaluate(async () => {
+    const doc = await fetch("data/landmarks.json").then((r) => r.json());
+    return doc.items.find((lm) => lm.tier === 3)?.city; }); })();
+  expect(id).toBeTruthy();
+  await openApp(page, `l=terrain&c=${id}`);
+  const src = page.locator("#sec-landmarks .lm-src a").first();
+  await expect(src).toBeVisible();
+  expect(await src.getAttribute("href")).toMatch(/^https?:\/\//);
+  expect(await src.getAttribute("rel")).toContain("noopener");
 });
