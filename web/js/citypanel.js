@@ -89,7 +89,7 @@ function rankMedals(c, cities) {
   const items = MEDALS.filter(([k]) => c.ranks?.[k] != null).map(([k, label]) => {
     const r = c.ranks[k], of = cities.filter((x) => x.ranks?.[k] != null).length;
     const tip = `${label}: 전국 ${of}개 시군구 중 ${r}위`;
-    return `<li class="medal ${medalTier(r)}" title="${tip}" aria-label="${tip}"><span class="m-disc"><small>#</small>${r}</span><span class="m-lbl">${label}</span></li>`;
+    return `<li class="medal ${medalTier(r)}" title="${tip}" aria-label="${tip}"><span class="m-disc"><small>#</small>${r}</span><span class="m-lbl">${label} <span class="m-of">/${of}</span></span></li>`;
   });
   return items.length ? `<ul class="cp-medals" aria-label="전국 순위">${items.join("")}</ul>` : "";
 }
@@ -100,7 +100,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const yrows = Object.entries(YIELDS).map(([k, Y]) => {
     const v = c.yields[k], rank = c.ranks[k];
     return `<div class="yield-row"><span>${ICON[k]}</span><span class="name">${Y.name}<small>${Y.what}${vt("yields." + k)}</small></span>
-      <span class="val">${fmtYield(k, v)}<small>전국 ${rank}위</small></span>
+      <span class="val">${fmtYield(k, v)}<small>전국 ${rank}위 / ${maxRank}</small></span>
       <div class="bar"><i style="width:${(100 * (1 - (rank - 1) / maxRank)).toFixed(0)}%;background:${Y.color}"></i></div></div>`;
   }).join("");
   const jobs = Object.entries(c.jobs).sort((a, b) => b[1] - a[1]);
@@ -128,7 +128,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const civDistricts = (c.districts_civ || []).length ? `<section class="cp-section"><h3>${ICON.factory} 구역</h3><div class="civd">${c.districts_civ.map((d) => `<div class="civd-row"><span class="civd-ico" data-k="${d.key}"></span><b>${d.name}</b><small>${d.why}</small></div>`).join("")}${c.title ? `<div class="civd-title">칭호 <b>${c.title.name}</b> · ${c.title.why}</div>` : ""}</div></section>` : "";
   const citSec = citizensHtml(c, { cities, CITIZEN, groupOf: citGroup, icon: ICON.people });
   // facts as label · value rows, grouped; the small line under a value is its rank and reference period
-  const rk = (k) => (c.ranks?.[k] != null ? `${c.ranks[k]}위` : "");
+  const rk = (k) => (c.ranks?.[k] != null ? `${c.ranks[k]}위 / ${maxRank}` : "");
   const pc1 = (v, d = 1) => (v * 100).toFixed(d) + "%", sg = (v) => (v > 0 ? "+" : "");
   const fact = (ok, label, value, key, note = "", sub = "") => (ok ? `<div><dt>${label}${sub ? `<small>${sub}</small>` : ""}</dt><dd>${value}<small>${[note, VT[key] != null ? VT[key] : ""].filter(Boolean).join(" · ")}</small></dd></div>` : "");
   const factSec = (id, head, rows) => (rows.join("") ? `<section class="cp-section" id="${id}"><h3>${head}</h3><dl class="facts">${rows.join("")}</dl></section>` : "");
@@ -183,11 +183,11 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
       <button type="button" class="ghost" data-copy title="이 화면으로 오는 링크 복사">${lucide("link")}링크</button></div></header>
     <nav class="cp-nav" aria-label="패널 안에서 이동"></nav>
     <section class="cp-section" id="sec-top"><div class="stat-grid">
-      ${kpi(fmt(c.population), `인구 · 전국 ${c.ranks.population}위`, "population")}
-      ${kpi(fmt(c.density), `명/km² · ${c.ranks.density}위`, "density")}
+      ${kpi(fmt(c.population), `인구 · 전국 ${c.ranks.population}위 / ${maxRank}`, "population")}
+      ${kpi(fmt(c.density), `명/km² · ${c.ranks.density}위 / ${maxRank}`, "density")}
       ${kpi(`${fmt(c.area_km2, 1)}<small>km²</small>`, "면적")}
       ${kpi(`${c.median_age}<small>세</small>`, `중위연령<span class="vt">고령 ${(c.old_share * 100).toFixed(1)}%${VT.median_age != null ? " · " + VT.median_age : ""}</span>`)}
-      ${kpi(`${fmt(c.grdp_per_capita_manwon)}<small>만원</small>`, `1인당 GRDP · ${c.ranks.grdp_per_capita_manwon}위`, "grdp_per_capita_manwon")}
+      ${kpi(`${fmt(c.grdp_per_capita_manwon)}<small>만원</small>`, `1인당 GRDP · ${c.ranks.grdp_per_capita_manwon}위 / ${maxRank}`, "grdp_per_capita_manwon")}
       ${kpi(c.growth == null ? "–" : (c.growth > 0 ? "+" : "") + (c.growth * 100).toFixed(1) + "%", `연평균 실질성장<span class="vt">${c.growth_from || ""}–${nation.vintage.grdp}</span>`)}
     </div></section>
     <section class="cp-section" id="sec-yield"><h3>산출</h3><div class="yield-rows">${yrows}</div></section>

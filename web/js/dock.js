@@ -45,7 +45,7 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
     const shown = group("지도 표시");
     shown.insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-roads"${state.showRoads ? " checked" : ""}><span>고속도로·철도</span></label>`);
     dock.querySelector("#tg-roads").onchange = (e) => onRoads(e.target.checked);
-    shown.insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-landmarks"${state.showLandmarks !== false ? " checked" : ""}><span>랜드마크 (다리·한옥·산업·특산)</span></label>`);
+    shown.insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-landmarks"${state.showLandmarks !== false ? " checked" : ""}><span>랜드마크 (다리·한옥·산업·특산·지역 명소)</span></label>`);
     dock.querySelector("#tg-landmarks").onchange = (e) => onLandmarks?.(e.target.checked);
   }
   const isOpen = () => dock.classList.contains("open");
