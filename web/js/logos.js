@@ -262,7 +262,7 @@ export async function loadLogos(onImage = () => {}) {
     if (h.park) {
       const pk = h.park;
       return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS.trees)}</span><div><div class="t-head">${esc(pk.name)}</div>
-        <div class="t-sub">국립공원 · ${pk.area_km2} km²</div>${pk.visitors ? `<div>연 탐방객 ${Number(pk.visitors).toLocaleString("ko-KR")}명</div>` : ""}</div></div>`;
+        <div class="t-sub">${pk.marine ? `${pk.marine.kind} 국립공원 · ${pk.marine.designated}년 지정` : "국립공원"} · ${pk.area_km2} km²</div>${pk.marine ? `<div class="t-sub">바다 쪽 구역은 지도의 옥빛 칸 (대략 ${Number(pk.marine.sea_km2).toLocaleString("ko-KR")} km²)</div>` : ""}${pk.visitors ? `<div>연 탐방객 ${Number(pk.visitors).toLocaleString("ko-KR")}명</div>` : ""}</div></div>`;
     }
     if (h.site) {
       const [g, color] = SITE_GLYPH[h.site.kind] || SITE_GLYPH.보물;
