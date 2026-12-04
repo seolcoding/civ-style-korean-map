@@ -871,4 +871,4 @@ dialog h3 { color: var(--dan-yellow); }
 }
 
 /* 도시 뷰's little moving things (life.js), over the map and under everything else */
-#life-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#life-layer, #ferry-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

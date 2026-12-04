@@ -29,6 +29,7 @@ import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
 import { makeLife } from "./life.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
+import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -131,6 +132,17 @@ export async function main() {
   // Land around the country (북한, 중국 동해안, 일본 서부·대마도): background only, no statistics. data/surround.json
   let SUR = null;
   const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { SUR = d; staticKey = ""; draw(); } }); // (stage 4)
+  // 뱃길: ferry routes and the ferries on them (searoutes.js, data/sea_routes.json)
+  let ROUTES = null, ferries = null;
+  const loadRoutes = () => loadOpt("sea_routes").then((d) => {
+    if (!d?.routes) return;
+    ROUTES = d;
+    const fc = document.createElement("canvas");
+    fc.id = "ferry-layer"; fc.setAttribute("aria-hidden", "true"); canvas.after(fc);
+    ferries = makeFerries({ canvas: fc, cam, doc: d, metrics: () => ({ vw, vh, dpr }), reducedMotion, getBoxes: () => placer?.boxes || [],
+      active: () => (state.lens === "terrain" || state.lens === "political") && cam.s / K >= 2.5 && !cityView.city && !document.hidden });
+    staticKey = ""; draw();
+  }); // (stage 4)
   let fitted = false, hash = null, almanac = null, hint = null;
 
   // per-cell fill colours for the active lens (recomputed on lens change)
@@ -380,7 +392,10 @@ export async function main() {
         for (let j = 0; j < arr.length; j += 4) { ctx.moveTo(arr[j], arr[j + 1]); ctx.lineTo(arr[j + 2], arr[j + 3]); }
         ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.stroke();
       };
+      const seaMap = state.lens === "terrain" || state.lens === "political"; // 뱃길 and 물결무늬 (searoutes.js)
+      if (state.lens === "terrain") drawWaves(ctx, { W, G, r0, r1, c0, c1, s, zs });
       lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
+      if (seaMap && ROUTES) drawSeaRoutes(ctx, ROUTES, { s, zs });
       // Civ roads (고속도로) and railroads (간선철도)
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       if (state.showRoads && zs >= 3.5) {
@@ -461,7 +476,7 @@ export async function main() {
     paintChips();
     paintBanners();
     drawMinimapView();
-    life.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
+    life.wake(); ferries?.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
   }
 
   const sprites = makeSprites(W);
@@ -1489,7 +1504,7 @@ export async function main() {
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
   const initial = parseHash(location.hash);
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
-  later(); loadSurround();
+  later(); loadSurround(); loadRoutes();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
   const got = await (needsAll ? later() : Promise.race([later(), new Promise((r) => setTimeout(r, performance.now() < 2500 ? 150 : 0))]));
   if (got) upgrade(got); else later().then(upgrade).catch((err) => console.error(err));
