@@ -1670,8 +1670,14 @@ export async function main() {
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
-  moreMenu.innerHTML = [["btn-grade", "graduation-cap", "학년별 지도 · 내 설정"], ["btn-chat", "messages-square", "지도 도우미"], ["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
-    .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}">${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
+  moreMenu.innerHTML = [["btn-grade", "graduation-cap", "학년별 지도 · 내 설정"], ["btn-chat", "messages-square", "지도 도우미"], ["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-news", "sparkles", "이달 바뀐 것"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
+    .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}"${id === "btn-news" ? " hidden" : ""}>${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
+  // 이달 바뀐 것 (changes.js): only when the monthly refresh wrote something; a dot until it is opened once
+  loadOpt("changes").then(async (ch) => {
+    if (!ch || ch.empty) return;
+    const { initChanges } = await import("./changes.js");
+    if (initChanges({ ch, button: $("#btn-news") })) { const mi = moreMenu.querySelector('[data-btn="btn-news"]'); mi.hidden = false; $("#btn-more").classList.toggle("has-news", $("#btn-news").classList.contains("has-news")); $("#btn-news").addEventListener("click", () => $("#btn-more").classList.remove("has-news")); }
+  });
   $("#btn-more").onclick = () => toggleMore(moreMenu.hidden);
   moreMenu.onclick = (e) => { const b = e.target.closest("[data-btn]"); if (b) { toggleMore(false); document.getElementById(b.dataset.btn).click(); } };
 
@@ -1732,7 +1738,7 @@ export async function main() {
   let logoCss = false;
   function addLogoCss() {
     if (logoCss) return; logoCss = true;
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/logos.css"; document.head.append(l);
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/logos.css" + new URL(import.meta.url).search; document.head.append(l);
   }
   // Per-lens tile arrays not yet asked for are fetched while the page is idle, two at a time, the likeliest lenses
   // first (the 사람 group sits at the top of the dock), so a later lens switch finds them in.
@@ -1789,6 +1795,8 @@ export async function main() {
       if (state.selected && !initial.v && !state.scene && !cityView.on) { frameCities([state.selected.id], 2.1, 60, true); autoLevel(true); } // the city spans a little under half of the free map
       hash.start(); hash.replace(); draw();
       stagesGone.then(() => { hintAfterStages = true; hint.render(); draw(); });
+      // offline and fast repeat visits (sw.js), on a built site only (tools/build_web.mjs sets data-build), not in iframes
+      stagesGone.then(() => { if (document.documentElement.dataset.build && "serviceWorker" in navigator && !framed) navigator.serviceWorker.register("sw.js").catch(() => {}); });
     }
   }).observe(canvas);
   renderStrip();

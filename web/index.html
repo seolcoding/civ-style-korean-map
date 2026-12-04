@@ -34,6 +34,8 @@
      Set before the first paint so the top bar never flashes. -->
 <script>if (/[?&]embed(=|&|$)/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" href="data/tiles/manifest.json" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/tiles/core.bin" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/cities_core.json" as="fetch" crossorigin fetchpriority="high">
@@ -64,6 +66,7 @@
     <button id="btn-explorer" class="tb-btn" type="button" title="모든 도시를 표와 산점도로"><span class="lbl">도시 목록</span></button>
     <button id="btn-quiz" class="tb-btn" type="button" title="두 도시 가운데 어느 쪽이 더 높을까 맞히는 게임"><span class="lbl">맞히기</span></button>
     <button id="btn-sources" class="tb-btn" type="button" title="자료 출처와 방법"><span class="lbl">연감</span></button>
+    <button id="btn-news" class="tb-btn" type="button" title="이달 새로 반영한 자료와 크게 바뀐 순위" hidden><span class="lbl">새 소식</span></button>
     <button id="btn-link" class="tb-btn" type="button" title="지금 화면으로 오는 링크 복사"></button>
     <div class="menu-wrap share-wrap">
       <button id="btn-share" class="tb-btn" type="button" title="지금 보이는 지도를 PNG로 저장"><span class="lbl">이미지 저장</span></button><button id="btn-share-more" class="tb-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="share-menu" aria-label="다른 비율로 저장" title="인스타·스토리·트위터 비율로 저장"></button>

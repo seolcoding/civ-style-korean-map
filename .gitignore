@@ -22,3 +22,4 @@ tests/audit/log/
 # 기타
 .DS_Store
 .wrangler/
+dist/

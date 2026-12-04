@@ -684,7 +684,7 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 @media (max-width: 1100px) {
   /* tablet: the named dialogs move into the "more" menu, the dock and panel slim down */
   :root { --dock-w: 188px; --panel-w: 360px; }
-  #btn-grade, #btn-chat, #btn-advisors, #btn-explorer, #btn-quiz, #btn-sources, #btn-link, #btn-help, #btn-share-more { display: none; }
+  #btn-grade, #btn-chat, #btn-advisors, #btn-explorer, #btn-quiz, #btn-sources, #btn-news, #btn-link, #btn-help, #btn-share-more { display: none; }
   .more-wrap { display: flex; }
   .search { flex: 1; min-width: 0; }
   /* tablet: the totals keep a compact strip that scrolls sideways, the search keeps at least 200px */
@@ -1000,3 +1000,9 @@ html.embed #stage { --dock-w: 0px; --rail-h: 0px; }
   background: var(--float); border: 1px solid var(--line-strong); color: var(--pearl); font-size: var(--t-small); text-decoration: none; }
 #embed-open:hover { border-color: var(--nacre); }
 html.embed #legend { bottom: var(--gap); }
+
+/* ---- 새 소식 (changes.js): a dot until opened once ---- */
+#btn-news.has-news, #btn-more.has-news { position: relative; }
+#btn-news.has-news::after, #btn-more.has-news::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--seal, #d15d4d); }
+.chg-list { margin: 4px 0 12px; padding-left: 18px; } .chg-list li { margin: 2px 0; }
+.chg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 16px; }

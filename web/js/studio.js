@@ -110,7 +110,7 @@ class Studio {
 
   mount() {
     const css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = "css/studio.css"; document.head.append(css);
+    css.rel = "stylesheet"; css.href = "css/studio.css" + new URL(import.meta.url).search; document.head.append(css);
     document.body.classList.add("studio");
     const el = (this.el = document.createElement("aside"));
     el.id = "studio"; el.setAttribute("aria-label", "스튜디오");

@@ -98,6 +98,9 @@ jobs:
 
   deploy:
     name: Cloudflare Pages 배포
+    outputs:
+      build: ${{ steps.build.outputs.hash }}
+      deployed: ${{ steps.deploy.outputs.done }}
     if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')
     needs: [secrets, check, test]
     runs-on: ubuntu-latest
@@ -110,16 +113,62 @@ jobs:
           node-version: 22
       # functions/ (지도 도우미 챗봇 /api/chat) 는 wrangler 가 묶어 올린다. 그 의존성(@anthropic-ai/sdk)을 먼저 깐다.
       - run: npm ci --omit=dev --ignore-scripts
+      # web/ → dist/: 스크립트·스타일 주소에 빌드 해시(?v=)를 붙이고 서비스 워커에 같은 해시를 찍는다 (tools/build_web.mjs)
+      - name: 빌드
+        id: build
+        run: echo "hash=$(node tools/build_web.mjs dist)" >> "$GITHUB_OUTPUT"
       - name: 배포
+        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ vars.CF_PAGES_PROJECT || 'kankan-korea' }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN 이 없어 배포를 건너뜁니다"; exit 0; fi
-          npx --yes wrangler@4 pages deploy web \
+          echo "done=1" >> "$GITHUB_OUTPUT"
+          npx --yes wrangler@4 pages deploy dist \
             --project-name "$PROJECT" \
             --branch "${{ github.ref_name }}" \
             --commit-hash "${{ github.sha }}" \
             --commit-message "$(git log -1 --pretty=%s | head -c 300)" \
             --commit-dirty=true
+
+  # 배포 직후 실제 주소에서 확인한다: 새 빌드가 올라왔는지(data-build), 첫 화면·도시 페이지·캐시 헤더·매니페스트·지도 데이터.
+  # 실패하면 이 작업이 빨갛게 남는다 (배포는 이미 끝났으므로 되돌리기는 사람이 판단: Cloudflare Pages 에서 이전 배포로 롤백).
+  smoke:
+    name: 배포 후 스모크 테스트
+    needs: deploy
+    if: needs.deploy.outputs.deployed == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      CIV_URL: ${{ github.ref_name == 'main' && 'https://kankan-korea.pages.dev' || 'https://dev.kankan-korea.pages.dev' }}
+      CIV_BUILD: ${{ needs.deploy.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 새 빌드가 보일 때까지 기다리기 (최대 5분)
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$CIV_URL/?smoke=$RANDOM" | grep -q "data-build=\"$CIV_BUILD\""; then echo "live: $CIV_BUILD"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$CIV_URL 에 빌드 $CIV_BUILD 가 5분 안에 보이지 않았습니다"; exit 1
+      - name: 스모크 테스트
+        run: npx playwright test --grep @smoke --retries=2 --workers=2
+      - name: 실패 시 결과 보관
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: tests/test-results
+          retention-days: 7

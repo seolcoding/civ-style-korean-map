@@ -14,7 +14,7 @@ test("?embed: 지도만, 범례는 남고, '크게 보기'가 같은 화면으�
   const open = page.locator("#embed-open");
   await expect(open).toBeVisible();
   await expect(open).toHaveAttribute("target", "_blank");
-  await expect.poll(async () => open.getAttribute("href")).toMatch(/\/#.*l=density/);
+  await expect.poll(async () => open.getAttribute("href")).toMatch(/\/#(l=)?density\b/);
 });
 
 test("iframe 안에서 도시를 누르면 패널이 열리고 링크도 따라간다", async ({ page, errors }) => {
