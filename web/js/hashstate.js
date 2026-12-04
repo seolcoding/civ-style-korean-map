@@ -1,6 +1,8 @@
 // View state in the URL hash, so a link reopens the same map: lens, selected city, timeline year and change mode,
 // trade-route mode, comparison unit and camera.   #l=density&c=11680&y=2015&m=1&f=commute&u=p&v=187.5,301.2,2.4   (p=41 for a province panel)
 // A 행정동 picked inside the open city is d=<its 10-digit code>, next to c=:   #l=terrain&c=11680&d=1168064000
+// 도시 뷰 (cityview.js) is view=city next to c=:   #l=terrain&c=11680&view=city&v=...
+// usaciv-style links are read too: city=<id> is c=, at=x,y,zoom is v= (written back as c= and v=).
 // A curated scene is written as its id alone: #s=gangnam-commute (plus v= if the camera was moved).
 // A view that only differs from the default by its lens is written as the bare "#lensid" (also the old format).
 export function parseHash(hash) {
@@ -10,11 +12,14 @@ export function parseHash(hash) {
   if (!h.includes("=")) return { l: dec(h) };
   const o = {};
   for (const part of h.split("&")) { const k = part.indexOf("="); if (k > 0) o[part.slice(0, k)] = dec(part.slice(k + 1)); }
+  if (!o.c && o.city) o.c = o.city; // aliases (usaciv: #city=32820&at=3169,2001,3.52&view=city)
+  if (!o.v && o.at) o.v = o.at;
   const st = {};
   if (o.s) st.s = o.s; // a scene id (scenes.js); the scene supplies the rest
   if (o.l) st.l = o.l;
   if (o.c) st.c = o.c;
   if (o.c && /^\d{6,12}$/.test(o.d || "")) st.d = o.d; // a 행정동 of that city
+  if (o.c && o.view === "city") st.view = "city"; // 도시 뷰 of that city
   if (o.p) st.p = o.p;
   if (/^\d+(,\d+)*$/.test(o.k || "")) st.k = o.k; // 비교에 담은 시군구 (compare.js)
   if (o.y && Number.isFinite(+o.y)) st.y = +o.y;
@@ -31,6 +36,7 @@ export function formatHash(st) {
   const parts = [];
   if (st.c) parts.push("c=" + encodeURIComponent(st.c));
   if (st.c && st.d) parts.push("d=" + encodeURIComponent(st.d));
+  if (st.c && st.view === "city") parts.push("view=city");
   if (st.p) parts.push("p=" + encodeURIComponent(st.p));
   if (st.y != null) parts.push("y=" + st.y);
   if (st.m) parts.push("m=1");

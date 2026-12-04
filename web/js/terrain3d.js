@@ -47,7 +47,8 @@ export function makeTerrain3d({ W, G, onChange }) {
     return w;
   }
 
-  // draws over the flat tiles and their glyphs (a wall hides what is behind it), before the lines; ctx is in world units
+  // draws over the flat tiles, before glyphs and buildings: those stand up from their tile, so a tree or block on the
+  // lower tile is in front of the wall behind it; before the lines too. ctx is in world units
   function draw(ctx, { r0, r1, c0, c1, s, fills }) {
     const k = G.corners, cols = W.cols, ex = Math.min(1, (s - MIN_S) / (FULL_S - MIN_S));
     // hillshade: one path per tint step
