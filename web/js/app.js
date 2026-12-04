@@ -1226,7 +1226,7 @@ export async function main() {
     return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `렌즈: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
-  $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, loadOpt, openSources: () => $("#btn-sources").click() });
+  $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, shareUrl, loadOpt, openSources: () => $("#btn-sources").click() });
   $("#btn-link").innerHTML = lucide("link", "currentColor", 16) + `<span class="lbl">링크 복사</span>`;
   $("#btn-link").onclick = copyLink;
 
@@ -1309,7 +1309,7 @@ export async function main() {
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
-  moreMenu.innerHTML = [["btn-advisors", "messages-square", "조언자 보고"], ["btn-explorer", "table-2", "도시 일람"], ["btn-sources", "book-text", "알마낙 · 자료 출처"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 출처 · 오류 신고"]]
+  moreMenu.innerHTML = [["btn-advisors", "messages-square", "조언자 보고"], ["btn-explorer", "table-2", "도시 일람"], ["btn-sources", "book-text", "알마낙 · 자료 출처"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
     .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}">${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
   $("#btn-more").onclick = () => toggleMore(moreMenu.hidden);
   moreMenu.onclick = (e) => { const b = e.target.closest("[data-btn]"); if (b) { toggleMore(false); document.getElementById(b.dataset.btn).click(); } };
