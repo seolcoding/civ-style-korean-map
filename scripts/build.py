@@ -129,6 +129,7 @@ def main():
     # (dasymetric) stays; a city whose hexes got nobody gets its people spread evenly.
     for c in cities:
         cells = np.array(c["cells"])
+        cells = cells[land[cells]]  # (a city's cells are its land hexes; never put people on water)
         got = pop[cells].sum()
         pop[cells] = pop[cells] * (c["population"] / got) if got > 0 else c["population"] / len(cells)
     hex_age = np.zeros((n, len(AGE_CODES)))
