@@ -551,6 +551,148 @@ const S = {
     }
     ctx.restore();
   },
+  // ---- places each city features on its own tourism pages (scripts/local_attractions.json) ----
+  temple(ctx) { // 사찰: a dancheong hall on a stone terrace, with a stone pagoda beside it
+    rect(ctx, -14, -3, 22, 3, C.stone);
+    rect(ctx, -11, -10, 16, 7, C.redD);
+    ctx.save(); ctx.lineWidth *= 0.5; ctx.strokeStyle = "#2f6f5a"; line(ctx, -11, -9, 5, -9); ctx.restore();
+    giwa(ctx, -13.5, 7.5, -10, 6);
+    for (const [y, w] of [[-3, 5], [-6.5, 4.2], [-9.5, 3.4], [-12.2, 2.6]]) { rect(ctx, 11 - w / 2, y - 0.9, w, 0.9, C.stone); rect(ctx, 11 - w * 0.32, y - 3.2, w * 0.64, 2.3, C.stone); }
+    line(ctx, 11, -15.5, 11, -18);
+  },
+  fortress(ctx) { // 성곽: a crenellated stone wall with a gate tower
+    rect(ctx, -15, -7, 30, 7, C.stone);
+    ctx.save(); ctx.lineWidth *= 0.4; for (let y = -2.4; y > -7; y -= 2.3) line(ctx, -15, y, 15, y); ctx.restore();
+    for (let x = -15; x < 15; x += 3) rect(ctx, x, -9, 1.8, 2, C.stone);
+    ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(-3, -4); ctx.arc(0, -4, 3, Math.PI, 0); ctx.lineTo(3, 0); ctx.closePath(); fs(ctx, INK);
+    rect(ctx, -5, -13, 10, 4, C.redD);
+    giwa(ctx, -7, 7, -13, 5);
+  },
+  pagoda(ctx) { // 유적: a weathered stone pagoda on its base
+    rect(ctx, -8, -2, 16, 2, C.stoneD);
+    for (const [y, w] of [[-2, 12], [-8, 10], [-13, 8.4], [-17.4, 7]]) { rect(ctx, -w * 0.3, y - (w * 0.45), w * 0.6, w * 0.45, C.stone); poly(ctx, [-w / 2, y - w * 0.45, w / 2, y - w * 0.45, w * 0.42, y - w * 0.55 - 0.8, -w * 0.42, y - w * 0.55 - 0.8], C.stoneD); }
+    line(ctx, 0, -22, 0, -24.5);
+  },
+  mountain(ctx) { // 산: two peaks, the taller one capped with rock
+    poly(ctx, [-15, 0, -6, -13, 0, -6, 6, -21, 15, 0], C.greenD);
+    ctx.save(); path(ctx, [-15, 0, -6, -13, 0, -6, 6, -21, 15, 0]); ctx.clip();
+    ctx.fillStyle = C.green; ctx.fillRect(-15, -24, 15, 24); ctx.restore();
+    poly(ctx, [-15, 0, -6, -13, 0, -6, 6, -21, 15, 0], null);
+    poly(ctx, [6, -21, 2.4, -14.5, 4.5, -15.5, 6, -14, 7.8, -15.6, 9.6, -14.4], C.stone);
+  },
+  valley(ctx) { // 계곡: a stream between wooded banks
+    poly(ctx, [-15, 0, -13, -14, -7, -18, -3, -6, -4, 0], C.greenD);
+    poly(ctx, [4, 0, 3, -7, 8, -19, 13, -15, 15, 0], C.green);
+    poly(ctx, [-4, 0, -3, -6, 3, -7, 4, 0], C.water);
+    ctx.save(); ctx.strokeStyle = C.waterL; line(ctx, -1.5, -1, -0.5, -5); line(ctx, 1.5, -1, 1.8, -4); ctx.restore();
+    ellipse(ctx, -5, -1, 2.2, 1.2, C.stone); ellipse(ctx, 5.5, -1.2, 2, 1.1, C.stone);
+  },
+  falls(ctx) { // 폭포: water falling from a cliff into a pool
+    poly(ctx, [-14, 0, -12, -20, 12, -20, 14, 0], C.stoneD);
+    ctx.save(); path(ctx, [-14, 0, -12, -20, 12, -20, 14, 0]); ctx.clip(); ctx.fillStyle = C.stone; ctx.fillRect(-14, -20, 10, 20); ctx.restore();
+    poly(ctx, [-14, 0, -12, -20, 12, -20, 14, 0], null);
+    rect(ctx, -4, -20, 8, 17, C.waterL);
+    ctx.save(); ctx.strokeStyle = "#f2f8fb"; for (const x of [-2, 0.5, 2.5]) line(ctx, x, -19, x, -4); ctx.restore();
+    ellipse(ctx, 0, -1.5, 10, 2.4, C.water);
+    for (const s of [-1, 1]) circle(ctx, 4 * s, -3.5, 1.3, "#f2f8fb");
+  },
+  beach(ctx) { // 해변: sand, a wave and a parasol
+    ctx.beginPath(); ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-2, -6, 15, -3); ctx.lineTo(15, 0); ctx.closePath(); fs(ctx, "#e9d29a");
+    water(ctx, -16, 16);
+    line(ctx, -3, -3.5, 1, -17);
+    ctx.beginPath(); ctx.moveTo(-8, -14); ctx.quadraticCurveTo(1, -24, 10, -16); ctx.closePath(); fs(ctx, C.red);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-8, -14); ctx.quadraticCurveTo(-3, -20, 1, -19.5); ctx.lineTo(1, -15); ctx.closePath(); ctx.fillStyle = C.wall; ctx.fill(); ctx.restore();
+  },
+  island(ctx) { // 섬: a green island with a pine, in the sea
+    water(ctx, -16, 16);
+    ctx.beginPath(); ctx.moveTo(-13, -1); ctx.quadraticCurveTo(-10, -11, -2, -12); ctx.quadraticCurveTo(8, -13, 13, -1); ctx.closePath(); fs(ctx, C.green);
+    poly(ctx, [-13, -1, -8, -2.5, 6, -2.5, 13, -1], C.stone);
+    line(ctx, 3, -12, 3, -17);
+    for (const [y, w] of [[-15, 6], [-18, 4.6], [-21, 3]]) poly(ctx, [3 - w, y + 1.2, 3, y - 2.6, 3 + w, y + 1.2], C.greenD);
+  },
+  lake(ctx) { // 호수·강변: still water ringed by reeds and a pavilion
+    ellipse(ctx, 0, -4, 14, 4.2, C.water);
+    ctx.save(); ctx.strokeStyle = C.waterL; line(ctx, -7, -4.5, -2, -4.5); line(ctx, 2, -3, 7, -3); ctx.restore();
+    rect(ctx, 7, -12, 0.9, 6, C.wood); rect(ctx, 11.5, -12, 0.9, 6, C.wood);
+    giwa(ctx, 5.5, 14, -12, 4);
+    ctx.save(); ctx.strokeStyle = C.greenD; for (const x of [-13, -11.5, -10]) line(ctx, x, -3, x - 0.6, -10); ctx.restore();
+  },
+  wetland(ctx) { // 습지·갈대밭: reeds with feathery heads over shallow water
+    water(ctx, -16, 16);
+    ctx.save(); ctx.strokeStyle = "#a9884a"; ctx.lineWidth *= 1.1;
+    for (let x = -12; x <= 12; x += 3) { ctx.beginPath(); ctx.moveTo(x, -1); ctx.quadraticCurveTo(x + 1, -9, x + 2.5, -15 - (x % 2 ? 2 : 0)); ctx.stroke(); }
+    ctx.restore();
+    for (let x = -12; x <= 12; x += 3) { ctx.beginPath(); ctx.ellipse(x + 2.8, -16.5 - (x % 2 ? 2 : 0), 1.2, 2.6, 0.4, 0, Math.PI * 2); fs(ctx, "#e2cf9c"); }
+  },
+  cave(ctx) { // 동굴: a dark mouth in a rocky hill
+    ctx.beginPath(); ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-12, -18, 0, -19); ctx.quadraticCurveTo(12, -18, 15, 0); ctx.closePath(); fs(ctx, C.stoneD);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-12, -18, 0, -19); ctx.lineTo(0, 0); ctx.closePath(); ctx.fillStyle = C.stone; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-6, -11, 0, -11); ctx.quadraticCurveTo(6, -11, 6, 0); ctx.closePath(); fs(ctx, INK);
+    ctx.save(); ctx.fillStyle = C.stone; for (const x of [-3, 0.5, 3]) { ctx.beginPath(); ctx.moveTo(x - 0.8, -10.6); ctx.lineTo(x + 0.8, -10.6); ctx.lineTo(x, -7.5); ctx.fill(); } ctx.restore();
+  },
+  park(ctx) { // 공원·수목원·숲: round trees on a lawn with a path
+    ellipse(ctx, 0, -1, 15, 2.6, C.leaf);
+    for (const [x, r, h] of [[-8, 5, 12], [1, 6.5, 16], [9, 4.6, 11]]) { rect(ctx, x - 0.8, -h + r * 0.5, 1.6, h - r * 0.5, C.wood); circle(ctx, x, -h, r, x === 1 ? C.green : C.greenD); }
+    ctx.save(); ctx.beginPath(); ctx.arc(-1.5, -17.5, 2.2, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fill(); ctx.restore();
+  },
+  street(ctx) { // 특화거리·골목: low shops either side of a lane hung with lanterns
+    box(ctx, -15, -11, 10, 11, C.wall, C.stone);
+    box(ctx, 5, -13, 10, 13, "#e9c9a0", "#c79f72");
+    for (const [x, y] of [[-13, -6], [-9, -6], [7, -8], [11, -8]]) rect(ctx, x, y, 2.4, 3, C.glass);
+    poly(ctx, [-5, 0, 5, 0, 2, -6, -2, -6], "#cbbf9f");
+    ctx.save(); ctx.lineWidth *= 0.5; line(ctx, -5, -10, 0, -8, 5, -12); ctx.restore();
+    for (const [x, y, c] of [[-3, -9, C.red], [0.5, -8.4, C.yellow], [3.5, -10.6, C.red]]) ellipse(ctx, x, y + 1.5, 1.2, 1.6, c);
+  },
+  market(ctx) { // 전통시장: striped awnings over stalls of goods
+    for (const [x, c] of [[-14, C.red], [-4.5, "#2f6fa8"], [5, C.green]]) {
+      rect(ctx, x, -8, 9, 8, C.wall);
+      poly(ctx, [x - 1, -8, x + 10, -8, x + 9, -13, x, -13], c);
+      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.7)"; for (let k = 2; k < 9; k += 3) line(ctx, x + k, -12.6, x + k - 0.4, -8.4); ctx.restore();
+      for (let k = 0; k < 3; k++) circle(ctx, x + 2 + k * 2.6, -4.5, 1.1, [C.orange, C.yellow, C.red][(k + Math.round(x)) % 3 < 0 ? 0 : (k + Math.round(x)) % 3]);
+    }
+  },
+  museum(ctx) { // 박물관·기념관: a columned hall under a pediment
+    rect(ctx, -14, -2.4, 28, 2.4, C.stone);
+    for (const x of [-11, -6, -1, 4, 9]) rect(ctx, x, -12, 2, 9.6, C.wall);
+    rect(ctx, -13, -14, 26, 2, C.stone);
+    poly(ctx, [-14, -14, 0, -21, 14, -14], C.stone);
+    circle(ctx, 0, -16.5, 1.4, C.gold);
+  },
+  themepark(ctx) { // 테마파크·체험마을: a ferris wheel and a tent
+    ctx.save(); ctx.lineWidth *= 0.6; line(ctx, -9, 0, -4, -11, 1, 0); ctx.restore();
+    ctx.beginPath(); ctx.arc(-4, -11, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.save(); ctx.lineWidth *= 0.5; for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; line(ctx, -4, -11, -4 + Math.cos(a) * 9, -11 + Math.sin(a) * 9); } ctx.restore();
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; circle(ctx, -4 + Math.cos(a) * 9, -11 + Math.sin(a) * 9, 1.3, [C.red, C.yellow, "#2f6fa8", C.green][k % 4]); }
+    poly(ctx, [5, 0, 15, 0, 10, -11], C.red);
+    ctx.save(); path(ctx, [5, 0, 15, 0, 10, -11]); ctx.clip(); ctx.fillStyle = C.wall; for (let x = 6; x < 15; x += 3) ctx.fillRect(x, -11, 1.4, 11); ctx.restore();
+    poly(ctx, [5, 0, 15, 0, 10, -11], null);
+    line(ctx, 10, -11, 10, -14); poly(ctx, [10, -14, 13, -13.2, 10, -12.4], C.yellow);
+  },
+  lookout(ctx) { // 전망대·스카이워크: a deck reaching out from a cliff on a post
+    poly(ctx, [-15, 0, -15, -12, -9, -14, -5, 0], C.stoneD);
+    ctx.save(); path(ctx, [-15, 0, -15, -12, -9, -14, -5, 0]); ctx.clip(); ctx.fillStyle = C.green; ctx.fillRect(-15, -14, 9, 3); ctx.restore();
+    rect(ctx, -9, -15, 22, 1.8, C.steel);
+    ctx.save(); ctx.lineWidth *= 0.5; line(ctx, -9, -18, 13, -18); for (let x = -8; x <= 13; x += 3) line(ctx, x, -18, x, -15); ctx.restore();
+    rect(ctx, 6, -13.2, 1.6, 13.2, C.steelD); line(ctx, -5, -6, 6.5, -13);
+    ctx.save(); ctx.globalAlpha = 0.6; rect(ctx, 0, -14.6, 9, 1, "#9fd2ea"); ctx.restore();
+  },
+  skybridge(ctx) { // 출렁다리·케이블카: a footbridge sagging between two towers over a gorge
+    poly(ctx, [-15, 0, -15, -10, -10, -10, -7, 0], C.stoneD); poly(ctx, [15, 0, 15, -10, 10, -10, 7, 0], C.stoneD);
+    for (const x of [-12, 12]) { rect(ctx, x - 0.9, -21, 1.8, 11, C.red); }
+    ctx.beginPath(); ctx.moveTo(-12, -20); ctx.quadraticCurveTo(0, -9, 12, -20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10, -10); ctx.quadraticCurveTo(0, -4, 10, -10); ctx.save(); ctx.strokeStyle = C.wood; ctx.lineWidth *= 2.2; ctx.stroke(); ctx.restore(); ctx.stroke();
+    ctx.save(); ctx.lineWidth *= 0.5; for (let x = -8; x <= 8; x += 2.6) { const t = (x + 12) / 24, yt = (1 - t) ** 2 * -20 + 2 * (1 - t) * t * -9 + t * t * -20, u = (x + 10) / 20, yb = (1 - u) ** 2 * -10 + 2 * (1 - u) * u * -4 + u * u * -10; line(ctx, x, yt, x, yb); } ctx.restore();
+  },
+  lighthouse(ctx) { // 등대·포구: a striped tower on a breakwater
+    water(ctx, -16, 16);
+    rect(ctx, -12, -3, 24, 3, C.stone);
+    poly(ctx, [-3.6, -3, 3.6, -3, 2.4, -18, -2.4, -18], C.wall);
+    ctx.save(); path(ctx, [-3.6, -3, 3.6, -3, 2.4, -18, -2.4, -18]); ctx.clip(); ctx.fillStyle = C.red; ctx.fillRect(-4, -8, 8, 2.6); ctx.fillRect(-4, -14, 8, 2.6); ctx.restore();
+    poly(ctx, [-3.6, -3, 3.6, -3, 2.4, -18, -2.4, -18], null);
+    rect(ctx, -3, -21, 6, 3, C.yellow);
+    poly(ctx, [-3.6, -21, 3.6, -21, 0, -24], C.redD);
+    ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = "#fff4b0"; path(ctx, [3, -20, 14, -23, 14, -17]); ctx.fill(); ctx.restore();
+  },
 };
 export const SPRITES = Object.keys(S);
 export const isBridge = (key) => key in BRIDGES;
