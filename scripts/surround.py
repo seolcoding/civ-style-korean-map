@@ -24,6 +24,23 @@ LABELS = [
     ("마라도", 126.268, 33.117, "island"), ("이어도", 125.182, 32.123, "reef"),
     ("대마도", 129.33, 34.42, "foreign-island"),
     ("북한", 126.6, 39.6, "country"), ("중국", 122.0, 37.0, "country"), ("일본", 131.6, 33.6, "country"),
+    # 큰 섬 (land on the grid already): the name alone, no mark. Big ones from 3.5×, the rest from 6×
+    ("거제도", 128.62, 34.88, "land-island"), ("진도", 126.26, 34.44, "land-island"), ("강화도", 126.45, 37.70, "land-island"),
+    ("남해도", 127.92, 34.80, "land-island"), ("안면도", 126.37, 36.50, "land-island"), ("완도", 126.72, 34.32, "land-island"),
+    ("돌산도", 127.75, 34.65, "small-island"), ("영종도", 126.50, 37.47, "small-island"), ("대부도", 126.60, 37.25, "small-island"),
+    ("교동도", 126.27, 37.78, "small-island"), ("석모도", 126.36, 37.70, "small-island"), ("덕적도", 126.13, 37.23, "small-island"),
+    ("한산도", 128.48, 34.77, "small-island"), ("욕지도", 128.26, 34.63, "small-island"), ("사량도", 128.20, 34.84, "small-island"),
+    ("매물도", 128.57, 34.63, "small-island"), ("금오도", 127.75, 34.52, "small-island"), ("거문도", 127.31, 34.03, "small-island"),
+    ("청산도", 126.87, 34.18, "small-island"), ("보길도", 126.55, 34.15, "small-island"), ("추자도", 126.32, 33.95, "small-island"),
+    ("흑산도", 125.43, 34.68, "small-island"), ("홍도", 125.19, 34.68, "small-island"), ("가거도", 125.12, 34.07, "small-island"),
+    ("비금도", 125.92, 34.75, "small-island"), ("도초도", 125.94, 34.70, "small-island"), ("하의도", 126.03, 34.60, "small-island"),
+    ("임자도", 126.10, 35.08, "small-island"), ("압해도", 126.31, 34.86, "small-island"), ("위도", 126.30, 35.60, "small-island"),
+    ("고군산군도", 126.43, 35.82, "small-island"), ("외연도", 126.08, 36.23, "small-island"), ("어청도", 125.98, 36.12, "small-island"),
+    ("가파도", 126.27, 33.17, "small-island"),
+    # 만·해협 (bays and straits), in the sea
+    ("제주해협", 126.55, 33.78, "strait"), ("경기만", 126.35, 37.12, "bay"), ("가로림만", 126.38, 36.95, "bay"),
+    ("천수만", 126.44, 36.56, "bay"), ("득량만", 127.20, 34.62, "bay"), ("순천만", 127.50, 34.83, "bay"),
+    ("광양만", 127.78, 34.90, "bay"), ("진해만", 128.62, 35.05, "bay"), ("영일만", 129.45, 36.05, "bay"),
 ]
 
 
@@ -63,5 +80,30 @@ def main():
     print({c: sum(1 for p in polys if p["country"] == c) for c in KEEP.values()})
 
 
+def labels_only():
+    """rewrite just the labels of web/data/surround.json (no build/ or Natural Earth needed: the grid origin comes from
+    transport.json via landmarks.Grid)"""
+    from landmarks import Grid
+    G = Grid()
+    f = ROOT / "web" / "data" / "surround.json"
+    doc = json.loads(f.read_text())
+    doc["labels"] = []
+    for text, lon, lat, kind in LABELS:
+        x, y = G.world(lon, lat)
+        i = G.hex_at(x, y)
+        want_sea = kind in ("bay", "strait")  # a narrow bay is often all land tiles: its name goes to the nearest sea tile
+        want_land = kind in ("land-island", "small-island")  # and an island's to its nearest land tile
+        if (want_sea and i >= 0 and G.owner[i] >= 0) or (want_land and not (i >= 0 and G.owner[i] >= 0)):
+            cands = [(dx * dx + dy * dy, x + dx * 0.5, y + dy * 0.5) for dx in range(-12, 13) for dy in range(-12, 13)]
+            for _, a, b in sorted(cands):
+                j = G.hex_at(a, b)
+                if j >= 0 and (G.owner[j] < 0) == want_sea:
+                    x, y = a, b
+                    break
+        doc["labels"].append({"text": text, "kind": kind, "x": round(float(x), 1), "y": round(float(y), 1)})
+    f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
+    print("labels", len(doc["labels"]))
+
+
 if __name__ == "__main__":
-    main()
+    labels_only() if "--labels" in sys.argv else main()

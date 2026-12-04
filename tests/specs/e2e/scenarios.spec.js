@@ -37,7 +37,7 @@ test.describe("첫 방문자: 지도를 둘러본다", () => {
     let hit = null;
     for (let dx = -200; dx <= 200 && !hit; dx += 50) for (let dy = -150; dy <= 150 && !hit; dy += 50) {
       await page.mouse.move(cx + dx, cy + dy);
-      if (await page.locator("#tooltip").isVisible()) hit = [cx + dx, cy + dy];
+      if (await page.locator("#tooltip").isVisible() && !(await page.locator("#tooltip").innerText()).includes("수심")) hit = [cx + dx, cy + dy]; // not the sea's tooltip
     }
     expect(hit, "some hex near the centre shows a tooltip").not.toBeNull();
     expect(badTokens(await page.locator("#tooltip").innerText())).toEqual([]);
@@ -50,7 +50,9 @@ test.describe("첫 방문자: 지도를 둘러본다", () => {
       const x = box.x + box.width * fx, y = box.y + box.height * fy;
       await page.mouse.move(x, y);
       const onCanvas = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id === "map", [x, y]);
-      if (onCanvas && !(await page.locator("#tooltip").isVisible())) sea = [x, y];
+      // open sea: no tooltip, or the sea's own (its name and depth, "수심 …")
+      const tipShown = await page.locator("#tooltip").isVisible();
+      if (onCanvas && (!tipShown || (await page.locator("#tooltip").innerText()).includes("수심"))) sea = [x, y];
     }
     expect(sea, "found open sea").not.toBeNull();
     await page.mouse.click(...sea);
