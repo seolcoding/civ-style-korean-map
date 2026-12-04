@@ -40,7 +40,7 @@ cd civ-style-korean-map/web && python3 -m http.server 8765
 
 ## Contact
 
-Partnerships, embeds for news stories, classroom use, custom maps: [open an inquiry](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md), or use "정보 · 문의" in the bottom-right of the map.
+Partnerships, embeds for news stories, classroom use, custom maps: [open an inquiry](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md), email ssalssi1@gmail.com, or use "정보 · 문의" in the bottom-right of the map.
 
 ## License
 

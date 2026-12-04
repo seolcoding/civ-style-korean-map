@@ -111,10 +111,10 @@ node tools/build_share.mjs            # 공유 페이지·카드 (tests 의 Play
 ## 만든 사람과 문의
 
 - **만든 사람**: 설코딩 ([@seolcoding](https://github.com/seolcoding)) — 기획, 데이터 가공, 개발
-- **문의 · 제휴 · 강연 · 데이터 활용**: [문의 이슈 열기](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md)
+- **문의 · 제휴 · 강연 · 데이터 활용**: [문의 이슈 열기](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md) 또는 이메일 ssalssi1@gmail.com
 - **데이터 오류 · 로고 삭제 요청**: 지도 오른쪽 아래 **정보 · 문의** → "오류 신고". 보던 화면의 주소·렌즈·값이 채워진 이슈가 열립니다.
 
-연락 창구는 `web/site.json` 의 `credits`, `contact_url`, `contact_email`, `report_url` 에서 한 번에 바꿉니다. `contact_email` 을 채우면 정보 창에 이메일 문의 버튼이 함께 나옵니다.
+연락 창구는 `web/site.json` 의 `credits`, `contact_url`, `contact_email`, `report_url` 에서 한 번에 바꿉니다. `contact_email` 이 있으면 정보 창에 이메일 문의 버튼이 함께 나옵니다. 새 이슈는 `.github/workflows/triage.yml` 이 종류별 라벨을 붙이고 접수 댓글을 남깁니다.
 
 ## 기여
 
