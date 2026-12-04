@@ -62,7 +62,9 @@ export function makeLandmarks(doc, cityName = () => "") {
     const pxkm = zs * 0.4; // zs is px per 2.5 km
     const { mid, top, hits, w } = drawBridge(ctx, lm, toScreen, pxkm);
     const [mx, my] = mid;
-    placer.add([mx - 6, my - top, mx + 6, my + 2], "landmark", lm.name); // the towers
+    // the towers claim their box where it is free (the bridge itself is drawn anyway: it is part of the ground, and the
+    // banners painted after it stay on top)
+    placer.tryPlace([mx - 6, my - top, mx + 6, my + 2], "landmark", lm.name);
     if (zs >= NAMES || (lm.tier === 1 && zs >= 9)) {
       ctx.font = `700 11px "Gowun Batang", serif`; ctx.textAlign = "center"; ctx.textBaseline = "top";
       const tw = ctx.measureText(lm.name).width;
