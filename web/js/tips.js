@@ -1,5 +1,6 @@
 // The map's tooltip: where it sits, and the markup for a badge, a metro banner and a tile's detail (Shift).
 import { fmt, fmtKo } from "./numbers.js";
+import { shieldTip } from "./roadsigns.js";
 import { POWER, FAC } from "./overlays.js";
 
 // the tip sits diagonally off the pointer and flips at the edges, so it never covers the tile it describes;
@@ -22,6 +23,7 @@ export function makeTip(tip, size) {
 // a badge on the map: a group of universities, something logos.js knows (parks, heritage, logos), a wonder, a facility
 export function iconTipHtml(h, LG) {
   if (h.unis) return `<div class="t-head">대학 ${h.unis.length}곳</div><div class="t-sub">${h.unis.slice(0, 8).map((f) => f.name).join(" · ")}${h.unis.length > 8 ? " 외" : ""}</div><div class="t-sub">확대하면 하나씩 보인다</div>`;
+  if (h.shield) return shieldTip(h.shield);
   const lgTip = LG.tip(h);
   if (lgTip) return lgTip;
   if (h.wonder) {

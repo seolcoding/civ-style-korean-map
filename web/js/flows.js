@@ -66,7 +66,7 @@ export function initFlows({ F, T, G, cities, getCam, getSize, getSelected }) {
         if (x < -30 || y < -30 || x > vw + 30 || y > vh + 30) continue;
         const r = 2 + 16 * Math.sqrt(st.boardings / bmax);
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(232,239,233,.28)"; ctx.fill(); ctx.strokeStyle = "rgba(232,239,233,.9)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = "rgba(242,234,216,.28)"; ctx.fill(); ctx.strokeStyle = "rgba(242,234,216,.9)"; ctx.lineWidth = 1; ctx.stroke();
         stationHits.push({ x, y, r, st });
       }
     }

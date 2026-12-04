@@ -88,6 +88,6 @@ export function drawCityHexes(g, { G, W, cells, fills }, x, y, w, h) {
   g.globalAlpha = 1; g.beginPath();
   const e = G.outline(cells, (j) => mine.has(j));
   for (let j = 0; j < e.length; j += 4) { g.moveTo(ox + e[j] * s, oy + e[j + 1] * s); g.lineTo(ox + e[j + 2] * s, oy + e[j + 3] * s); }
-  g.lineCap = "round"; g.strokeStyle = "rgba(15,23,30,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
+  g.lineCap = "round"; g.strokeStyle = "rgba(20,17,12,.85)"; g.lineWidth = Math.max(3, w / 90); g.stroke();
   g.strokeStyle = C.pearl; g.lineWidth = Math.max(1.5, w / 180); g.stroke();
 }

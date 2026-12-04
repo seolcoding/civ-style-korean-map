@@ -32,19 +32,19 @@ export function measureBanner(ctx, label, fig, big) {
 // the plate itself: dark body, the province colour under the figure, the name (nacre when it is the open place)
 export function paintBanner(ctx, { bx, by, w, h, sizeW, big, fig, label, pc, on }) {
   const f = bannerFonts(big);
-  ctx.fillStyle = "rgba(15,23,30,.88)";
+  ctx.fillStyle = "rgba(20,17,12,.88)";
   ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.fill();
   ctx.fillStyle = pc; ctx.beginPath(); ctx.roundRect(bx, by, sizeW, h, 4); ctx.fill(); ctx.fillRect(bx + sizeW - 4, by, 4, h);
   ctx.fillStyle = inkOn(pc); ctx.font = f.fig; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(fig, bx + sizeW / 2, by + h / 2 + 0.5);
   ctx.font = f.name; ctx.textAlign = "left";
-  ctx.fillStyle = on ? "#9fd3c7" : "#e8efe9";
+  ctx.fillStyle = on ? "#9fd3c7" : "#f2ead8";
   ctx.fillText(label, bx + sizeW + 6, by + h / 2 + 1);
 }
 // pin on the centre hex
 export function paintPin(ctx, x, y, zs, pc) {
   ctx.fillStyle = pc; ctx.beginPath(); ctx.arc(x, y, Math.min(5, Math.max(2.5, zs * 0.28)), 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(15,23,30,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = "rgba(20,17,12,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
 }
 
 // ---- the yields row under an expanded banner (the open city, the largest cities when zoomed in) ----
@@ -82,8 +82,8 @@ export function measureYields(ctx, c) {
   return { items, w: items.reduce((a, it) => a + it.w, 0) + 7 * (items.length - 1) + 10, h: ROW_H };
 }
 export function paintYields(ctx, row, { bx, by, w, yields, icons }) {
-  ctx.fillStyle = "rgba(15,23,30,.8)"; ctx.beginPath(); ctx.roundRect(bx, by, w, row.h, [0, 0, 4, 4]); ctx.fill();
-  ctx.fillStyle = "rgba(232,239,233,.12)"; ctx.fillRect(bx + 4, by, w - 8, 1); // seam under the name
+  ctx.fillStyle = "rgba(20,17,12,.8)"; ctx.beginPath(); ctx.roundRect(bx, by, w, row.h, [0, 0, 4, 4]); ctx.fill();
+  ctx.fillStyle = "rgba(242,234,216,.12)"; ctx.fillRect(bx + 4, by, w - 8, 1); // seam under the name
   let x = bx + 5 + (w - row.w) / 2;
   const cy = by + row.h / 2 + 0.5;
   ctx.font = ROW_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -91,7 +91,7 @@ export function paintYields(ctx, row, { bx, by, w, yields, icons }) {
     const p = iconPath(icons[it.k]), col = yields[it.k].color;
     if (p) { ctx.save(); ctx.translate(x, cy - ICON / 2); ctx.scale(ICON / 24, ICON / 24); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(p); ctx.restore(); }
     else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + ICON / 2, cy, 3.5, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = "#e8efe9"; ctx.fillText(it.text, x + ICON + 2, cy + 0.5);
+    ctx.fillStyle = "#f2ead8"; ctx.fillText(it.text, x + ICON + 2, cy + 0.5);
     x += it.w + 7;
   }
 }

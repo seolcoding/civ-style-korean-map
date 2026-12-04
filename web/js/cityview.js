@@ -107,7 +107,7 @@ export function makeCityView({ cam, G, canvas, panel, metrics, reducedMotion, dr
     const z = Math.min(1.4, Math.max(0.7, s / 20)); // the glow grows a little with the zoom
     for (const [w, a] of [[16, 0.1], [10, 0.18], [6, 0.32]]) { ctx.strokeStyle = GLOW + a + ")"; ctx.lineWidth = (w * z) / s; ctx.stroke(line); }
     ctx.shadowColor = "rgba(236,246,140,.9)"; ctx.shadowBlur = 8 * dpr;
-    ctx.strokeStyle = "rgba(15,23,30,.55)"; ctx.lineWidth = 4.2 / s; ctx.stroke(line);
+    ctx.strokeStyle = "rgba(20,17,12,.55)"; ctx.lineWidth = 4.2 / s; ctx.stroke(line);
     ctx.strokeStyle = LINE; ctx.lineWidth = 2.2 / s; ctx.stroke(line);
     ctx.restore();
     return true;
