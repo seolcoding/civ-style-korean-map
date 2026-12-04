@@ -91,3 +91,38 @@ test("도시를 두 번 누르면 도시 뷰, 나가기 버튼으로 나온다",
   await expect(page.locator("#city-panel")).not.toHaveClass(/city-view/);
   await expect(page.locator("#city-panel")).toBeVisible();
 });
+
+test("도시 뷰는 더 가까이 들어가고, 그 도시의 명소만 제자리에 서며, 차·사람·배가 돌아다닌다", async ({ page, errors }) => {
+  await openApp(page, "l=terrain&c=11200&view=city"); // 서울 성동구: 성수대교 over the Han
+  await expect(page.locator("#city-panel.city-view .cv-eyebrow")).toBeVisible();
+  await page.waitForFunction(() => window.__app.placer.boxes.some((b) => b.kind === "label" && b.name === "성수대교"));
+  const r = await page.evaluate(async () => {
+    const a = window.__app, life = a.cityView && document.getElementById("life-layer");
+    const lms = a.placer.boxes.filter((b) => b.kind === "landmark" || (b.kind === "label" && /대교|궁|타워/.test(b.name))).map((b) => b.name);
+    await new Promise((res) => setTimeout(res, 400));
+    const g = life.getContext("2d"), d = g.getImageData(0, 0, life.width, life.height).data;
+    let painted = 0; for (let i = 3; i < d.length; i += 16) if (d[i]) painted++;
+    return { s: a.cam.s, lms, painted, w: life.width };
+  });
+  expect(r.s).toBeGreaterThan(60); // closer than the map's own limit
+  expect(r.lms).toContain("성수대교");
+  expect(r.lms.filter((n) => n !== "성수대교")).toEqual([]); // 올림픽대교, 롯데월드타워 … belong to other cities
+  expect(r.painted).toBeGreaterThan(50); // the life layer has cars and people on it
+  // the cars move
+  const at = () => page.evaluate(() => { const l = document.getElementById("life-layer"); return l.toDataURL().length + ":" + l.toDataURL().slice(-200); });
+  const a1 = await at(); await page.waitForTimeout(300); const a2 = await at();
+  expect(a2).not.toBe(a1);
+  // leaving the mode clears the layer and the camera comes back within the map's zoom
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => window.__app.cityView.on)).toBe(false);
+  await expect.poll(() => page.evaluate(() => { const l = document.getElementById("life-layer"), d = l.getContext("2d").getImageData(0, 0, l.width, l.height).data; for (let i = 3; i < d.length; i += 64) if (d[i]) return false; return true; })).toBe(true);
+});
+
+test("움직임을 줄이면 도시 뷰에 돌아다니는 것이 없다", async ({ page, errors }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openApp(page, "l=terrain&c=11200&view=city");
+  await expect(page.locator("#city-panel.city-view .cv-eyebrow")).toBeVisible();
+  await page.waitForTimeout(500);
+  const painted = await page.evaluate(() => { const l = document.getElementById("life-layer"), d = l.getContext("2d").getImageData(0, 0, Math.max(1, l.width), Math.max(1, l.height)).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i]) n++; return n; });
+  expect(painted).toBe(0);
+});
