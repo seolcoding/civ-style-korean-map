@@ -21,50 +21,43 @@ export function makeMetros(cities, G) {
   return metros;
 }
 
-// 해양수도 부산 (busan.js): its plate, as one metro or as the 시도, carries a gold "해양수도" tab with an anchor and a
-// wave along its foot
+// 해양수도 부산 (busan.js): its plate, as one metro or as the 시도, carries a small second line under the name, an
+// anchor and "해양수도" in gold, inside a thin gold rim; the plate grows a few pixels taller, hardly any wider
 export const bannerTag = (c, unitP) => ((unitP ? c?.id === "26" : c?.isMetro && c.name === "부산") ? "해양수도" : "");
-const TAG_FONT = `700 9.5px Pretendard Variable, sans-serif`;
+const TAG_FONT = `700 7.5px Pretendard Variable, sans-serif`, TAG_H = 8;
 
-// size of a plate: the figure chip, then the name (then the tag, if any)
+// size of a plate: the figure chip, then the name (and the tag line under it, if any)
 export function measureBanner(ctx, label, fig, big, tag = "") {
   const f = bannerFonts(big);
   ctx.font = f.name; const tw = ctx.measureText(label).width;
-  ctx.font = f.fig; const sizeW = Math.max(18, Math.ceil(ctx.measureText(fig).width) + 9), h = big ? 20 : 17;
+  ctx.font = f.fig; const sizeW = Math.max(18, Math.ceil(ctx.measureText(fig).width) + 9);
   let tagW = 0;
-  if (tag) { ctx.font = TAG_FONT; tagW = Math.ceil(ctx.measureText(tag).width) + 17; }
-  return { tw, sizeW, h, w: tw + sizeW + 12 + (tagW ? tagW + 3 : 0), tagW, tag };
+  if (tag) { ctx.font = TAG_FONT; tagW = Math.ceil(ctx.measureText(tag).width) + 9; }
+  const h = (big ? 20 : 17) + (tag ? TAG_H : 0);
+  return { tw, sizeW, h, w: Math.max(tw, tagW) + sizeW + 12, tagW, tag };
 }
 
 // the plate itself: dark body, the province colour under the figure, the name (nacre when it is the open place)
-export function paintBanner(ctx, { bx, by, w, h, sizeW, big, fig, label, pc, on, tag, tagW }) {
-  const f = bannerFonts(big);
+export function paintBanner(ctx, { bx, by, w, h, sizeW, big, fig, label, pc, on, tag }) {
+  const f = bannerFonts(big), nh = tag ? h - TAG_H : h; // the name's row
   ctx.fillStyle = tag ? "rgba(14,28,44,.94)" : "rgba(20,17,12,.88)";
   ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.fill();
-  if (tag) paintTag(ctx, { bx, by, w, h, tag, tagW });
   ctx.fillStyle = pc; ctx.beginPath(); ctx.roundRect(bx, by, sizeW, h, 4); ctx.fill(); ctx.fillRect(bx + sizeW - 4, by, 4, h);
   ctx.fillStyle = inkOn(pc); ctx.font = f.fig; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(fig, bx + sizeW / 2, by + h / 2 + 0.5);
   ctx.font = f.name; ctx.textAlign = "left";
   ctx.fillStyle = on ? "#9fd3c7" : "#f2ead8";
-  ctx.fillText(label, bx + sizeW + 6, by + h / 2 + 1);
+  ctx.fillText(label, bx + sizeW + 6, by + nh / 2 + (tag ? 2 : 1));
+  if (tag) paintTag(ctx, { x: bx + sizeW + 6, cy: by + h - TAG_H / 2 - 2, tag, bx, by, w, h });
 }
-function paintTag(ctx, { bx, by, w, h, tag, tagW }) {
-  ctx.save();
-  ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.clip();
-  ctx.strokeStyle = "rgba(95,180,217,.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); // a wave along the foot
-  for (let x = bx; x < bx + w; x += 6) { ctx.moveTo(x, by + h - 1.6); ctx.quadraticCurveTo(x + 1.5, by + h - 3.6, x + 3, by + h - 1.6); ctx.quadraticCurveTo(x + 4.5, by + h + 0.4, x + 6, by + h - 1.6); }
-  ctx.stroke(); ctx.restore();
-  ctx.strokeStyle = "#e6b85c"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(bx + 0.6, by + 0.6, w - 1.2, h - 1.2, 3.5); ctx.stroke();
-  const tx = bx + w - tagW - 3, ty = by + 3, th = h - 6;
-  ctx.fillStyle = "#e6b85c"; ctx.beginPath(); ctx.roundRect(tx, ty, tagW, th, th / 2); ctx.fill();
-  // the anchor
-  const ax = tx + 7, ay = ty + th / 2, r = Math.min(4, th * 0.36);
-  ctx.strokeStyle = "#14243a"; ctx.lineWidth = 1.2; ctx.lineCap = "round"; ctx.beginPath();
-  ctx.moveTo(ax, ay - r); ctx.lineTo(ax, ay + r); ctx.moveTo(ax - r * 0.6, ay - r * 0.35); ctx.lineTo(ax + r * 0.6, ay - r * 0.35);
-  ctx.moveTo(ax - r, ay + r * 0.2); ctx.quadraticCurveTo(ax, ay + r * 1.5, ax + r, ay + r * 0.2); ctx.stroke();
-  ctx.fillStyle = "#14243a"; ctx.font = TAG_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  ctx.fillText(tag, tx + 13, ay + 0.5);
+function paintTag(ctx, { x, cy, tag, bx, by, w, h }) {
+  ctx.strokeStyle = "rgba(230,184,92,.8)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, w - 1, h - 1, 3.5); ctx.stroke();
+  const r = 2.6, ax = x + r; // the anchor
+  ctx.strokeStyle = "#e6b85c"; ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.beginPath();
+  ctx.moveTo(ax, cy - r); ctx.lineTo(ax, cy + r); ctx.moveTo(ax - r * 0.6, cy - r * 0.4); ctx.lineTo(ax + r * 0.6, cy - r * 0.4);
+  ctx.moveTo(ax - r, cy + r * 0.1); ctx.quadraticCurveTo(ax, cy + r * 1.5, ax + r, cy + r * 0.1); ctx.stroke();
+  ctx.fillStyle = "#e6b85c"; ctx.font = TAG_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(tag, x + 2 * r + 3, cy + 0.5);
 }
 // pin on the centre hex
 export function paintPin(ctx, x, y, zs, pc) {

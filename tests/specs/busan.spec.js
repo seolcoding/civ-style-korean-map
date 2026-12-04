@@ -48,7 +48,7 @@ test("새 관문 그림(항만·여객선·공항·역·청사·영화관)이 �
   expect(r.filter(([, ok]) => !ok)).toEqual([]);
 });
 
-test("부산 이름표에만 '해양수도' 꼬리표가 붙는다", async ({ page, errors }) => {
+test("부산 이름표에만 '해양수도' 작은 둘째 줄이 붙는다", async ({ page, errors }) => {
   await openApp(page);
   const r = await page.evaluate(async () => {
     const { bannerTag, measureBanner } = await import("./js/banner.js");
@@ -57,10 +57,12 @@ test("부산 이름표에만 '해양수도' 꼬리표가 붙는다", async ({ pa
     return {
       metro: bannerTag({ isMetro: true, name: "부산" }, false), seoul: bannerTag({ isMetro: true, name: "서울" }, false),
       prov: bannerTag(provinces.find((p) => p.id === "26"), true), other: bannerTag(provinces.find((p) => p.id === "11"), true),
-      gu: bannerTag(cities.find((c) => c.id === "26350"), false), wider: tagged.w > plain.w + 30,
+      gu: bannerTag(cities.find((c) => c.id === "26350"), false),
+      // a small second line under the name (not a tab beside it): the plate is as wide as the wider of the two lines
+      compact: tagged.w === Math.max(plain.w, plain.sizeW + 12 + tagged.tagW) && tagged.h === plain.h + 8 && tagged.tagW < 60,
     };
   });
-  expect(r).toEqual({ metro: "해양수도", seoul: "", prov: "해양수도", other: "", gu: "", wider: true });
+  expect(r).toEqual({ metro: "해양수도", seoul: "", prov: "해양수도", other: "", gu: "", compact: true });
 });
 
 test("부산 시도 패널: 해양수도 부분에 수치·관문·기관·연표·자치구가 출처와 함께 나온다", async ({ page, errors }) => {
