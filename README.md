@@ -2,7 +2,7 @@
 
 인구, 일자리, 집값, 출산율, 통근 흐름까지. 통계청·SGIS·한국은행 등 공개 데이터를 **1km 육각 칸 4만 개**에 담아, 전략 게임 지도처럼 둘러보는 대한민국 지도입니다.
 
-**▶ 바로 써 보기: https://kankan-korea.pages.dev**  ·  테스트 버전(dev 브랜치): https://dev.kankan-korea.pages.dev
+**▶ 바로 써 보기: https://kankan-korea.pages.dev**  ·  [English](README.en.md)  ·  테스트 버전(dev 브랜치): https://dev.kankan-korea.pages.dev
 
 ![사용법 데모](docs/media/demo.gif)
 

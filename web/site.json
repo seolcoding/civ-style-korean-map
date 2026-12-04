@@ -18,5 +18,7 @@
   },
   "contact_url": "https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md",
   "contact_email": "",
-  "contact_note": "제휴·협업·강연·데이터 활용 문의, 새 기능 제안을 받습니다."
+  "contact_note": "제휴·협업·강연·데이터 활용 문의, 새 기능 제안을 받습니다.",
+  "donate_url": "",
+  "donate_note": "서버 없이 무료로 운영합니다. 후원은 데이터 갱신과 도메인 비용에 씁니다."
 }
