@@ -32,6 +32,8 @@ import { drawShields } from "./roadsigns.js";
 import { makeSeabed, seaName } from "./seabed.js";
 import { initGrade } from "./grade.js";
 import { initChat } from "./chat.js";
+import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
+import { makeMarineParks } from "./marineparks.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -122,10 +124,10 @@ export async function main() {
   const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
   const cam = { s: 6, x: 0, y: 0 }; // s = px per hex radius; (x, y) = world point at canvas top-left
-  let dpr = 1, vw = 0, vh = 0;
+  let dpr = 1, vw = 0, vh = 0, pixelH = 0; // pixelH: the studio (studio.js) asks for a canvas exactly this many pixels tall
 
   function resize() {
-    dpr = pixelRatio();
+    dpr = pixelH && canvas.clientHeight ? pixelH / canvas.clientHeight : pixelRatio(); // the studio asks for an exact height; else capped (world.js)
     vw = canvas.clientWidth; vh = canvas.clientHeight;
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
     draw();
@@ -139,8 +141,19 @@ export async function main() {
   let SUR = null;
   const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { SUR = d; staticKey = ""; draw(); } }); // (stage 4)
   // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
-  let SEA = null;
+  let SEA = null, MP = null; // MP: 해상·해안 국립공원의 바다 구역 (marineparks.js), once layers.json is in
   const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
+  // 뱃길: ferry routes and the ferries on them (searoutes.js, data/sea_routes.json)
+  let ROUTES = null, ferries = null;
+  const loadRoutes = () => loadOpt("sea_routes").then((d) => {
+    if (!d?.routes) return;
+    ROUTES = d;
+    const fc = document.createElement("canvas");
+    fc.id = "ferry-layer"; fc.setAttribute("aria-hidden", "true"); canvas.after(fc);
+    ferries = makeFerries({ canvas: fc, cam, doc: d, metrics: () => ({ vw, vh, dpr }), reducedMotion, getBoxes: () => placer?.boxes || [],
+      active: () => (state.lens === "terrain" || state.lens === "political") && cam.s / K >= 2.5 && !cityView.city && !document.hidden });
+    staticKey = ""; draw();
+  }); // (stage 4)
   let fitted = false, hash = null, almanac = null, hint = null;
 
   // per-cell fill colours for the active lens (recomputed on lens change)
@@ -397,7 +410,11 @@ export async function main() {
       const lines = (arr, style, w) => {
         ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(edgePath(arr)); // (world.js: the sides joined into runs, built once)
       };
+      if (MP && (state.lens === "terrain" || state.lens === "political")) MP.fill(ctx, s, { r0, r1, c0, c1 });
+      const seaMap = state.lens === "terrain" || state.lens === "political"; // 뱃길 and 물결무늬 (searoutes.js)
+      if (state.lens === "terrain") drawWaves(ctx, { W, G, r0, r1, c0, c1, s, zs });
       lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
+      if (seaMap && ROUTES) drawSeaRoutes(ctx, ROUTES, { s, zs });
       // Civ roads (고속도로) and railroads (간선철도)
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       if (state.showRoads && zs >= 3.5) {
@@ -454,6 +471,22 @@ export async function main() {
       else { ctx.moveTo(G.cx[i] + k[0][0], G.cy[i] + k[0][1]); for (let j = 1; j < 6; j++) ctx.lineTo(G.cx[i] + k[j][0], G.cy[i] + k[j][1]); ctx.closePath(); }
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 / s; ctx.stroke();
     }
+    if (flash) { // regions the legend just pointed at: a warm outline that glows up three times and fades (paintFlash)
+      const t = (performance.now() - flash.t0) / flash.dur;
+      if (t >= 1) flash = null;
+      else {
+        const a = reducedMotion() ? (t < 0.7 ? 1 : (1 - t) / 0.3) : Math.sin(Math.PI * 3 * t) ** 2 * (1 - 0.35 * t);
+        ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+        ctx.lineJoin = "round"; ctx.lineCap = "round";
+        const wide = 1 + 0.6 * a; // the line swells as it brightens
+        ctx.strokeStyle = `rgba(20,17,12,${(0.55 * a).toFixed(3)})`; ctx.lineWidth = 7 * wide / s; ctx.stroke(flash.path); // casing: reads on pale fills too
+        if (!isPhone()) { ctx.shadowColor = `rgba(255,190,40,${a.toFixed(3)})`; ctx.shadowBlur = 14 * dpr; } // glow (phones skip the blur)
+        ctx.strokeStyle = `rgba(255,198,52,${a.toFixed(3)})`; ctx.lineWidth = 4.2 * wide / s; ctx.stroke(flash.path);
+        ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+        ctx.strokeStyle = `rgba(255,252,232,${a.toFixed(3)})`; ctx.lineWidth = 1.6 * wide / s; ctx.stroke(flash.path);
+        draw(); // next frame (the static layer is only blitted)
+      }
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Everything drawn over the tiles claims its place in one registry (`placer`), in order of importance: the floating
     // panels, the open city's banner, the other banners, wonders and their names, parks and heritage sites, facility
@@ -479,7 +512,7 @@ export async function main() {
     paintChips();
     paintBanners();
     drawMinimapView();
-    life.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
+    life.wake(); ferries?.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
   }
 
   // The whole grid at the zoom where a hex is a few pixels: tile (r, c) covers pixels 2c + (r & 1) and the next one of row
@@ -678,8 +711,8 @@ export async function main() {
     if (!SEA) return false;
     const x = mx / cam.s + cam.x, y = my / cam.s + cam.y;
     if (SUR && SUR.polys.some((p) => onRing(p.ring, x, y))) return false; // neighbouring land is not sea
-    const name = seaName(SUR, x, y);
-    tip.innerHTML = `<div class="t-head">${name || "바다"}</div><div class="t-sub">${SEA.label(SEA.bandAt(x, y))}</div>`;
+    const mp = MP?.at(pickHex(W, x, y)), depth = `<div class="t-sub">${SEA.label(SEA.bandAt(x, y))}</div>`;
+    tip.innerHTML = mp ? MP.tipHtml(mp) + depth : `<div class="t-head">${seaName(SUR, x, y) || "바다"}</div>${depth}`;
     placeTip(mx, my);
     return true;
   }
@@ -836,6 +869,9 @@ export async function main() {
     flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
   const quiz = initQuiz({ cities, provName: (c) => provById[c.province].short, flyTo: (c) => flyTo(c), site: SITE, button: $("#btn-quiz") });
   if (location.hash === "#quiz") quiz.open(); // the link a shared score carries
+  // 스튜디오 (studio.js): the owner's card-news and short-video maker. Linked from nowhere and fetched only for
+  // #studio=<key> (or #studio on a browser that was unlocked once), so visitors never load it.
+  if (/^#studio(=|$)/.test(location.hash)) { const h = location.hash; import("./studio.js").then((m) => m.openStudio(h)).catch((e) => console.error(e)); }
   const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
@@ -1066,6 +1102,49 @@ export async function main() {
     draw(); hash?.push();
   }
 
+  // ---- 반짝임: the legend points at places on the map (a dot of its strip, a kept range) by flashing their outline ----
+  let flash = null;
+  function paintFlash(edges) {
+    if (!edges?.length) { flash = null; return; }
+    const path = new Path2D();
+    for (let j = 0; j < edges.length; j += 4) { path.moveTo(edges[j], edges[j + 1]); path.lineTo(edges[j + 2], edges[j + 3]); }
+    flash = { path, t0: performance.now(), dur: 1800 };
+    draw();
+  }
+  const unitEdges = (r) => (r.isProv ? provOutline(r) : G.outline(r.cells));
+  // every place whose value is in [lo, hi): each unit's own outline when the map shows 시도 or 시군구, else the edge of the
+  // kept tiles
+  function flashRange([lo, hi]) {
+    const V = view, inR = (v) => v != null && !Number.isNaN(v) && v >= lo && v < hi;
+    if (V.agg) { const out = []; for (const r of V.unit.recs) if (r && inR(V.uval(r))) for (const x of unitEdges(r)) out.push(x); paintFlash(out); return; }
+    const keep = new Uint8Array(G.n), cells = [];
+    for (const i of landIdx) if (inR(V.value(i))) { keep[i] = 1; cells.push(i); }
+    paintFlash(G.outline(cells, (j) => keep[j] === 1));
+  }
+  // a dot on the legend's strip: move the map to the place (eased), open its panel and flash its outline
+  function focusUnit(r) {
+    hint?.dismiss();
+    const from = { x: cam.x, y: cam.y, s: cam.s };
+    if (r.isProv) openProvince(r, true); else flyTo(r);
+    const to = { x: cam.x, y: cam.y, s: cam.s };
+    paintFlash(unitEdges(r));
+    if (reducedMotion() || (Math.abs(to.s - from.s) < 1e-6 && Math.hypot(to.x - from.x, to.y - from.y) * to.s < 2)) return;
+    // glide: the centre moves and the scale changes on a log scale, so the place stays in view throughout
+    const c0 = [from.x + vw / 2 / from.s, from.y + vh / 2 / from.s], c1 = [to.x + vw / 2 / to.s, to.y + vh / 2 / to.s];
+    const id = ++panAnim, t0 = performance.now();
+    Object.assign(cam, from);
+    const step = (now) => {
+      if (panAnim !== id) return;
+      const t = Math.min(1, (now - t0) / 520), k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      cam.s = Math.exp(Math.log(from.s) + (Math.log(to.s) - Math.log(from.s)) * k);
+      cam.x = c0[0] + (c1[0] - c0[0]) * k - vw / 2 / cam.s; cam.y = c0[1] + (c1[1] - c0[1]) * k - vh / 2 / cam.s;
+      if (t >= 1) Object.assign(cam, to);
+      draw();
+      if (t < 1) requestAnimationFrame(step); else hash?.push();
+    };
+    requestAnimationFrame(step);
+  }
+
   // ---- lens dock + legend ----
   let flows = { MODES: {}, mode: null, setMode() {}, flowAt: () => null, describe: () => "" }; // (flows.js, with the routes, in upgrade())
   const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
@@ -1117,6 +1196,8 @@ export async function main() {
     unitInfo, onUnit: (u) => setUnit(u),
     unitName: (r) => (r.isProv ? r.short : cityShort(r)),
     pick: (r) => (r.isProv ? openProvince(r, false) : flyTo(r)),
+    focus: (r) => focusUnit(r),
+    flash: (range) => flashRange(range),
     onSource: (id) => (almanac ? almanac.open(id) : $("#btn-sources").click()),
     values: (V) => { const out = []; for (const v of V.agg ? V.unit.recs.map(V.uval) : landIdx.map((i) => V.value(i))) if (v != null && !Number.isNaN(v)) out.push(v); return out; },
     getSelected: selectedUnit,
@@ -1511,7 +1592,7 @@ export async function main() {
   dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">주제와 오가는 길을 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
-    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
+    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); loadOpt("marine_parks").then((d) => { if (d?.parks) { MP = makeMarineParks(d, { W, G, parks: LY.parks }); staticKey = ""; draw(); } }); }
     need("wonder3d").then((m) => m.initWonders(LY.wonders)).catch(() => {}); // names in city panels open the 3D reveal
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
@@ -1586,7 +1667,7 @@ export async function main() {
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
   const initial = parseHash(location.hash);
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
-  later(); loadSurround(); loadSeabed();
+  later(); loadSurround(); loadRoutes(); loadSeabed();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
   const got = await (needsAll ? later() : Promise.race([later(), new Promise((r) => setTimeout(r, performance.now() < 2500 ? 150 : 0))]));
   if (got) upgrade(got); else later().then(upgrade).catch((err) => console.error(err));
@@ -1614,7 +1695,8 @@ export async function main() {
   renderStrip();
   booted = true;
   window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf,
+    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+    setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   if (upgraded) addLogoCss();
   (window.requestIdleCallback || setTimeout)(loadFonts);
