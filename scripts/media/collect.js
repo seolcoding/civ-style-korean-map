@@ -214,6 +214,43 @@
     return todo.length;
   };
 
+  // 사이트 사이를 혼자 옮겨 다니는 판: 지금 탭에서 KK.step() 을 부르면 이 사이트의 장소를 확인하고, 결과를 주소의
+  // #KKS= 조각(fragment, 서버로 가지 않음)에 실어 다음 사이트로 옮겨 간다. 다음 사이트에서 다시 KK.step().
+  // 50곳마다, 그리고 끝에서 지금까지의 결과를 kk_media_pages_*.json 으로 내려받는다.
+  KK.step = async () => {
+    await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
+    if (!KK.targets) await KK.load();
+    const origins = [...new Set(KK.targets.filter((t) => t.src).map((t) => new URL(t.src).origin))].sort();
+    const m = location.hash.match(/#KKS=([^&]*)/);
+    const st = m ? JSON.parse(decodeURIComponent(m[1])) : { i: 0, out: [] };
+    if (st.i >= origins.length) return 'done';
+    const want = origins[st.i];
+    const list = KK.targets.filter((t) => t.src && new URL(t.src).origin === want);
+    if (location.origin === want) {
+      await KK.pages(want);
+      for (const t of list) {
+        const c = (KK.res[t.pid]?.checks || []).find((c) => c.source === 'municipal') || {};
+        st.out.push([t.pid, c.found ? 1 : 0, c.snippet || '', c.error || (c.empty ? 'empty page' : '')]);
+      }
+    } else {
+      for (const t of list) st.out.push([t.pid, 0, '', 'redirected to ' + location.origin]);
+    }
+    st.i++;
+    const dump = (tag) => {
+      KK.res = {};
+      for (const [pid, found, snippet, error] of st.out) {
+        const t = KK.targets.find((x) => x.pid === pid);
+        KK.res[pid] = { pid, photos: [], facts: [], checks: [{ source: 'municipal', url: t.src, found: !!found, snippet, error, retrieved: now() }] };
+      }
+      return KK.save('pages' + tag);
+    };
+    if (st.i % 50 === 0 || st.i >= origins.length) dump(st.i >= origins.length ? '' : '_part' + st.i);
+    if (st.i >= origins.length) return 'done ' + st.out.length;
+    const next = KK.targets.find((t) => t.src && new URL(t.src).origin === origins[st.i]).src.split('#')[0];
+    setTimeout(() => (location.href = next + '#KKS=' + encodeURIComponent(JSON.stringify(st))), 50);
+    return `${st.i}/${origins.length}`;
+  };
+
   // ---------------------------------------------------------------- 한국관광공사 TourAPI 4.0 (https://apis.data.go.kr 탭에서, 키 필요)
   // KorService2: searchKeyword2 로 이름 검색 → 같은 시군구·3 km 안의 첫 결과 → detailCommon2(개요) · detailImage2(사진, 공공누리 유형 포함)
   KK.tour = async (serviceKey, { redo = false, groups = ['landmark', 'local'] } = {}) => {
