@@ -9,11 +9,11 @@ import { UI } from "./palettes.js";
 const DOCK_KEY = "civ.dock.closed";
 
 // lenses(), flows(): the current lists (both grow when the deferred data arrives); state: the app state (lens,
-// showRoads); onLens(id), onFlow(mode), onRoads(on): what a press does; onOpen(): the sheet opened or closed
-export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, onRoads, onOpen }) {
+// showRoads); onLens(id), onFlow(mode), onRoads(on), onLandmarks(on): what a press does; onOpen(): the sheet opened or closed
+export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, onRoads, onLandmarks, onOpen }) {
   let closedGroups = [];
   try { closedGroups = JSON.parse(localStorage.getItem(DOCK_KEY) || "[]"); } catch { /* private mode */ }
-  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="렌즈 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>렌즈</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="렌즈 거르기" aria-label="렌즈 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 렌즈가 없다</p>`;
+  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="주제 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>주제</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="주제 거르기" aria-label="주제 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 주제가 없다</p>`;
   const handle = dock.querySelector(".dock-handle"), lensFilter = dock.querySelector("#lens-filter");
   const group = (title, key = title) => {
     const d = document.createElement("details");
@@ -38,12 +38,15 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
       }
     }
     if (Object.keys(F.MODES).length) {
-      group("교역로").insertAdjacentHTML("beforeend", Object.entries(F.MODES).map(([k, m]) =>
+      group("오가는 길").insertAdjacentHTML("beforeend", Object.entries(F.MODES).map(([k, m]) =>
         `<button class="lens-btn flow-btn" type="button" data-flow="${k}" aria-pressed="${F.mode === k}">${lucide(m.icon || "route", m.color || UI.pearl, 16)}<span class="nm">${m.name}</span></button>`).join(""));
       dock.querySelectorAll(".flow-btn").forEach((b) => (b.onclick = () => onFlow(b.dataset.flow)));
     }
-    group("지도 표시").insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-roads"${state.showRoads ? " checked" : ""}><span>고속도로·철도</span></label>`);
+    const shown = group("지도 표시");
+    shown.insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-roads"${state.showRoads ? " checked" : ""}><span>고속도로·철도</span></label>`);
     dock.querySelector("#tg-roads").onchange = (e) => onRoads(e.target.checked);
+    shown.insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-landmarks"${state.showLandmarks !== false ? " checked" : ""}><span>랜드마크 (다리·한옥·산업·특산)</span></label>`);
+    dock.querySelector("#tg-landmarks").onchange = (e) => onLandmarks?.(e.target.checked);
   }
   const isOpen = () => dock.classList.contains("open");
   const railMode = () => isPhone() && !isOpen();

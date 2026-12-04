@@ -1,13 +1,16 @@
 import { lucide } from "./icons.js";
-import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
+import { fmt, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
+import { initQuiz } from "./quiz.js";
+import { similarSection } from "./similar.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
 import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
 import { placeBanners } from "./banners.js";
 import { initDock } from "./dock.js";
+import { initYieldBar } from "./yieldbar.js";
 import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
@@ -17,15 +20,20 @@ import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
+import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
+import { makeBuildings } from "./buildings.js";
 import { stage, stagesDone, handoff } from "./stages.js";
+import { makeTerrain3d } from "./terrain3d.js";
+import { makeCityView } from "./cityview.js";
+import { makeDongChips, chipTipHtml } from "./dongchips.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
 const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
-  logos: () => import("./logos.js"), scenes: () => import("./scenes.js"),
+  logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
@@ -95,13 +103,14 @@ export async function main() {
   const cityOfOwner = (o) => (o >= 0 ? cityByIdx[cityIds[o]] : null);
 
   // unitPref: the 비교 단위 chosen by hand ("p" 시도, "c" 시군구, "h" 칸) or "auto" (by zoom)
-  const state = { lens: "terrain", hover: -1, selected: null, province: null, showRoads: true, scene: null, highlight: null, sceneCam: null, unitPref: "auto" };
+  const state = { lens: "terrain", hover: -1, selected: null, province: null, showRoads: true, showLandmarks: true, scene: null, highlight: null, sceneCam: null, unitPref: "auto" };
   const cityByOwner = cityIds.map((id) => cityByIdx[id]), provByIdx = provIdx.map((id) => provById[id]);
   const UNIT = { p: { key: "p", name: "시도", recs: provByIdx, idx: W.province }, c: { key: "c", name: "시군구", recs: cityByOwner, idx: W.owner } };
   const canvas = $("#map"), mainCtx = canvas.getContext("2d");
   let ctx = mainCtx; // drawing helpers use `ctx`; render() points it at the offscreen cache while drawing the map
   const sc = document.createElement("canvas"), sctx = sc.getContext("2d");
   let staticKey = "", fillsVer = 0;
+  const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
   const cam = { s: 6, x: 0, y: 0 }; // s = px per hex radius; (x, y) = world point at canvas top-left
   let dpr = 1, vw = 0, vh = 0;
@@ -137,6 +146,7 @@ export async function main() {
   const naFill = naPattern(mainCtx); // hatch for tiles without a value, kept at a constant size on screen
   // built-up tiles: the UN "urban centre" class when the grid has it, else the old density rule
   const builtUp = builtUpOf(W);
+  const buildings = makeBuildings({ W, G, ensure: data.ensure, onData: () => { staticKey = ""; draw(); } }); // 2.5D blocks on built-up tiles
   let fills = [];
 
   // ---- 비교 단위 (comparison unit): 시도 16곳 · 시군구 230곳 · 칸 ----
@@ -361,6 +371,7 @@ export async function main() {
         }
         ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1 / s; ctx.stroke();
       }
+      if (t3.active(state.lens, s)) t3.draw(ctx, { r0, r1, c0, c1, s, fills }); // 3D 지형: walls over the lower tiles' tops
       if (state.lens === "terrain" && s > 9) drawGlyphs(r0, r1, c0, c1);
       const lines = (arr, style, w) => {
         ctx.beginPath();
@@ -428,47 +439,31 @@ export async function main() {
     const at = { toScreen, G, vw, vh, placer };
     wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7 });
     const paintBanners = layoutBanners();
+    const paintChips = dongChips.layout(ctx, { city: state.selected, s, toScreen, vw, vh, placer, lens: state.lens, current: state.dong?.k }); // 행정동 chips (dongchips.js)
     drawSurroundLabels(ctx, SUR, { ...at, zs });
+    const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected) }) : []; // landmarks.js: bridges, towers, hanok …
     iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
+    iconHits.unshift(...lmHits);
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
-    if (state.selected) { // dark casing, then the nacre line
+    if (state.selected && !cityView.paint(ctx)) { // dark casing, then the nacre line (도시 뷰 paints its veil and glow instead)
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       outlineCells(state.selected.cells, "rgba(15,23,30,.9)", 6.5); outlineCells(state.selected.cells, UI.nacre, 3.2);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    paintChips();
     paintBanners();
     drawMinimapView();
   }
 
+  const sprites = makeSprites(W);
   function drawGlyphs(r0, r1, c0, c1) {
     const s = cam.s;
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const i = r * W.cols + c; if (W.owner[i] < 0) continue;
       const t = W.terrain[i], x = G.cx[i], y = G.cy[i];
-      if (builtUp(i)) {
-        // blocks of a built-up district
-        ctx.fillStyle = "rgba(235,228,214,.75)";
-        const b = 0.16;
-        for (const [ox, oy] of [[-0.3, -0.1], [0.05, -0.3], [0.3, 0.05], [-0.1, 0.25]]) ctx.fillRect(x + ox - b / 2, y + oy - b / 2, b, b * 1.2);
-        continue;
-      }
-      if (t === 5) {
-        ctx.beginPath(); ctx.moveTo(x - 0.55, y + 0.35); ctx.lineTo(x - 0.1, y - 0.45); ctx.lineTo(x + 0.15, y - 0.05); ctx.lineTo(x + 0.3, y - 0.25); ctx.lineTo(x + 0.6, y + 0.35); ctx.closePath();
-        ctx.fillStyle = "rgba(70,62,55,.55)"; ctx.fill();
-        if (W.feature[i] === 2) { ctx.beginPath(); ctx.moveTo(x - 0.26, y - 0.15); ctx.lineTo(x - 0.1, y - 0.45); ctx.lineTo(x + 0.04, y - 0.18); ctx.closePath(); ctx.fillStyle = "#f4f6f7"; ctx.fill(); }
-      } else if (W.feature[i] === 1) {
-        ctx.fillStyle = "rgba(28,60,32,.55)";
-        for (const [ox, oy] of [[-0.35, 0.05], [0.0, -0.25], [0.32, 0.1], [0.02, 0.32]]) {
-          ctx.beginPath(); ctx.moveTo(x + ox, y + oy - 0.22); ctx.lineTo(x + ox + 0.14, y + oy + 0.1); ctx.lineTo(x + ox - 0.14, y + oy + 0.1); ctx.closePath(); ctx.fill();
-        }
-      } else if (t === 4) {
-        ctx.beginPath(); ctx.arc(x, y + 0.35, 0.45, Math.PI * 1.15, Math.PI * 1.85); ctx.strokeStyle = "rgba(50,55,30,.5)"; ctx.lineWidth = 1.5 / s; ctx.stroke();
-      } else if (t === 2 && s > 16) {
-        ctx.strokeStyle = "rgba(230,215,120,.45)"; ctx.lineWidth = 1 / s; ctx.beginPath();
-        for (const oy of [-0.2, 0.05, 0.3]) { ctx.moveTo(x - 0.35, y + oy); ctx.lineTo(x + 0.35, y + oy); }
-        ctx.stroke();
-      }
+      if (builtUp(i)) { buildings.draw(ctx, i, s, dpr); continue; } // blocks of a built-up district (buildings.js)
+      sprites.draw(ctx, i, x, y, s * dpr); // illustrated terrain (terrainsprites.js)
     }
   }
 
@@ -495,7 +490,7 @@ export async function main() {
     rimOf = c; rim = c ? G.rim(c.cells) : new Set();
     return rim;
   }
-  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer();
+  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer(), LMK = null;
   const iconAt = (x, y) => iconHits.slice().reverse().find((h) => (h.x - x) ** 2 + (h.y - y) ** 2 <= (h.r + 2) ** 2);
 
   let bannerHits = [];
@@ -510,6 +505,7 @@ export async function main() {
   // the chip shows that unit's value of the lens; 지형 and 행정구역 keep the Civ size number.
   // the floating panels, in canvas coordinates: a banner under one of them is moved (시도) or left out (city)
   const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel", "#compare-tray"].map($);
+  $("#stage").append(t3.button); UI_BOXES.push(t3.button); // the 3D 지형 switch (terrain3d.js)
   function uiBoxes() {
     const o = canvas.getBoundingClientRect(), out = [];
     for (const el of UI_BOXES) { if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width && r.height) out.push([r.left - o.left - 2, r.top - o.top - 2, r.right - o.left + 2, r.bottom - o.top + 2]); }
@@ -603,6 +599,8 @@ export async function main() {
     if (e.pointerType === "touch" || !view) return; // no hover on touch: a tap opens the city (nor before the map answers)
     const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
     if (i !== state.hover) { state.hover = i; draw(); legend.setHover(i >= 0 && W.owner[i] >= 0 && view.stops && !view.bivar ? view.value(i) : null); }
+    const dh = dongChips.hit(mx, my);
+    if (dh) { tip.innerHTML = chipTipHtml(dongs.list[dh.k], state.lens); placeTip(mx, my); return; }
     const b = bannerAt(mx, my), ic = !b && iconAt(mx, my), fl = !b && !ic && flows.mode && flows.flowAt(mx, my);
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
@@ -615,6 +613,8 @@ export async function main() {
     canvas.classList.remove("dragging");
     if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; } // the finger left over from a pinch neither pans nor taps
     if (drag && !drag.moved && e.type === "pointerup" && view) {
+      const dh = dongChips.hit(mx, my);
+      if (dh) { hint?.dismiss(); pickDong(dh.k); drag = null; return; } // a 동 chip: that 동
       const b = bannerAt(mx, my);
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
@@ -639,6 +639,12 @@ export async function main() {
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
   canvas.addEventListener("gesturestart", (e) => e.preventDefault()); // Safari's own page pinch
+  canvas.addEventListener("dblclick", (e) => { // 도시 뷰 of the city under the pointer
+    if (!view) return;
+    const [mx, my] = local(e), b = bannerAt(mx, my), i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
+    const c = b && !b.prov ? (b.city.isMetro ? null : b.city) : i >= 0 ? cityOfOwner(W.owner[i]) : null;
+    if (c) { hint?.dismiss(); openCity(c); cityView.enter(c); }
+  });
   canvas.addEventListener("pointerleave", () => { if (chipTimer) return; state.hover = -1; hideTip(); draw(); legend.setHover(null); }); // (a lifted finger also "leaves": the tap's chip stays its two seconds)
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
@@ -737,16 +743,20 @@ export async function main() {
     placeTip(x, y);
   }
   function showIconTip(h, x, y) {
-    tip.innerHTML = iconTipHtml(h, LG);
+    tip.innerHTML = h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
     placeTip(x, y);
   }
   // ---- city panel ----
   const panel = $("#city-panel");
   const compare = initCompare({ cities, YIELDS, provName: (c) => provById[c.province].name, dialog: $("#compare-dialog"), tray: $("#compare-tray"),
     flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
+  const quiz = initQuiz({ cities, provName: (c) => provById[c.province].short, flyTo: (c) => flyTo(c), site: SITE, button: $("#btn-quiz") });
+  if (location.hash === "#quiz") quiz.open(); // the link a shared score carries
   const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
+  const dockRight = () => { const d = $("#lens-dock"), r = d && !d.hidden ? d.getBoundingClientRect() : null; return r?.width ? r.right - canvas.getBoundingClientRect().left : 0; };
+  const cityView = makeCityView({ cam, G, canvas, panel, metrics: () => ({ vw, vh, dpr, panelW: panelW(), left: vw > 760 ? dockRight() : 0 }), reducedMotion, draw, onChange: () => hash?.push() }); // 도시 뷰 (cityview.js)
   // phones: the panel is a bottom sheet with two heights. Tap the grip to switch, drag it to resize, drag it down to close.
   let sheetFull = false, justDragged = false;
   function wireSheet() {
@@ -786,7 +796,15 @@ export async function main() {
     panel.style.setProperty("--prov", pc); panel.style.setProperty("--prov-ink", inkOn(pc));
     panel.innerHTML = cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, TL, T, FL, LG });
     panel.querySelector(".cp-actions").append(compare.buttonFor(c));
-    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
+    panel.querySelector("#sec-dong").insertAdjacentHTML("beforebegin", similarSection(c, cities, { provShort: (o) => provById[o.province].short, canCompare: true }));
+    const sim = panel.querySelector("#sec-similar");
+    if (sim) sim.onclick = (e) => {
+      const go = e.target.closest("[data-go]"), cmp = e.target.closest("[data-cmp]");
+      if (go) flyTo(cities.find((o) => o.id === go.dataset.go));
+      else if (cmp) { compare.set(cmp.dataset.cmp.split(",")); compare.open(); }
+    };
+    addLandmarks(c);
+    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();
@@ -795,15 +813,17 @@ export async function main() {
     panel.querySelector(".prov-link").onclick = () => openProvince(p, true);
     panel.querySelectorAll("[data-card]").forEach((b) => (b.onclick = () => cityCard(c, b.dataset.card).catch((err) => console.error(err))));
     panel.querySelector("[data-copy]").onclick = copyLink;
+    cityView.decorate(c); cityView.follow(c);
     panel.scrollTop = 0;
     if (changed) focusPanel();
     draw(); legend.refreshSelection(); hint?.render();
     if (changed) hash?.push();
-    loadDongs().then(() => { if (state.selected === c) dongSection(c); });
+    loadDongs().then(() => { if (state.selected === c) { dongSection(c); draw(); } }); // (draw: the 동 chips)
   }
   // ---- 동네: the 행정동 of a city (data/dongs.json, fetched on first use) ----
   const dongs = makeDongs({ W, landIdx, cityIds, fetchTable: () => loadOpt("dongs"), fetchTiles: () => data.ensure(["dong"]) });
   const loadDongs = dongs.load, dongAt = dongs.at;
+  const dongChips = makeDongChips({ G, dongs });
   const EXT = () => lenses.find((l) => l.id === "extinction") || {};
   let dongSort = ["pop", -1];
   function dongSection(c) {
@@ -866,6 +886,7 @@ export async function main() {
   // 시도 패널 shares the side panel with the city panel; `frame` also moves the camera to show the whole province
   function openProvince(p, frame) {
     const changed = state.province !== p || !!state.selected;
+    cityView.exit({ restore: !frame, quiet: true });
     state.selected = null; state.province = p; state.dong = null; wantDong = null;
     document.body.classList.add("panel-open");
     panel.style.setProperty("--prov", PROV_COLORS[p.id]); panel.style.setProperty("--prov-ink", inkOn(PROV_COLORS[p.id]));
@@ -898,6 +919,7 @@ export async function main() {
   }
   function closeCity() {
     const had = state.selected || state.province;
+    cityView.exit({ quiet: true });
     if (panel.contains(document.activeElement)) (panelFrom?.isConnected && panelFrom.offsetParent ? panelFrom : canvas).focus({ preventScroll: true });
     panelFrom = null;
     state.selected = null; state.province = null; state.dong = null; wantDong = null; panel.hidden = true; document.body.classList.remove("panel-open"); draw(); legend.refreshSelection(); hint?.render();
@@ -909,11 +931,29 @@ export async function main() {
     cam.x = G.cx[c.centre] - (vw / 2 - off) / cam.s; cam.y = G.cy[c.centre] - (vw > 760 ? vh / 2 : vh * 0.24) / cam.s; // on phones the sheet covers the lower half
     openCity(c);
   }
+  // the city's landmarks (landmarks.js) go above 동네; they may arrive after the panel opened
+  function addLandmarks(c) {
+    if (!LMK || panel.querySelector("#sec-landmarks")) return;
+    panel.querySelector("#sec-dong")?.insertAdjacentHTML("beforebegin", LMK.citySection(c.id));
+    const lms = panel.querySelector("#sec-landmarks");
+    if (!lms) return;
+    lms.onclick = (e) => { const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y); };
+    const nav = panel.querySelector(".cp-nav");
+    if (nav && !nav.querySelector('[data-to="sec-landmarks"]')) nav.querySelector('[data-to="sec-similar"]')?.insertAdjacentHTML("afterend", `<button type="button" data-to="sec-landmarks">명소</button>`);
+  }
+  // a landmark from the city panel: centre it, close enough that its picture and name show, with the panel left open
+  function flyToPoint(x, y) {
+    if (!state.showLandmarks) { state.showLandmarks = true; const t = $("#tg-landmarks"); if (t) t.checked = true; }
+    cam.s = Math.max(cam.s, 30 * K);
+    const off = panelW() / 2;
+    cam.x = x - (vw / 2 - off) / cam.s; cam.y = y - (vw > 760 ? vh / 2 : vh * 0.24) / cam.s;
+    draw(); hash?.push();
+  }
 
   // ---- lens dock + legend ----
   let flows = { MODES: {}, mode: null, setMode() {}, flowAt: () => null, describe: () => "" }; // (flows.js, with the routes, in upgrade())
   const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
-    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); },
+    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); }, onLandmarks: (on) => { state.showLandmarks = on; draw(); },
     onOpen: () => updateScrim() });
   function setFlow(m) { // one trade-route mode at a time, or none
     m = m && flows.MODES[m] ? m : null;
@@ -928,7 +968,7 @@ export async function main() {
   // what the legend says about the 비교 단위: the choices, the unit on screen and how its values were made
   function unitInfo() {
     const L = curLens(), V = view;
-    if (!canUnit(L)) return L.cats ? { fixed: "칸 단위로만 보는 렌즈다 (묶을 값이 없다)." } : null;
+    if (!canUnit(L)) return L.cats ? { fixed: "칸 단위로만 보는 주제다 (묶을 값이 없다)." } : null;
     const hexy = nativeKind(L) === "h", auto = state.unitPref === "auto", name = { p: "시도", c: "시군구", h: "칸" }[V.kind];
     const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongs.tiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
     let how = "";
@@ -953,14 +993,14 @@ export async function main() {
   });
   // ---- the canvas in words: its accessible name says which lens, unit and year are on screen (and what is open); a
   // polite status line announces a change of lens, unit or year once it has settled. The figures themselves are read
-  // from the legend's ranking and the 도시 일람 table.
+  // from the legend's ranking and the 도시 목록 table.
   let saidMap = "", sayTimer = 0;
   function describeMap() {
     const V = view;
     if (!V) return;
     const L = V.base, unit = V.agg ? V.unit.name : L.value ? "칸" : "";
     const year = L.series && TL ? `${TL.years[TL.clampYi(L)]}년${TL.t.change ? ` (${TL.years[TL.t.baseYi]}년 대비 변화)` : ""}` : "";
-    const now = [`렌즈 ${L.name}`, unit && `${unit} 단위`, year, flows.mode && `교역로 ${flows.MODES[flows.mode].name}`].filter(Boolean).join(", ");
+    const now = [`주제 ${L.name}`, unit && `${unit} 단위`, year, flows.mode && `오가는 길 ${flows.MODES[flows.mode].name}`].filter(Boolean).join(", ");
     const open = state.selected?.name || state.province?.name;
     canvas.setAttribute("aria-label", `${SITE.name || "대한민국"} 육각 칸 지도. ${now}${V.formula ? `. ${V.formula}` : ""}${open ? `. 열어 둔 곳: ${open}` : ""}.`);
     if (now !== saidMap) { saidMap = now; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $("#map-status").textContent = now; }, 700); }
@@ -972,6 +1012,7 @@ export async function main() {
   // map keeps the lens it shows until they arrive, then switches. Another press in the meantime wins.
   const needsOf = (L) => L.needs || (L.series?.hex ? ["pop"] : []);
   let pendingLens = null;
+  let yieldBar = null; // the top bar's nation totals (yieldbar.js), set up with the top bar below
   function setLens(id) {
     const L0 = lenses.find((l) => l.id === id), miss = L0 ? needsOf(L0).filter((k) => W.has(k) && !W.ready(k)) : [];
     if (miss.length) {
@@ -980,14 +1021,15 @@ export async function main() {
       legend.render();
       data.ensure(miss).then(() => { if (pendingLens === id) setLens(id); }, () => {
         if (pendingLens !== id) return;
-        pendingLens = null; dock.press(state.lens); legend.render(); toast("렌즈 자료를 불러오지 못했다. 다시 눌러 주세요");
+        pendingLens = null; dock.press(state.lens); legend.render(); toast("주제 자료를 불러오지 못했다. 다시 눌러 주세요");
       });
       return;
     }
     pendingLens = null;
     const changed = id !== state.lens;
     state.lens = id;
-    dock.press(id); dock.reveal(id);
+    dock.press(id); dock.reveal(id); yieldBar?.sync(id);
+    t3.show(id);
     const L = lenses.find((l) => l.id === id);
     if (timebar) timebar.sync();
     syncUnit();
@@ -1006,11 +1048,13 @@ export async function main() {
     const L = curLens(), st = { l: state.lens };
     if (state.selected) st.c = state.selected.id;
     if (state.selected && (state.dong || wantDong)) st.d = state.dong ? dongs.list[state.dong.k].code : wantDong; // (wantDong: named by the link, dongs.json still on its way)
+    if (state.selected && cityView.on) st.view = "city";
     if (state.province) st.p = state.province.id;
     if (L.series) { const y = TL.years[TL.clampYi(L)]; if (y !== L.years.at(-1)) st.y = y; if (TL.t.change) st.m = true; }
     if (flows.mode) st.f = flows.mode;
     if (state.unitPref !== "auto") st.u = state.unitPref;
     if (compare.size) st.k = compare.ids().join(",");
+    if (!t3.enabled) st.t3 = 0;
     // camera as the world point at the centre of the view plus the scale, so it survives a different window size
     if (fitted && !camIsFit()) st.v = camV();
     return st;
@@ -1026,6 +1070,7 @@ export async function main() {
       const y = st.y ?? L.years.at(-1);
       if (redo || TL.years[TL.clampYi(L)] !== y || TL.t.change !== !!st.m) { timebar.set(st.y, !!st.m); redo = true; }
     }
+    t3.set(st.t3 !== 0);
     const u = ["p", "c", "h"].includes(st.u) ? st.u : "auto";
     if (u !== state.unitPref) { state.unitPref = u; redo = true; }
     if (f !== flows.mode) setFlow(f); // redraws the legend through setLens
@@ -1040,6 +1085,7 @@ export async function main() {
     if (fitted) {
       if (sc) { if (sc.frame) frameCities(sc.frame); else if (vw <= 760) Object.assign(cam, fitCam(phoneCover())); else fit(); state.sceneCam = { ...cam }; } // phones: the whole country above the caption and the legend
       if (st.v) { cam.s = Math.min(60, Math.max(0.5, st.v[2])); cam.x = st.v[0] - vw / cam.s / 2; cam.y = st.v[1] - vh / cam.s / 2; } else if (!sc) fit();
+      cityView.sync(c && st.view === "city" ? c : null, { move: st.v ? "keep" : "jump" }); // view=city: 도시 뷰, framed unless the link has a camera
       autoLevel(true); // a restored view picks its unit afresh, so the same link shows the same unit
       draw();
     }
@@ -1123,8 +1169,8 @@ export async function main() {
     render() {
       if (!hintOn || state.scene || !hintAfterStages) { hintEl.hidden = true; return; } // (the loading line holds its place until it has gone)
       const where = isPhone() ? "아래" : "왼쪽", r = state.selected || state.province;
-      hintEl.innerHTML = `<p>${r ? `<b>${r.isProv ? r.short : cityShort(r)}</b>의 통계를 열었다. ${where} 렌즈를 누르면 지도가 인구·집값·출산율로 바뀐다.`
-        : `공공데이터를 1 km 육각 칸 ${Math.round(landIdx.length / 1e4)}만 개에 담은 지도. 도시를 누르면 순위와 통계가, ${where} 렌즈를 누르면 다른 지도가 나온다.`}</p><button type="button" class="icon-btn" aria-label="안내 닫기">${lucide("x", "currentColor", 16)}</button>`;
+      hintEl.innerHTML = `<p>${r ? `<b>${r.isProv ? r.short : cityShort(r)}</b>의 통계를 열었다. ${where} 주제를 누르면 지도가 인구·집값·출산율로 바뀐다.`
+        : `공공데이터를 1 km 육각 칸 ${Math.round(landIdx.length / 1e4)}만 개에 담은 지도. 도시를 누르면 순위와 통계가, ${where} 주제를 누르면 다른 지도가 나온다.`}</p><button type="button" class="icon-btn" aria-label="안내 닫기">${lucide("x", "currentColor", 16)}</button>`;
       hintEl.hidden = false;
     },
     dismiss() { if (!hintOn) return; hintOn = false; try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ignore */ } hintEl.hidden = true; draw(); },
@@ -1134,9 +1180,8 @@ export async function main() {
 
 
   // ---- top bar ----
-  $("#nation-yields").innerHTML = `<span class="yield" title="주민등록인구 ${nation.vintage.population}">${ICON.people}<b>${fmtKo(nation.population)}</b><small>명</small></span>` +
-    Object.entries(YIELDS).map(([k, Y]) => `<span class="yield" title="${Y.name}: ${Y.what}">${ICON[k]}<b>${k === "gold" ? fmtWon(nation[k]) : fmtKo(nation[k])}</b><small>${k === "gold" ? "" : Y.unit}</small></span>`).join("") +
-    `<span class="yield muted" title="중위연령">중위 ${nation.median_age}세</span>`;
+  yieldBar = initYieldBar({ el: $("#nation-yields"), nation, YIELDS, ICON, lenses, setLens });
+  yieldBar.sync(state.lens);
 
   // ---- search ----
   const input = $("#search");
@@ -1154,7 +1199,7 @@ export async function main() {
   mods.help.initHelp({ button: $("#btn-help"), foot: [SITE.disclaimer, SITE.not_affiliated].filter(Boolean).join(" "), groups: [
     { title: "찾기와 보기", rows: [
       { keys: ["/"], show: ["/"], label: "우리 동네 찾기", run: () => input.focus() },
-      { keys: ["Escape"], show: ["Esc"], label: "도시 패널이나 대화상자 닫기", run: () => closeCity() },
+      { keys: ["Escape"], show: ["Esc"], label: "도시 뷰에서 나가기, 도시 패널이나 대화상자 닫기", run: () => cityView.exit() || closeCity() },
       { keys: ["0"], show: ["0"], label: "지도를 처음 크기로 (전체 보기)", run: () => { fit(); draw(); } },
       { keys: ["+", "=", "-", "_"], show: ["+", "−"], label: "확대 · 축소", run: (e) => zoomAt(vw / 2, vh / 2, e.key === "+" || e.key === "=" ? 1.3 : 1 / 1.3) },
       { show: ["←", "→", "↑", "↓"], label: "지도에 초점이 있을 때 지도 옮기기" },
@@ -1163,12 +1208,13 @@ export async function main() {
       { show: ["Shift"], label: "누른 채 칸을 가리키면 지형·고도·인구까지, 시도 단위에서 누르면 바로 도시" },
       { show: ["?"], label: "이 도움말" },
     ] },
-    { title: "렌즈", rows: [
-      { keys: ["[", "]"], show: ["[", "]"], label: "이전 · 다음 렌즈", run: (e) => stepLens(e.key === "[" ? -1 : 1) },
+    { title: "주제", rows: [
+      { keys: ["[", "]"], show: ["[", "]"], label: "이전 · 다음 주제", run: (e) => stepLens(e.key === "[" ? -1 : 1) },
+      { keys: ["l", "L", "ㅣ"], show: ["L"], label: "다음 주제로 넘기기 (끝에서 처음으로)", run: () => stepLens(1) },
       ...(flowKeys.length ? [{ keys: flowKeys.map((_, k) => String(k + 1)).slice(0, 9), show: ["1", String(Math.min(9, flowKeys.length))], sep: "–",
-        label: `교역로 켜고 끄기 (${flowKeys.map((k, i) => `${i + 1} ${flows.MODES[k].name}`).join(", ")})`, run: (e) => { const m = flowKeys[+e.key - 1]; setFlow(flows.mode === m ? null : m); } }] : []),
+        label: `오가는 길 켜고 끄기 (${flowKeys.map((k, i) => `${i + 1} ${flows.MODES[k].name}`).join(", ")})`, run: (e) => { const m = flowKeys[+e.key - 1]; setFlow(flows.mode === m ? null : m); } }] : []),
     ] },
-    ...(TL ? [{ title: "시간 여행 렌즈에서", rows: [
+    ...(TL ? [{ title: "시간 여행 주제에서", rows: [
       { keys: ["ArrowLeft", "ArrowRight"], show: ["←", "→"], label: "이전 · 다음 연도", run: (e) => (onTime() ? timebar.step(e.key === "ArrowLeft" ? -1 : 1) : false) },
       { keys: [" "], show: ["Space"], label: "재생 · 멈춤", run: () => (onTime() ? timebar.toggle() : false) },
     ] }] : []),
@@ -1223,10 +1269,10 @@ export async function main() {
   // ---- 정보: attribution, disclaimer, report (also logo removal), corrections ----
   function reportText() {
     const V = view, r = selectedUnit(), v = r && V.agg && V.stops && !V.bivar ? V.uval(r) : null;
-    return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `렌즈: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
+    return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `주제: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
-  $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, loadOpt, openSources: () => $("#btn-sources").click() });
+  $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, shareUrl, loadOpt, openSources: () => $("#btn-sources").click() });
   $("#btn-link").innerHTML = lucide("link", "currentColor", 16) + `<span class="lbl">링크 복사</span>`;
   $("#btn-link").onclick = copyLink;
 
@@ -1309,7 +1355,7 @@ export async function main() {
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
-  moreMenu.innerHTML = [["btn-advisors", "messages-square", "조언자 보고"], ["btn-explorer", "table-2", "도시 일람"], ["btn-sources", "book-text", "알마낙 · 자료 출처"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 출처 · 오류 신고"]]
+  moreMenu.innerHTML = [["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
     .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}">${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
   $("#btn-more").onclick = () => toggleMore(moreMenu.hidden);
   moreMenu.onclick = (e) => { const b = e.target.closest("[data-btn]"); if (b) { toggleMore(false); document.getElementById(b.dataset.btn).click(); } };
@@ -1327,12 +1373,14 @@ export async function main() {
     };
   }
   $("#btn-help").onclick = () => { wantHelp = true; toast("도움말을 불러오는 중…"); };
-  dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">렌즈와 교역로를 더 불러오는 중…</p>`);
+  dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">주제와 오가는 길을 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
     if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
+    const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
+    Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); } }).catch(() => {});
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
     let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];
     if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces }); list.push(...TL.lenses); }
@@ -1416,14 +1464,14 @@ export async function main() {
       fit(); fitted = true; hash.restore(initial);
       // a link to a city that carries no camera (the /c/<id>/ share pages): show where the city is, with its neighbours
       // around it, in the part of the map the panel leaves free
-      if (state.selected && !initial.v && !state.scene) { frameCities([state.selected.id], 2.1, 60, true); autoLevel(true); } // the city spans a little under half of the free map
+      if (state.selected && !initial.v && !state.scene && !cityView.on) { frameCities([state.selected.id], 2.1, 60, true); autoLevel(true); } // the city spans a little under half of the free map
       hash.start(); hash.replace(); draw();
       stagesGone.then(() => { hintAfterStages = true; hint.render(); draw(); });
     }
   }).observe(canvas);
   renderStrip();
   booted = true;
-  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, cityCard, flyToDong, loadDongs,
+  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get view() { return view; }, setUnit, viewOf,
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   if (upgraded) addLogoCss();

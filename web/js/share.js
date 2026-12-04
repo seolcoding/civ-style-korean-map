@@ -101,7 +101,7 @@ export async function saveMapPng({ map, overlay, caption, legend = {}, format = 
   g.font = `700 ${Math.round(21 * u)}px "Gowun Batang", serif`; g.fillStyle = C.pearl;
   const what = [caption.lens, caption.year, caption.city].filter(Boolean).join(" · ");
   const d = new Date(), date = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
-  const creditLine = [caption.credit ? `자료: ${caption.credit}` : "자료: 공공데이터 (알마낙 참고)", date].join("  ·  ");
+  const creditLine = [caption.credit ? `자료: ${caption.credit}` : "자료: 공공데이터 (연감 참고)", date].join("  ·  ");
   g.fillText(SITE.name, x, y1); x += g.measureText(SITE.name).width + 12 * u;
   if (sc) { // brand and scene title, then the caption, then lens · source · date
     g.font = `700 ${Math.round(17 * u)}px "Gowun Batang", serif`; g.fillStyle = C.nacre;

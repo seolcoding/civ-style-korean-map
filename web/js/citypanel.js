@@ -6,6 +6,7 @@ import { CARD_FORMATS } from "./formats.js";
 import { bandOf } from "./lenses.js";
 import { citySize } from "./banner.js";
 import { UI, OTHER_COLOR, CITIZEN_COLORS } from "./palettes.js";
+import { citizensHtml } from "./pictograms.js";
 
 // ---- citizens: the workforce as Civ specialists ----
 const CITIZEN = Object.fromEntries(Object.entries({
@@ -13,36 +14,6 @@ const CITIZEN = Object.fromEntries(Object.entries({
   science: ["학자·엔지니어", ["정보통신", "전문과학", "교육"]], culture: ["예술가·요리사", ["예술", "숙박"]], health: ["의료인", ["보건"]], other: ["그 밖의 시민", ["협회"]],
 }).map(([k, [name, inds]]) => [k, { name, inds, color: CITIZEN_COLORS[k] }]));
 const citGroup = (ind) => Object.keys(CITIZEN).find((g) => CITIZEN[g].inds.some((k) => ind.startsWith(k))) || "other";
-// the national workforce by group, once per city list
-const nationalJobs = new WeakMap();
-function natJobsOf(cities) {
-  let r = nationalJobs.get(cities);
-  if (!r) {
-    const natJobs = {};
-    for (const c of cities) for (const [ind, v] of Object.entries(c.jobs)) natJobs[citGroup(ind)] = (natJobs[citGroup(ind)] || 0) + v;
-    nationalJobs.set(cities, (r = { natJobs, natTotal: Object.values(natJobs).reduce((a, b) => a + b, 0) }));
-  }
-  return r;
-}
-function citizens(c, cities) {
-  const { natJobs, natTotal } = natJobsOf(cities);
-  const g = {};
-  for (const [ind, v] of Object.entries(c.jobs)) g[citGroup(ind)] = (g[citGroup(ind)] || 0) + v;
-  const tot = Object.values(g).reduce((a, b) => a + b, 0) || 1;
-  const total = Math.max(1, Math.min(30, citySize(c.population) * 2));
-  // largest-remainder apportionment of `total` pips
-  const keys = Object.keys(CITIZEN);
-  const raw = keys.map((k) => ((g[k] || 0) / tot) * total);
-  const n = raw.map(Math.floor);
-  let left = total - n.reduce((a, b) => a + b, 0);
-  raw.map((r, k) => [r - n[k], k]).sort((a, b) => b[0] - a[0]).forEach(([, k]) => { if (left > 0) { n[k]++; left--; } });
-  const pips = keys.flatMap((k, j) => Array(n[j]).fill(k));
-  const rows = keys.filter((k) => k !== "other").map((k) => {
-    const sh = (g[k] || 0) / tot, ns = (natJobs[k] || 0) / natTotal;
-    return { g: k, oneIn: sh ? Math.round(1 / sh) : null, natOneIn: Math.round(1 / ns), ratio: sh / ns };
-  });
-  return { total, pips, rows };
-}
 
 function tradeSec(c, cities, FL, ICON) {
   if (!FL) return "";
@@ -61,7 +32,66 @@ function tradeSec(c, cities, FL, ICON) {
   }
   const fr = FL.freight?.city?.[c.id];
   if (fr) rows.push(`<div class="row2"><span>화물</span><span>철도 화물 발송 ${fmtKo(fr.out)}t · 도착 ${fmtKo(fr.in)}t <small>(${FL.freight.year})</small></span></div>`);
-  return rows.length ? `<section class="cp-section" id="sec-trade"><h3>${ICON.trade} 교역로</h3><div class="infra">${rows.join("")}</div></section>` : "";
+  return rows.length ? `<section class="cp-section" id="sec-trade"><h3>${ICON.trade} 오가는 길</h3><div class="infra">${rows.join("")}</div></section>` : "";
+}
+
+// ---- 특화 산업: industries by location quotient (city share of jobs ÷ national share), like usaciv's Districts tab ----
+const IND_SHORT = { "농업 임업 및 어업": "농림어업", "전기 가스 증기 및 공기조절 공급업": "전기·가스", "수도 하수 및 폐기물처리 원료재생업": "수도·폐기물",
+  "도매 및 소매업": "도소매", "운수 및 창고업": "운수·창고", "숙박 및 음식점업": "숙박·음식점", "금융 및 보험업": "금융·보험", "전문과학기술서비스업": "전문·과학기술",
+  "사업시설관리 사업지원 및 임대 서비스업": "사업지원·임대", "교육서비스업": "교육", "보건업 및 사회복지 서비스업": "보건·복지",
+  "예술 스포츠 및 여가관련 서비스업": "예술·스포츠·여가", "협회 및 단체 수리 및 기타 개인서비스업": "협회·수리·개인" };
+const indShort = (ind) => IND_SHORT[ind] || ind.replace(/업$/, "");
+const LQ_HI = 1.2;
+// national jobs by industry (the same basis as scripts/specialize.py: shares of jobs_total), once per city list
+const nationalInd = new WeakMap();
+function natIndOf(cities) {
+  let r = nationalInd.get(cities);
+  if (!r) {
+    const by = {};
+    let total = 0;
+    for (const c of cities) { total += c.jobs_total || 0; for (const [ind, v] of Object.entries(c.jobs || {})) by[ind] = (by[ind] || 0) + v; }
+    nationalInd.set(cities, (r = { by, total }));
+  }
+  return r;
+}
+function industryLqSec(c, cities, { ICON, VT, vt }) {
+  const tot = c.jobs_total;
+  if (!tot || !c.jobs) return "";
+  const nat = natIndOf(cities);
+  const rows = Object.entries(c.jobs).filter(([ind, v]) => v > 0 && nat.by[ind]).map(([ind, v]) => {
+    const sh = v / tot, ns = nat.by[ind] / nat.total;
+    return { ind, v, sh, ns, lq: Math.round((sh / ns) * 10) / 10 }; // one decimal, as shown, so the highlight matches the figure
+  }).sort((a, b) => b.lq - a.lq || b.v - a.v).slice(0, 8);
+  if (!rows.length) return "";
+  const smax = Math.max(...rows.map((r) => Math.max(r.sh, r.ns)));
+  const hi = rows.filter((r) => r.lq >= LQ_HI);
+  const lead = hi.length
+    ? `전국 평균보다 ${LQ_HI}배 넘게 몰린 산업 <b>${hi.length}개</b> · 가장 몰린 곳은 <b>${indShort(hi[0].ind)}</b>로 전국의 <b>${hi[0].lq.toFixed(1)}배</b>입니다.`
+    : `전국 평균보다 ${LQ_HI}배 넘게 몰린 산업이 없습니다. 일자리가 전국과 비슷하게 퍼져 있습니다.`;
+  const sum = Object.values(c.jobs).reduce((a, b) => a + b, 0);
+  const coarse = sum < 20000 ? `<p class="lq-warn">종사자가 천 명 단위로 반올림된 값이라, 일자리가 적은 곳에서는 배수가 크게 흔들립니다.</p>` : "";
+  const trs = rows.map((r) => `<tr class="${r.lq >= LQ_HI ? "hi" : ""}"><th scope="row" title="${r.ind}">${indShort(r.ind)}</th><td>${fmtKo(r.v)}</td><td class="lq">${r.lq.toFixed(1)}</td>
+    <td class="sh" title="이 도시 ${(r.sh * 100).toFixed(1)}% · 전국 ${(r.ns * 100).toFixed(1)}%"><div class="sh-in"><span class="lq-bar"><i style="width:${((100 * r.sh) / smax).toFixed(1)}%"></i><b style="left:${((100 * r.ns) / smax).toFixed(1)}%"></b></span><small>${(r.sh * 100).toFixed(r.sh < 0.1 ? 1 : 0)}%</small></div></td></tr>`).join("");
+  const civ = (c.districts_civ || []).filter((d) => d.lq != null);
+  const civNote = civ.length ? `<div class="lq-civ">${ICON.factory}<span><small class="k">지도 위 구역 · 묶은 업종의 입지계수로 섬</small>${civ.map((d) => `<span class="d"><b>${d.name}</b> <small>${d.why}</small></span>`).join("")}</span></div>` : "";
+  return `<section class="cp-section" id="sec-lq"><h3>${ICON.factory} 특화 산업 <small>입지계수 순</small></h3>
+    <p class="lq-lead">${lead}</p>${coarse}
+    <table class="lq-table"><thead><tr><th scope="col">산업</th><th scope="col">종사자</th><th scope="col" title="이 도시의 산업 비중 ÷ 전국 비중 (입지계수)">×전국</th><th scope="col">비중 <small>| 전국</small></th></tr></thead><tbody>${trs}</tbody></table>
+    ${civNote}
+    <details class="lq-how"><summary>구역은 어떻게 정하나</summary><p>몇 산업을 묶은 입지계수가 문턱(상업 1.15 · 캠퍼스 1.25 · 산업·극장가·의료 1.3 · 물류 1.6 · 농어촌 3.0)을 넘고 종사자가 1,000명 이상이면 구역이 섭니다. 항만·비행장·대학 3곳 이상·세계유산도 구역이 됩니다.</p></details>
+    <p class="lq-src">통계청 기업생멸행정통계 시군구별 산업대분류 종사자${VT.jobs != null ? ` ${VT.jobs}` : ""} (KOSIS DT_6BD1135), 천 명 단위. ×전국 = 이 도시의 산업 비중 ÷ 전국 230개 시군구 합계의 비중.</p></section>`;
+}
+
+// ---- rank medals: a row of round medallions under the name (gold top 10, silver top 30, bronze top 80, else pewter) ----
+const MEDALS = [["population", "인구"], ["gold", "GRDP"], ["grdp_per_capita_manwon", "1인당 GRDP"], ["growth", "성장률"], ["science", "과학"]];
+const medalTier = (r) => (r <= 10 ? "gold" : r <= 30 ? "silver" : r <= 80 ? "bronze" : "pewter");
+function rankMedals(c, cities) {
+  const items = MEDALS.filter(([k]) => c.ranks?.[k] != null).map(([k, label]) => {
+    const r = c.ranks[k], of = cities.filter((x) => x.ranks?.[k] != null).length;
+    const tip = `${label}: 전국 ${of}개 시군구 중 ${r}위`;
+    return `<li class="medal ${medalTier(r)}" title="${tip}" aria-label="${tip}"><span class="m-disc"><small>#</small>${r}</span><span class="m-lbl">${label}</span></li>`;
+  });
+  return items.length ? `<ul class="cp-medals" aria-label="전국 순위">${items.join("")}</ul>` : "";
 }
 
 // ctx: { p (its 시도), cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, and the deferred TL, T, FL, LG }
@@ -80,7 +110,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const hmax = Math.max(...c.age_hist);
   const labels = ["0", "5", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "60", "65", "70", "75", "80", "85", "90", "95", "100+"];
   const pyr = c.age_hist.map((v, k) => ({ v, k })).reverse().map(({ v, k }) => `<div class="pyr-row ${k >= 13 ? "old" : ""}"><span>${labels[k]}</span><div class="b" style="width:${(100 * v / hmax).toFixed(1)}%"></div></div>`).join("");
-  const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 불가사의</h3><div class="districts">${c.wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : "";
+  const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 세계유산</h3><div class="districts">${c.wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : "";
   const her = Object.entries(c.heritage).map(([k, v]) => `${k} ${v}`).join(" · ");
   const powerByKind = {};
   for (const pw of c.power) { const k = (POWER[pw.source] || POWER.other)[2]; powerByKind[k] = (powerByKind[k] || 0) + pw.mw; }
@@ -96,10 +126,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const infraSec = infra ? `<section class="cp-section" id="sec-infra"><h3>시설과 유산</h3><div class="infra">${infra}</div></section>` : "";
   const title = c.title ? `<div class="cp-title" title="${c.title.why}">칭호 · ${c.title.name}</div>` : "";
   const civDistricts = (c.districts_civ || []).length ? `<section class="cp-section"><h3>${ICON.factory} 구역</h3><div class="civd">${c.districts_civ.map((d) => `<div class="civd-row"><span class="civd-ico" data-k="${d.key}"></span><b>${d.name}</b><small>${d.why}</small></div>`).join("")}${c.title ? `<div class="civd-title">칭호 <b>${c.title.name}</b> · ${c.title.why}</div>` : ""}</div></section>` : "";
-  const cit = citizens(c, cities);
-  const citSec = `<section class="cp-section"><h3>${ICON.people} 시민 ${cit.total}명 <small>일자리 ${fmt(c.jobs_total)}개를 ${cit.total}명으로 줄여 그림</small></h3>
-    <div class="pips">${cit.pips.map((g) => `<span class="pip${g === "other" ? " other" : ""}" style="background:${CITIZEN[g].color}" title="${CITIZEN[g].name}"></span>`).join("")}</div>
-    <div class="cit-rows">${cit.rows.map((r) => `<div class="cit-row"><span class="dot" style="background:${CITIZEN[r.g].color}"></span><span>${CITIZEN[r.g].name}</span><span>${r.oneIn ? `${r.oneIn}명 중 1명` : "–"}</span><small class="${r.ratio >= 1.5 ? "hi" : r.ratio <= 0.67 ? "lo" : ""}">전국 ${r.natOneIn}명 중 1명</small></div>`).join("")}</div></section>`;
+  const citSec = citizensHtml(c, { cities, CITIZEN, groupOf: citGroup, icon: ICON.people });
   // facts as label · value rows, grouped; the small line under a value is its rank and reference period
   const rk = (k) => (c.ranks?.[k] != null ? `${c.ranks[k]}위` : "");
   const pc1 = (v, d = 1) => (v * 100).toFixed(d) + "%", sg = (v) => (v > 0 ? "+" : "");
@@ -149,8 +176,9 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   return `<button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button>
     <header class="cp-banner"><div class="cp-head">${LG.cityLogo(c, "cp-logo")}<div class="cp-id"><h2>${c.name}</h2>
       <div class="prov"><button type="button" class="prov-link" data-prov="${p.id}" title="${p.name} 시도 패널 열기">${p.name}</button>${p.capital === c.id ? " · 도내 최대 도시" : ""}</div>${title}</div>
-      <div class="cp-size" title="도시 규모 (인구 1천 명의 2배수 단계)">${citySize(c.population)}</div>
+      <div class="cp-size" title="도시 규모 ${citySize(c.population)} (인구 1천 명의 2배수 단계) · 인구 ${fmt(c.population)}명">${citySize(c.population)}<small>${fmtKo(c.population)}</small></div>
       <button type="button" class="cp-close icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></div>
+    ${rankMedals(c, cities)}
     <div class="cp-actions">${Object.entries(CARD_FORMATS).map(([k, f]) => `<button type="button" class="ghost" data-card="${k}" title="${c.name} 순위 카드를 PNG로 저장">${lucide("image")}카드 ${f.label}</button>`).join("")}
       <button type="button" class="ghost" data-copy title="이 화면으로 오는 링크 복사">${lucide("link")}링크</button></div></header>
     <nav class="cp-nav" aria-label="패널 안에서 이동"></nav>
@@ -170,6 +198,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
     ${tradeSec(c, cities, FL, ICON)}
     ${trend}
     ${citSec}
+    ${industryLqSec(c, cities, { ICON, VT, vt })}
     <section class="cp-section" id="sec-jobs"><h3>업종별 종사자 <small>사업체 종사자 ${fmt(c.jobs_total)}명${vt("jobs_total")}</small></h3><div class="jobs">${jobRows}</div></section>
     ${LG.citySection(c)}
     ${infraSec}

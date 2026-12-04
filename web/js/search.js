@@ -84,6 +84,7 @@ export function initSearchBox({ input, list, cities, provinces, provById, cityBy
   try { if (!localStorage.getItem(INVITE_KEY)) input.parentElement.classList.add("invite"); } catch { /* private mode */ }
   input.addEventListener("focus", () => { input.parentElement.classList.remove("invite"); try { localStorage.setItem(INVITE_KEY, "1"); } catch { /* ignore */ } }, { once: true });
   input.addEventListener("focus", () => { if (!input.value.trim()) showBrowse(); });
+  let closes = 0; // counts close(), so a late dongs.json does not reopen a list that was closed meanwhile
   input.addEventListener("input", () => {
     const q = input.value.trim();
     if (!q) { showBrowse(); return; }
@@ -91,9 +92,11 @@ export function initSearchBox({ input, list, cities, provinces, provById, cityBy
     const find = () => { const { DONGS } = dongs(); const cs = searchCities(cities, q, DONGS ? 7 : 10); return DONGS ? [...cs, ...searchDongs(DONGS, q).filter((k) => cityByIdx[DONGS[k].city]).map((k) => ({ dong: k }))] : cs; };
     results = find();
     sel = 0; renderResults();
-    if (!dongs().DONGS) loadDongs().then(() => { if (dongs().DONGS && input.value.trim() === q) { results = find(); sel = Math.min(sel, results.length - 1); renderResults(); } });
+    // (not after the list was closed: an Enter, a pick or Esc before dongs.json arrives closes it for good)
+    const shut = closes;
+    if (!dongs().DONGS) loadDongs().then(() => { if (dongs().DONGS && input.value.trim() === q && closes === shut) { results = find(); sel = Math.min(sel, results.length - 1); renderResults(); } });
   });
-  const close = () => { results = []; renderResults(); };
+  const close = () => { closes++; results = []; renderResults(); };
   // a row that moves within the list keeps it open; one that goes somewhere closes it (and returns true)
   function pickResult(r) {
     if (r.prov || r.drill || r.back !== undefined) {
