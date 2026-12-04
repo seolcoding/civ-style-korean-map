@@ -28,6 +28,7 @@ import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
 import { makeLife } from "./life.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
+import { drawShields } from "./roadsigns.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -79,7 +80,7 @@ export async function main() {
     ...Object.keys(lazy).map(need),
   ]).then((r) => r.slice(0, 9)));
   // stand-ins until the deferred data arrives
-  let LY = { rivers: [], facilities: [], wonders: [], parks: [] }, FL = null, TR = null, VT = {}, T = null, TL = null, sources = [], AGGM = {};
+  let LY = { rivers: [], facilities: [], wonders: [], parks: [] }, SHIELDS = null, FL = null, TR = null, VT = {}, T = null, TL = null, sources = [], AGGM = {};
   let LG = { drawLayers: () => [], badge: () => false, drawPlaces: () => [], cityEntry: () => null, provEntry: () => null, drawCityEmblem: () => 0, drawProvEmblem: () => 0, tip: () => null,
     univTipLogo: () => "", cityLogo: () => "", citySection: () => "", decorateProvince: () => {} };
   handoff.app = true; stage(2); // this module draws from here on (boot.js stops)
@@ -338,7 +339,7 @@ export async function main() {
           ctx.closePath();
         }
         ctx.fillStyle = SURROUND_LAND; ctx.fill();
-        ctx.strokeStyle = "rgba(232,239,233,.3)"; ctx.lineWidth = 1 / s; ctx.stroke();
+        ctx.strokeStyle = "rgba(242,234,216,.3)"; ctx.lineWidth = 1 / s; ctx.stroke();
       }
       const grow = 1 + 0.6 / s; // overlap hexes slightly to hide seams
       const byColor = new Map();
@@ -379,7 +380,7 @@ export async function main() {
         for (let j = 0; j < arr.length; j += 4) { ctx.moveTo(arr[j], arr[j + 1]); ctx.lineTo(arr[j + 2], arr[j + 3]); }
         ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.stroke();
       };
-      lines(G.coastEdges, "rgba(232,239,233,.55)", zs > 6 ? 1.2 : 0.7);
+      lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
       // Civ roads (고속도로) and railroads (간선철도)
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       if (state.showRoads && zs >= 3.5) {
@@ -410,16 +411,16 @@ export async function main() {
       }
       // 시도 단위: no city borders, province borders drawn heavier over a dark casing
       if (zs > 3 && !unitP) lines(G.cityEdges, "rgba(20,20,20,.4)", zs > 10 ? 1.2 : 0.6);
-      if (unitP) lines(G.provEdges, "rgba(15,23,30,.6)", zs > 10 ? 5.5 : 4);
+      if (unitP) lines(G.provEdges, "rgba(20,17,12,.6)", zs > 10 ? 5.5 : 4);
       lines(G.provEdges, unitP ? "rgba(255,248,230,.95)" : "rgba(255,248,230,.85)", unitP ? (zs > 10 ? 3.4 : 2.2) : zs > 10 ? 3 : 1.6);
       if (state.highlight) for (const o of state.highlight) outlineCity(cityOfOwner(o), UI.pearl, 1.6);
-      if (state.dong) { outlineCells(state.dong.cells, "rgba(15,23,30,.85)", 5); outlineCells(state.dong.cells, UI.pearl, 2.2); }
+      if (state.dong) { outlineCells(state.dong.cells, "rgba(20,17,12,.85)", 5); outlineCells(state.dong.cells, UI.pearl, 2.2); }
       if (state.province) {
         const e = provOutline(state.province);
         ctx.beginPath();
         for (let j = 0; j < e.length; j += 4) { ctx.moveTo(e[j], e[j + 1]); ctx.lineTo(e[j + 2], e[j + 3]); }
         ctx.lineJoin = "round"; ctx.lineCap = "round";
-        ctx.strokeStyle = "rgba(15,23,30,.8)"; ctx.lineWidth = 6 / s; ctx.stroke();
+        ctx.strokeStyle = "rgba(20,17,12,.8)"; ctx.lineWidth = 6 / s; ctx.stroke();
         ctx.strokeStyle = "#9fd3c7"; ctx.lineWidth = 3 / s; ctx.stroke();
       }
       ctx = mainCtx;
@@ -449,11 +450,12 @@ export async function main() {
     const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected), focus: cityView.on ? { id: cityView.city.id, s, span: bridgeSpan } : null }) : []; // landmarks.js: bridges, towers, hanok …
     iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
     iconHits.unshift(...lmHits);
+    if (state.showRoads) iconHits.push(...drawShields(ctx, SHIELDS, { ...at, zs }));
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
     if (state.selected && !cityView.paint(ctx)) { // dark casing, then the nacre line (도시 뷰 paints its veil and glow instead)
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
-      outlineCells(state.selected.cells, "rgba(15,23,30,.9)", 6.5); outlineCells(state.selected.cells, UI.nacre, 3.2);
+      outlineCells(state.selected.cells, "rgba(20,17,12,.9)", 6.5); outlineCells(state.selected.cells, UI.nacre, 3.2);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     paintChips();
@@ -1422,6 +1424,7 @@ export async function main() {
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
+    loadOpt("road_shields").then((d) => { if (d) { SHIELDS = d; draw(); } }); // 고속국도 노선번호 표지 (roadsigns.js)
     Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); } }).catch(() => {});
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
     let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];

@@ -1,18 +1,20 @@
 /* One system for every surface. Tokens, type scale and rules are written up in web/DESIGN.md.
-   Identity: 옻칠 (lacquer) surfaces, 자개 (nacre) for the one accent, the hexagon for badges. Data colours live in
+   Identity: 옻칠·먹 (lacquer, ink) surfaces, 한지 (paper) text, 단청 bands and 장석 (brass) corners as ornament, 자개 (nacre) for the one accent, the hexagon for badges. Data colours live in
    js/palettes.js; the yield colours are mirrored here because CSS needs them too. */
 :root {
   /* surfaces */
-  --lacquer: #17222c; --lacquer-2: #1f2e3a; --lacquer-3: #2a3c4a; --ink: #0f171e;
+  --lacquer: #1c1915; --lacquer-2: #26221c; --lacquer-3: #352f26; --ink: #12100b;
   --sea-deep: #1b3a52;
-  --float: rgb(23 34 44 / .94);            /* panels that sit on the map */
-  --line: rgb(232 239 233 / .1);           /* hairlines inside a surface */
-  --line-strong: #2f4353;                  /* edges of a surface, control borders */
-  /* text: 13.8:1, 7.8:1 and 9.7:1 on --lacquer */
-  --pearl: #e8efe9; --pearl-dim: #a9b8b4; --nacre: #9fd3c7;
+  --float: rgb(28 25 21 / .94);            /* panels that sit on the map */
+  --line: rgb(242 234 216 / .1);           /* hairlines inside a surface */
+  --line-strong: #4a3f30;                  /* edges of a surface, control borders */
+  /* text: 15:1, 8.6:1 and 10.6:1 on --lacquer (한지 white, its dim, 자개) */
+  --pearl: #f2ead8; --pearl-dim: #bdb19a; --nacre: #9fd3c7;
   /* yields and their neighbours (js/palettes.js is the source) */
   --food: #ea9602; --production: #d15d4d; --gold: #f2dc4e; --science: #6ea4f4; --culture: #a66db3; --health: #68bf9b; --other: #6f7d86;
   --warn: #f58860;
+  /* 단청 (dancheong) and 장석 (brass fittings): ornament only, never data */
+  --dan-green: #2f8a6c; --dan-blue: #2d5f8f; --dan-red: #c2402b; --dan-yellow: #e0b13a; --dan-white: #f4ecd8; --brass: #b8924a;
   /* shape: 4px for controls, 8px for surfaces, the hexagon for badges, a full round only for the play button and toast */
   --r-1: 4px; --r-2: 8px;
   --radius-s: var(--r-1); --radius-l: var(--r-2); /* names used by logos.css */
@@ -60,7 +62,7 @@ a { color: var(--nacre); text-underline-offset: 3px; }
 .icon-btn:hover { background: var(--lacquer-3); color: var(--pearl); }
 input[type="search"], select { background: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-1); padding: 0 10px; min-height: var(--tap); }
 input[type="search"]::placeholder { color: var(--pearl-dim); opacity: 1; }
-input[type="search"]:hover, select:hover { border-color: #456073; }
+input[type="search"]:hover, select:hover { border-color: #6a5940; }
 input[type="checkbox"] { width: 15px; height: 15px; margin: 0; flex: none; }
 .check, .toggle, .tb-chg { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--t-ui); }
 kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6px; font: 600 var(--t-small) var(--font-ui); background: var(--lacquer-2); border: 1px solid var(--line-strong); border-radius: var(--r-1); }
@@ -114,7 +116,7 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 .scene-item b { display: block; font-weight: 600; }
 .scene-item small { display: block; color: var(--pearl-dim); font-size: var(--t-small); line-height: 1.4; white-space: normal; }
 .scene-item[aria-current="true"] b { color: var(--nacre); }
-.scrim { position: fixed; inset: 0; z-index: 11; background: rgb(8 12 16 / .55); }
+.scrim { position: fixed; inset: 0; z-index: 11; background: rgb(10 8 5 / .55); }
 
 /* ---- stage ---- */
 #stage { position: relative; overflow: hidden; }
@@ -190,7 +192,7 @@ body:not(.live) :is(#lens-dock, #minimap) { visibility: hidden; }
 .bands i { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
 #legend .ramp { position: relative; }
 .ramp-ref { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px dashed #fff; margin-left: -1px; filter: drop-shadow(0 0 1px #000); }
-.hm-ref { border-left: 1px dashed rgb(232 239 233 / .7); bottom: 0; }
+.hm-ref { border-left: 1px dashed rgb(242 234 216 / .7); bottom: 0; }
 .lg-dir { margin-top: var(--s-1); color: var(--pearl-dim); line-height: 1.45; text-wrap: pretty; }
 .lg-ref { color: var(--pearl); white-space: nowrap; }
 .lg-ref i { display: inline-block; height: 10px; border-left: 2px dashed #fff; margin-right: 5px; vertical-align: -1px; }
@@ -216,13 +218,13 @@ body:not(.live) :is(#lens-dock, #minimap) { visibility: hidden; }
 /* histogram over the ramp: bars share the ramp's colours; hovering or brushing filters the map */
 .hist { position: relative; display: flex; align-items: flex-end; height: 44px; margin-bottom: 2px; cursor: crosshair; touch-action: none; user-select: none; }
 .hb { flex: 1; height: 100%; display: flex; align-items: flex-end; padding: 0 .5px; }
-.hb i { display: block; width: 100%; border-radius: 1px 1px 0 0; pointer-events: none; border-top: 1.5px solid rgb(232 239 233 / .6); }
+.hb i { display: block; width: 100%; border-radius: 1px 1px 0 0; pointer-events: none; border-top: 1.5px solid rgb(242 234 216 / .6); }
 .hb i[style*="height:0%"] { border-top: 0; }
 .hb.off i { opacity: .22; }
 .hm { position: absolute; top: -2px; bottom: -12px; width: 0; border-left: 2px solid #fff; margin-left: -1px; pointer-events: none; filter: drop-shadow(0 0 1px #000); }
 .hm-sel { border-left-color: var(--nacre); }
 .hist.strip { border-bottom: 1px solid var(--line); }
-.sd { position: absolute; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(232 239 233 / .7); pointer-events: none; }
+.sd { position: absolute; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(242 234 216 / .7); pointer-events: none; }
 .sd.off { opacity: .22; }
 .hist-read { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); min-height: 22px; margin-top: var(--s-1); color: var(--pearl-dim); }
 .hr-clear { min-height: 22px; padding: 0 var(--s-2); background: none; border: 1px solid var(--line-strong); border-radius: var(--r-1); font-size: var(--t-meta); }
@@ -245,12 +247,12 @@ body:not(.live) :is(#lens-dock, #minimap) { visibility: hidden; }
 /* categorical and bivariate keys */
 .cats { display: grid; gap: 6px; }
 .cats li { display: grid; grid-template-columns: 12px auto 1fr; gap: var(--s-2); align-items: center; }
-.cats i, .bv-key i, .flow-key i { width: 12px; height: 12px; border-radius: 2px; flex: none; box-shadow: inset 0 0 0 1px rgb(232 239 233 / .25); }
+.cats i, .bv-key i, .flow-key i { width: 12px; height: 12px; border-radius: 2px; flex: none; box-shadow: inset 0 0 0 1px rgb(242 234 216 / .25); }
 .cats b { font-weight: 600; }
 .cats span { color: var(--pearl-dim); text-align: right; }
 .bivar { display: flex; gap: var(--s-4); align-items: center; color: var(--pearl-dim); }
 .bv-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 2px; width: 84px; height: 84px; margin: 3px 0; }
-.bv-grid i { display: block; border-radius: 2px; box-shadow: inset 0 0 0 1px rgb(232 239 233 / .14); }
+.bv-grid i { display: block; border-radius: 2px; box-shadow: inset 0 0 0 1px rgb(242 234 216 / .14); }
 .bv-y, .bv-x { display: block; white-space: nowrap; font-size: var(--t-meta); }
 .bv-x { text-align: right; }
 .bv-key { display: grid; gap: var(--s-1); }
@@ -329,8 +331,8 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .cmp-table td.top .cmp-bar { opacity: 1; }
 #timebar:not([hidden]) ~ #hint { display: none; }
 /* the tip lets the map show through: ink at 80% with a blur keeps pearl-dim text above 4.5:1 on the lightest tile */
-#tooltip { position: absolute; z-index: 4; pointer-events: none; max-width: 224px; padding: 6px 10px; background: rgb(15 23 30 / .8); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2);
-  border: 1px solid rgb(232 239 233 / .16); border-radius: var(--r-1); font-size: var(--t-small); line-height: 1.45; text-shadow: 0 1px 2px rgb(0 0 0 / .55); }
+#tooltip { position: absolute; z-index: 4; pointer-events: none; max-width: 224px; padding: 6px 10px; background: rgb(18 16 11 / .8); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2);
+  border: 1px solid rgb(242 234 216 / .16); border-radius: var(--r-1); font-size: var(--t-small); line-height: 1.45; text-shadow: 0 1px 2px rgb(0 0 0 / .55); }
 #tooltip.chip { z-index: 11; border-color: rgb(159 211 199 / .5); } /* after a tap: above the sheet's edge, gone in two seconds */
 #tooltip .t-more { margin-top: var(--s-1); padding-top: var(--s-1); border-top: 1px solid var(--line); }
 #tooltip .t-band { font-weight: 400; color: var(--nacre); }
@@ -371,7 +373,7 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .medal.gold .m-disc { --m1: #fff6c4; --m2: #e3b934; --m3: #8a6510; --mi: #3a2a04; }
 .medal.silver .m-disc { --m1: #ffffff; --m2: #bfc8cf; --m3: #6d7880; --mi: #20282e; }
 .medal.bronze .m-disc { --m1: #ffd9b8; --m2: #c27a45; --m3: #6e3a17; --mi: #2e1606; }
-.medal.pewter .m-disc { --m1: #aab4b8; --m2: #5f6b71; --m3: #343d43; --mi: #e8efe9; }
+.medal.pewter .m-disc { --m1: #aab4b8; --m2: #5f6b71; --m3: #343d43; --mi: #f2ead8; }
 .m-lbl { font-size: var(--t-meta); color: var(--pearl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .cp-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 /* 도시 뷰 (cityview.js): the eyebrow over the city's name, a gold-green rule down the panel's edge, the button lit */
@@ -524,7 +526,7 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 /* ---- dialogs: one shell (sticky title bar with a close button, scrolling body) ---- */
 dialog.sheet { width: min(960px, calc(100vw - 32px)); max-height: min(88dvh, 900px); padding: 0; overflow: hidden; background: var(--lacquer); color: var(--pearl); border: 1px solid var(--line-strong); border-radius: var(--r-2); }
 dialog.sheet[open] { display: flex; flex-direction: column; }
-dialog.sheet::backdrop { background: rgb(8 12 16 / .6); }
+dialog.sheet::backdrop { background: rgb(10 8 5 / .6); }
 dialog#explorer-dialog { width: min(1400px, calc(100vw - 32px)); }
 dialog#help-dialog { width: min(480px, calc(100vw - 32px)); }
 dialog#quiz-dialog { width: min(560px, calc(100vw - 32px)); }
@@ -814,6 +816,55 @@ body.panel-open .t3-btn { right: calc(var(--panel-w) + var(--gap)); }
 @media (max-width: 760px) {
   .t3-btn, body.panel-open .t3-btn { top: auto; right: var(--gap); bottom: calc(var(--rail-h) + var(--legend-h, 0px) + 2 * var(--gap)); min-width: 44px; min-height: 44px; }
   body.panel-open .t3-btn, body:has(#scene-strip:not([hidden])) .t3-btn { display: none; }
+}
+
+/* ---- 한국풍 장식: 단청 띠, 장석 모서리, 한지 결 ----
+   Ornament sits on the frame of a surface and never on data. 단청 band: the 머리초 colour run (뇌록·청·주·황) between
+   white 휘 lines, on the top bar's lower edge and on every dialog's top. 장석: brass L-fittings at the four corners of the
+   panels that float on the map, the way a 반닫이 chest is bound. 한지: a faint paper grain on the same panels. */
+:root {
+  --dancheong: repeating-linear-gradient(90deg,
+    var(--dan-green) 0 14px, var(--dan-white) 14px 15px, var(--dan-red) 15px 21px, var(--dan-white) 21px 22px,
+    var(--dan-blue) 22px 36px, var(--dan-white) 36px 37px, var(--dan-yellow) 37px 41px, var(--dan-white) 41px 42px);
+  --c: var(--brass); --cl: 11px; --cw: 2px;
+  --jangseok:
+    linear-gradient(var(--c), var(--c)) top left / var(--cl) var(--cw) no-repeat, linear-gradient(var(--c), var(--c)) top left / var(--cw) var(--cl) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--cl) var(--cw) no-repeat, linear-gradient(var(--c), var(--c)) top right / var(--cw) var(--cl) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--cl) var(--cw) no-repeat, linear-gradient(var(--c), var(--c)) bottom left / var(--cw) var(--cl) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--cl) var(--cw) no-repeat, linear-gradient(var(--c), var(--c)) bottom right / var(--cw) var(--cl) no-repeat;
+  --hanji: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .06' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .91 0 0 0 0 .82 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+#topbar { position: relative; border-bottom: 1px solid var(--brass); }
+#topbar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 4px; background: var(--dancheong); border-bottom: 1px solid rgb(10 8 5 / .6); pointer-events: none; }
+.brand-name { letter-spacing: .02em; }
+#lens-dock, #legend, #timebar, #scene-strip, #hint { background: var(--jangseok), var(--hanji), var(--float); border-color: #574a37; }
+#lens-dock { background-attachment: local, local, local, local, local, local, local, local, scroll, scroll; }
+.stages { background: var(--hanji), var(--float); }
+#minimap { border: 1px solid var(--brass); box-shadow: 0 0 0 3px rgb(28 25 21 / .9), 0 0 0 4px #574a37; }
+.dock-filter { background: var(--hanji), var(--lacquer); }
+/* the open lens: a 주칠 (vermilion lacquer) mark down its left edge, like a 서표 ribbon */
+.lens-btn[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--dan-red), inset 0 0 0 1px rgb(184 146 74 / .55); }
+.dock-group > summary h3 { font-family: var(--font-title); letter-spacing: .02em; }
+#nation-yields .yield[aria-pressed="true"]::after { height: 3px; }
+/* dialogs: a 단청 band over the head, the head on paper grain with 띠살 (vertical lattice) faintly behind the title */
+dialog.sheet { border-color: #574a37; background: var(--hanji), var(--lacquer); }
+dialog.sheet[open]::before { content: ""; flex: none; height: 5px; background: var(--dancheong); border-bottom: 1px solid var(--brass); }
+.dlg-head { border-bottom-color: rgb(184 146 74 / .45);
+  background: repeating-linear-gradient(90deg, rgb(242 234 216 / .035) 0 1px, transparent 1px 9px), var(--lacquer-2); }
+.dlg-head h2 { letter-spacing: .02em; }
+.dlg-head h2::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; vertical-align: 2px; background: var(--dan-red); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--lacquer-2), 0 0 0 3px var(--brass); }
+dialog h3 { color: var(--dan-yellow); }
+/* the city panel: 단청 band across its top, brass hairline down its edge */
+#city-panel { border-left: 1px solid #574a37; }
+#city-panel::before { content: ""; position: sticky; top: 0; z-index: 2; display: block; height: 4px; background: var(--dancheong); }
+.cp-banner { background: repeating-linear-gradient(90deg, rgb(242 234 216 / .03) 0 1px, transparent 1px 9px); }
+.cp-banner h2 { letter-spacing: .02em; }
+/* controls: brass on hover instead of mint */
+.ghost:hover, .site-foot:hover { border-color: var(--brass); }
+.menu, #search-results { border-color: #574a37; background: var(--hanji), var(--lacquer-2); }
+#tooltip { border-color: rgb(184 146 74 / .5); }
+@media (max-width: 720px) {
+  #lens-dock, #legend, #timebar, #scene-strip, #hint { --cl: 8px; }
 }
 
 /* 도시 뷰's little moving things (life.js), over the map and under everything else */

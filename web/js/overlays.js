@@ -11,7 +11,7 @@ export function indexFacilities(facilities) { const m = new Map(); for (const f 
 // ---- one screen-space registry per frame: a box is placed only where nothing placed before it sits ----
 // `boxes` lists what was placed as { kind, name, box: [x0, y0, x1, y1], priority }; `raw` is every taken rectangle,
 // the floating panels included (the form logos.js takes as `avoid`). tryPlace(box, kind, name) claims a free box.
-export const PRIO = { ui: 0, wonder: 1, selected: 2, banner: 3, pin: 3, label: 4, landmark: 5, site: 5, facility: 6, logo: 7 };
+export const PRIO = { ui: 0, wonder: 1, selected: 2, banner: 3, pin: 3, label: 4, landmark: 5, site: 5, facility: 6, shield: 6, logo: 7 };
 export function makePlacer(ui = [], vw = 0, vh = 0) {
   const raw = ui.slice(), boxes = [];
   const free = (b) => !raw.some((p) => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
@@ -66,11 +66,11 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
     } else if (!placer.tryPlace([x - tw / 2 - 3, y - size / 2 - 2, x + tw / 2 + 3, y + size / 2 + 2], "label", l.text)) continue;
     if (dotted) { // the island itself: a small ring so 독도 can be found at any zoom
       ctx.beginPath(); ctx.arc(x, y, l.text === "독도" ? 3.2 : 2.4, 0, Math.PI * 2);
-      ctx.fillStyle = "#e8efe9"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
+      ctx.fillStyle = "#f2ead8"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
     }
     if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = "6px"; }
-    else if (country) ctx.fillStyle = "rgba(232,239,233,.42)";
-    else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = "#e8efe9"; }
+    else if (country) ctx.fillStyle = "rgba(242,234,216,.42)";
+    else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = "#f2ead8"; }
     ctx.fillText(l.text, tx, ty);
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   }
@@ -95,7 +95,7 @@ export function drawIcons(ctx, { toScreen, vw, vh, s, G, LG, LY, placer, wonderS
       for (const [lx, ly, al] of [[x, y + r + 8, "center"], [x, y - r - 8, "center"], [x + r + 4, y, "left"], [x - r - 4, y, "right"]]) {
         const x0 = al === "center" ? lx - tw / 2 : al === "left" ? lx : lx - tw;
         if (!placer.tryPlace([x0 - 2, ly - 7, x0 + tw + 2, ly + 7], "label", w.name)) continue;
-        ctx.textAlign = al; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,23,30,.85)"; ctx.strokeText(w.name, lx, ly);
+        ctx.textAlign = al; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.85)"; ctx.strokeText(w.name, lx, ly);
         ctx.fillStyle = "#f1dc96"; ctx.fillText(w.name, lx, ly);
         break;
       }
@@ -141,7 +141,7 @@ export function drawIcons(ctx, { toScreen, vw, vh, s, G, LG, LY, placer, wonderS
     for (const [px, py] of spots(x, y)) {
       if (!placer.tryPlace([px - rr, py - rr, px + rr, py + rr], "facility", n > 1 ? `대학 ${n}곳` : g.list[0].name)) continue;
       if (n > 1) { badge(px, py, uch, ucolor, rr); ctx.font = "700 9px Pretendard Variable, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.beginPath(); ctx.arc(px + rr * 0.8, py - rr * 0.8, 6.5, 0, Math.PI * 2); ctx.fillStyle = "#0f171e"; ctx.fill(); ctx.strokeStyle = ucolor; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = "#e8efe9"; ctx.fillText(String(n), px + rr * 0.8, py - rr * 0.8 + 0.5);
+        ctx.beginPath(); ctx.arc(px + rr * 0.8, py - rr * 0.8, 6.5, 0, Math.PI * 2); ctx.fillStyle = "#12100b"; ctx.fill(); ctx.strokeStyle = ucolor; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = "#f2ead8"; ctx.fillText(String(n), px + rr * 0.8, py - rr * 0.8 + 0.5);
         iconHits.push({ x: px, y: py, r: rr, unis: g.list });
       } else { LG.badge(ctx, g.list[0], px, py, r, ucolor, inkOn(ucolor), s) || badge(px, py, uch, ucolor, r); iconHits.push({ x: px, y: py, r, f: g.list[0] }); }
       break;

@@ -97,8 +97,8 @@ export function makeDongChips({ G, dongs }) {
       for (const c of out) {
         const [x0, y0, x1, y1] = c.box, ym = (y0 + y1) / 2;
         ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, H / 2);
-        ctx.fillStyle = c.on ? "rgba(31,46,58,.96)" : "rgba(15,23,30,.84)"; ctx.fill();
-        ctx.strokeStyle = c.on ? UI.nacre : "rgba(232,239,233,.28)"; ctx.lineWidth = c.on ? 1.6 : 1; ctx.stroke();
+        ctx.fillStyle = c.on ? "rgba(53,47,38,.96)" : "rgba(20,17,12,.84)"; ctx.fill();
+        ctx.strokeStyle = c.on ? UI.nacre : "rgba(242,234,216,.28)"; ctx.lineWidth = c.on ? 1.6 : 1; ctx.stroke();
         let x = x0 + PADX;
         const pict = (name) => {
           ctx.save(); ctx.translate(x, ym - ICON / 2); ctx.scale(ICON / 24, ICON / 24);
