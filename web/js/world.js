@@ -231,3 +231,44 @@ export function terrainColor(W, TBASE, builtUp, i) {
   if (builtUp(i)) c = mix(c, [120, 116, 110], W.pop ? Math.min(0.8, 0.35 + Math.max(0, Math.log10(W.pop[i] / W.hex_km2 / 1500)) * 0.35) : 0.5);
   return rgb(c);
 }
+
+// The canvases are drawn at the screen's pixel density, but no finer than 2: phones report 2.6–3.5, and at 3 the map has
+// 2.25 times the pixels of 2 to fill, blit and blur on every frame for a difference the eye does not see on hexes.
+export const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+
+// A border array (x0, y0, x1, y1 per side, as edges() and parks() make them) as one Path2D in world units, the sides
+// joined end to end into runs. Stroking a few hundred runs instead of tens of thousands of loose segments is most of the
+// cost of the borders on a phone, and the path is built once instead of on every drawing. Cached per array.
+const edgePaths = new WeakMap();
+export function edgePath(arr) {
+  let p = edgePaths.get(arr);
+  if (p) return p;
+  const n = arr.length / 4, key = (x, y) => Math.round(x * 512) * 4194304 + Math.round(y * 512); // (a number: x, y < 8192 world units)
+  const at = new Map(), used = new Uint8Array(n);
+  const add = (k, j) => { const l = at.get(k); if (l) l.push(j); else at.set(k, [j]); };
+  for (let j = 0; j < n; j++) { add(key(arr[4 * j], arr[4 * j + 1]), j); add(key(arr[4 * j + 2], arr[4 * j + 3]), j); }
+  // from point (x, y), an unused side that touches it, and its far end
+  const next = (x, y) => {
+    const l = at.get(key(x, y)); if (!l) return null;
+    for (const j of l) if (!used[j]) {
+      used[j] = 1;
+      const a = key(arr[4 * j], arr[4 * j + 1]) === key(x, y);
+      return a ? [arr[4 * j + 2], arr[4 * j + 3]] : [arr[4 * j], arr[4 * j + 1]];
+    }
+    return null;
+  };
+  p = new Path2D();
+  for (let j = 0; j < n; j++) {
+    if (used[j]) continue;
+    used[j] = 1;
+    const run = [[arr[4 * j], arr[4 * j + 1]], [arr[4 * j + 2], arr[4 * j + 3]]];
+    for (let q; (q = next(...run[run.length - 1])); ) run.push(q);
+    const back = [];
+    for (let q; (q = next(...(back.length ? back[back.length - 1] : run[0]))); ) back.push(q);
+    const pts = back.reverse().concat(run);
+    p.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]);
+  }
+  edgePaths.set(arr, p);
+  return p;
+}
