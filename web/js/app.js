@@ -20,6 +20,7 @@ import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
+import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
 import { stage, stagesDone, handoff } from "./stages.js";
@@ -455,28 +456,14 @@ export async function main() {
     drawMinimapView();
   }
 
+  const sprites = makeSprites(W);
   function drawGlyphs(r0, r1, c0, c1) {
     const s = cam.s;
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const i = r * W.cols + c; if (W.owner[i] < 0) continue;
       const t = W.terrain[i], x = G.cx[i], y = G.cy[i];
       if (builtUp(i)) { buildings.draw(ctx, i, s, dpr); continue; } // blocks of a built-up district (buildings.js)
-      if (t === 5) {
-        ctx.beginPath(); ctx.moveTo(x - 0.55, y + 0.35); ctx.lineTo(x - 0.1, y - 0.45); ctx.lineTo(x + 0.15, y - 0.05); ctx.lineTo(x + 0.3, y - 0.25); ctx.lineTo(x + 0.6, y + 0.35); ctx.closePath();
-        ctx.fillStyle = "rgba(70,62,55,.55)"; ctx.fill();
-        if (W.feature[i] === 2) { ctx.beginPath(); ctx.moveTo(x - 0.26, y - 0.15); ctx.lineTo(x - 0.1, y - 0.45); ctx.lineTo(x + 0.04, y - 0.18); ctx.closePath(); ctx.fillStyle = "#f4f6f7"; ctx.fill(); }
-      } else if (W.feature[i] === 1) {
-        ctx.fillStyle = "rgba(28,60,32,.55)";
-        for (const [ox, oy] of [[-0.35, 0.05], [0.0, -0.25], [0.32, 0.1], [0.02, 0.32]]) {
-          ctx.beginPath(); ctx.moveTo(x + ox, y + oy - 0.22); ctx.lineTo(x + ox + 0.14, y + oy + 0.1); ctx.lineTo(x + ox - 0.14, y + oy + 0.1); ctx.closePath(); ctx.fill();
-        }
-      } else if (t === 4) {
-        ctx.beginPath(); ctx.arc(x, y + 0.35, 0.45, Math.PI * 1.15, Math.PI * 1.85); ctx.strokeStyle = "rgba(50,55,30,.5)"; ctx.lineWidth = 1.5 / s; ctx.stroke();
-      } else if (t === 2 && s > 16) {
-        ctx.strokeStyle = "rgba(230,215,120,.45)"; ctx.lineWidth = 1 / s; ctx.beginPath();
-        for (const oy of [-0.2, 0.05, 0.3]) { ctx.moveTo(x - 0.35, y + oy); ctx.lineTo(x + 0.35, y + oy); }
-        ctx.stroke();
-      }
+      sprites.draw(ctx, i, x, y, s * dpr); // illustrated terrain (terrainsprites.js)
     }
   }
 
