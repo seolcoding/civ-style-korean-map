@@ -1,5 +1,5 @@
 import { lucide } from "./icons.js";
-import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
+import { fmt, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
 import { initQuiz } from "./quiz.js";
@@ -10,6 +10,7 @@ import { makeDongs, dongTableHtml } from "./dongs.js";
 import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
 import { placeBanners } from "./banners.js";
 import { initDock } from "./dock.js";
+import { initYieldBar } from "./yieldbar.js";
 import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
 import { initLegend, lensT, lensInv } from "./legend.js";
 import { initHashState, parseHash } from "./hashstate.js";
@@ -983,6 +984,7 @@ export async function main() {
   // map keeps the lens it shows until they arrive, then switches. Another press in the meantime wins.
   const needsOf = (L) => L.needs || (L.series?.hex ? ["pop"] : []);
   let pendingLens = null;
+  let yieldBar = null; // the top bar's nation totals (yieldbar.js), set up with the top bar below
   function setLens(id) {
     const L0 = lenses.find((l) => l.id === id), miss = L0 ? needsOf(L0).filter((k) => W.has(k) && !W.ready(k)) : [];
     if (miss.length) {
@@ -998,7 +1000,7 @@ export async function main() {
     pendingLens = null;
     const changed = id !== state.lens;
     state.lens = id;
-    dock.press(id); dock.reveal(id);
+    dock.press(id); dock.reveal(id); yieldBar?.sync(id);
     const L = lenses.find((l) => l.id === id);
     if (timebar) timebar.sync();
     syncUnit();
@@ -1145,9 +1147,8 @@ export async function main() {
 
 
   // ---- top bar ----
-  $("#nation-yields").innerHTML = `<span class="yield" title="주민등록인구 ${nation.vintage.population}">${ICON.people}<b>${fmtKo(nation.population)}</b><small>명</small></span>` +
-    Object.entries(YIELDS).map(([k, Y]) => `<span class="yield" title="${Y.name}: ${Y.what}">${ICON[k]}<b>${k === "gold" ? fmtWon(nation[k]) : fmtKo(nation[k])}</b><small>${k === "gold" ? "" : Y.unit}</small></span>`).join("") +
-    `<span class="yield muted" title="중위연령">중위 ${nation.median_age}세</span>`;
+  yieldBar = initYieldBar({ el: $("#nation-yields"), nation, YIELDS, ICON, lenses, setLens });
+  yieldBar.sync(state.lens);
 
   // ---- search ----
   const input = $("#search");
@@ -1176,6 +1177,7 @@ export async function main() {
     ] },
     { title: "렌즈", rows: [
       { keys: ["[", "]"], show: ["[", "]"], label: "이전 · 다음 렌즈", run: (e) => stepLens(e.key === "[" ? -1 : 1) },
+      { keys: ["l", "L", "ㅣ"], show: ["L"], label: "다음 렌즈로 넘기기 (끝에서 처음으로)", run: () => stepLens(1) },
       ...(flowKeys.length ? [{ keys: flowKeys.map((_, k) => String(k + 1)).slice(0, 9), show: ["1", String(Math.min(9, flowKeys.length))], sep: "–",
         label: `교역로 켜고 끄기 (${flowKeys.map((k, i) => `${i + 1} ${flows.MODES[k].name}`).join(", ")})`, run: (e) => { const m = flowKeys[+e.key - 1]; setFlow(flows.mode === m ? null : m); } }] : []),
     ] },
