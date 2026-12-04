@@ -80,6 +80,9 @@ test("world grid: arrays sized, owners valid, city centres owned by the city", (
   });
   const popSum = W.pop.reduce((a, b) => a + (b || 0), 0);
   if (Math.abs(popSum - D.nation.population) / D.nation.population > 0.02) problems.push(`hex pop sum ${popSum} vs nation ${D.nation.population}`);
+  // each city's hexes hold its own population (a 행정동 across a city border must not land on the neighbour's hexes)
+  const byOwner = new Map(); W.owner.forEach((o, j) => { if (o != null && o >= 0) byOwner.set(o, (byOwner.get(o) || 0) + (W.pop[j] || 0)); });
+  D.cities.forEach((c, k) => { const h = byOwner.get(k) || 0; if (Math.abs(h - c.population) / c.population > 0.005) problems.push(`${c.name}: hex pop ${Math.round(h)} vs ${c.population}`); });
   expect(problems).toEqual([]);
 });
 
