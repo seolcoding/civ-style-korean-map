@@ -65,8 +65,14 @@ export function makeLandmarks(doc, cityName = () => "") {
     const hits = [], s = focus.s, mine = items.filter((lm) => lm.city === focus.id);
     // landmarks that share a tile stand side by side on it, a little smaller
     const share = new Map();
-    for (const lm of mine) if (!isBridge(lm.sprite)) { const a = share.get(lm.cell) || []; a.push(lm); share.set(lm.cell, a); }
-    for (const lm of mine) {
+    // (at most three a tile, the best known first: items are sorted by tier, so local spots give way to the famous)
+    const shown = mine.filter((lm) => {
+      if (isBridge(lm.sprite)) return true;
+      const a = share.get(lm.cell) || [];
+      if (a.length >= 3) return false;
+      a.push(lm); share.set(lm.cell, a); return true;
+    });
+    for (const lm of shown) {
       const bridge = isBridge(lm.sprite) && lm.line, sp = bridge ? focus.span?.(lm) || [-0.12, 1.12] : null, mid = sp ? (sp[0] + sp[1]) / 2 : 0;
       const mates = bridge ? [lm] : share.get(lm.cell), n = mates.length, j = mates.indexOf(lm);
       const [cx, cy] = bridge ? toScreen(lm.line[0] + (lm.line[2] - lm.line[0]) * mid, lm.line[1] + (lm.line[3] - lm.line[1]) * mid)
