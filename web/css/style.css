@@ -415,13 +415,21 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .civd-ico[data-k="harbor"] { background: #56b4e9; } .civd-ico[data-k="aerodrome"] { background: #9aa7ae; } .civd-ico[data-k="logistics"] { background: #bbcc33; }
 .civd-title { margin-top: var(--s-1); padding-top: var(--s-2); border-top: 1px solid var(--line); color: var(--pearl-dim); font-size: var(--t-small); }
 .civd-title b { color: var(--pearl); }
-.pips { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: var(--s-3); }
-.pip { width: 12px; height: 14px; clip-path: var(--hex); }
-.pip.other { background: none !important; box-shadow: none; clip-path: none; border: 1.5px solid var(--other); border-radius: 50%; width: 11px; height: 11px; margin: 1.5px .5px; }
-.cit-rows { display: grid; gap: 5px; font-size: var(--t-small); }
-.cit-row { display: grid; grid-template-columns: 10px minmax(0, 104px) minmax(0, 84px) minmax(0, 1fr); gap: var(--s-2); align-items: center; }
-.cit-row .dot { width: 9px; height: 10px; clip-path: var(--hex); }
-.cit-row small { color: var(--pearl-dim); font-size: var(--t-meta); } .cit-row small.hi { color: var(--nacre); } .cit-row small.lo { color: var(--warn); }
+/* 시민 (pictograms.js): rows of figures, the national mix under them, then a legend */
+.pg-block + .pg-block { margin-top: var(--s-4); }
+.pg-block h4 { display: flex; align-items: baseline; gap: 6px; margin: 0 0 var(--s-2); font-size: var(--t-small); font-weight: 600; color: var(--pearl); }
+.pg-block h4 small { font-weight: 400; color: var(--pearl-dim); font-size: var(--t-meta); }
+.pg-row { display: block; width: 100%; height: auto; max-width: 360px; }
+.pg-nat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; max-width: 360px; margin-top: 4px; font-size: var(--t-meta); color: var(--pearl-dim); }
+.pg-bar { display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: var(--lacquer-3); }
+.pg-bar i { display: block; height: 100%; }
+.pg-bar i + i { box-shadow: -1px 0 0 var(--lacquer); }
+.pg-note { margin: var(--s-2) 0 var(--s-1); font-size: var(--t-meta); color: var(--pearl-dim); }
+.pg-key { display: flex; flex-wrap: wrap; gap: 3px var(--s-3); font-size: var(--t-meta); }
+.pg-key span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pg-key i { width: 8px; height: 8px; border-radius: 2px; }
+.pg-key b { font-weight: 600; }
+.pg-key small { color: var(--pearl-dim); } .pg-key small.hi { color: var(--nacre); } .pg-key small.lo { color: var(--warn); }
 .sparks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3) var(--s-4); }
 .spark .k { font-size: var(--t-small); color: var(--pearl-dim); }
 .spark .k small { margin-left: var(--s-1); font-size: var(--t-meta); }
