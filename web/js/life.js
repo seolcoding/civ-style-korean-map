@@ -1,0 +1,289 @@
+// 도시 뷰의 작은 생활: while one 시군구 is framed (cityview.js), a canvas over the map fills it with little moving things.
+// Cars and buses run along the gaps between the tiles (the blocks of buildings.js stand inside each hex, so the hex
+// edges read as streets), people stroll the pavements and the parks, trains run the railways, cars the motorways and
+// the bridges (landmarks.js draws their decks), boats sail the rivers, cloud shadows drift over and now and then a
+// flock of birds flies across. Everything lives in world units and is clipped to the city's tiles, so it moves with
+// the camera and stays on the raised city. Nothing runs when motion is reduced or the page is hidden.
+const BUS = ["#2f6fd6", "#3aa35a", "#d8503f"]; // 서울 버스: 간선 파랑, 지선 초록, 광역 빨강
+const CARS = ["#f4f1ea", "#f4f1ea", "#c9ced3", "#c9ced3", "#2b3036", "#2b3036", "#c2483c", "#3f6db3", "#f0a43a", "#7a8a5a"]; // white and silver lead; 주황 = 택시
+const SHIRTS = ["#e85d5d", "#f2b84b", "#5fa8e8", "#7bc47f", "#b48ae6", "#f4f1ea", "#ef8fb3", "#3d4a5c"];
+const ROAD_OFF = 0.055; // lane offset from the tile edge (world units, hex radius = 1)
+const DECK = 0.08; // bridge deck height above the water, as landmarks.js draws it
+
+// a small deterministic PRNG, so a city keeps its traffic when you come back to it
+function rng(seed) {
+  let x = (seed * 2654435761) >>> 0 || 1;
+  return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+}
+// distance from p to the segment a–b
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L));
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+// a polyline with its running length, for moving along it
+function track(pts) {
+  const d = [0];
+  for (let j = 1; j < pts.length; j++) d.push(d[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+  return { pts, d, len: d[d.length - 1] };
+}
+// point and heading at distance u along a track
+function at(tr, u) {
+  const { pts, d } = tr;
+  u = Math.max(0, Math.min(tr.len, u));
+  let j = 1; while (j < d.length - 1 && d[j] < u) j++;
+  const a = pts[j - 1], b = pts[j], f = (u - d[j - 1]) / (d[j] - d[j - 1] || 1);
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[1] - a[1], b[0] - a[0])];
+}
+// the stretches of a set of polylines that come within `m` of a box, each as a track
+function within(lines, [x0, y0, x1, y1], m = 1.5) {
+  const out = [];
+  for (const ln of lines || []) {
+    let cur = [];
+    for (const p of ln) {
+      if (p[0] > x0 - m && p[0] < x1 + m && p[1] > y0 - m && p[1] < y1 + m) cur.push(p);
+      else { if (cur.length > 1) out.push(track(cur)); cur = []; }
+    }
+    if (cur.length > 1) out.push(track(cur));
+  }
+  return out.filter((t) => t.len > 0.6);
+}
+
+export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getBoxes }) {
+  const ctx = canvas.getContext("2d");
+  let raf = 0, last = 0, scene = null, sceneOf = null;
+
+  // everything that moves in one city, laid out once when the city is entered
+  function build(city) {
+    const R = rng(Number(city.id) || 7), LY = layers();
+    const inCity = new Set(city.cells), k = G.corners;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const i of city.cells) { x0 = Math.min(x0, G.cx[i]); x1 = Math.max(x1, G.cx[i]); y0 = Math.min(y0, G.cy[i]); y1 = Math.max(y1, G.cy[i]); }
+    const box = [x0 - 1, y0 - 1, x1 + 1, y1 + 1];
+    const rivers = [];
+    for (const rv of LY.rivers || []) for (const t of within(rv.lines, box, 1)) rivers.push({ t, half: rv.major ? 0.3 : 0.14, major: rv.major });
+    const wet = (x, y) => rivers.some(({ t, half }) => { for (let j = 1; j < t.pts.length; j++) if (segDist(x, y, t.pts[j - 1][0], t.pts[j - 1][1], t.pts[j][0], t.pts[j][1]) < half + 0.04) return true; return false; });
+
+    // streets: the edges of the city's tiles, as a graph of corners (corner ids from rounded coordinates)
+    const vid = new Map(), vx = [], vy = [], adj = [];
+    const v = (x, y) => { const key = `${Math.round(x * 50)},${Math.round(y * 50)}`; let id = vid.get(key); if (id == null) { vid.set(key, (id = vx.length)); vx.push(x); vy.push(y); adj.push([]); } return id; };
+    const seen = new Set();
+    let busy = 0; // how many people live and work here: more traffic in a dense city
+    for (const i of city.cells) {
+      busy += (W.pop?.[i] || 0) + 0.7 * (W.jobs?.[i] || 0);
+      for (let j = 0; j < 6; j++) {
+        const ax = G.cx[i] + k[j][0], ay = G.cy[i] + k[j][1], bx = G.cx[i] + k[(j + 1) % 6][0], by = G.cy[i] + k[(j + 1) % 6][1];
+        if (wet((ax + bx) / 2, (ay + by) / 2)) continue; // no street through the river
+        const a = v(ax, ay), b = v(bx, by), e = a < b ? `${a}-${b}` : `${b}-${a}`;
+        if (seen.has(e)) continue; seen.add(e);
+        adj[a].push(b); adj[b].push(a);
+      }
+    }
+    const nodes = adj.map((n, id) => id).filter((id) => adj[id].length);
+    const density = busy / city.cells.length / (W.hex_km2 || 2.6); // people + jobs per km²
+    const perEdge = Math.max(0.25, Math.min(1.1, Math.log10(Math.max(density, 300)) / 4));
+    const street = [];
+    if (nodes.length) {
+      const n = Math.max(6, Math.min(160, Math.round(seen.size * perEdge)));
+      for (let j = 0; j < n; j++) {
+        const a = nodes[(R() * nodes.length) | 0], b = adj[a][(R() * adj[a].length) | 0];
+        const bus = R() < 0.07;
+        street.push({ a, b, f: R(), sp: bus ? 0.32 : 0.38 + R() * 0.3, len: bus ? 0.2 : 0.1, w: bus ? 0.07 : 0.06, color: bus ? BUS[(R() * BUS.length) | 0] : CARS[(R() * CARS.length) | 0], wait: 0 });
+      }
+    }
+    // pedestrians walk the same streets, on the pavement just inside each tile, at a stroll
+    const walkers = [];
+    if (nodes.length) {
+      const n = Math.max(8, Math.min(220, Math.round(seen.size * perEdge * 1.6)));
+      for (let j = 0; j < n; j++) {
+        const a = nodes[(R() * nodes.length) | 0], b = adj[a][(R() * adj[a].length) | 0];
+        walkers.push({ a, b, f: R(), sp: 0.035 + R() * 0.03, side: R() < 0.5 ? -1 : 1, color: SHIRTS[(R() * SHIRTS.length) | 0], ph: R() * 6.28, dog: R() < 0.06 });
+      }
+    }
+    // people in the parks and open green tiles stroll about inside the tile
+    const strollers = [];
+    for (const i of city.cells) {
+      if (builtUp(i) || strollers.length > 60) continue;
+      for (let j = 0; j < 3; j++) strollers.push({ i, x: G.cx[i] + (R() - 0.5) * 0.9, y: G.cy[i] + (R() - 0.5) * 0.9, tx: 0, ty: 0, t: 0, color: SHIRTS[(R() * SHIRTS.length) | 0], ph: R() * 6.28 });
+    }
+    for (const p of strollers) { p.tx = p.x; p.ty = p.y; }
+    // trains and motorway traffic
+    const trains = within(LY.railways, box).map((t) => ({ t, u: R() * t.len, sp: 1.1 + R() * 0.4, dir: R() < 0.5 ? 1 : -1, cars: 4, color: R() < 0.5 ? "#f2f4f6" : "#5d7fa8" }));
+    const motor = [];
+    for (const t of within(LY.motorways, box)) {
+      const n = Math.max(2, Math.round(t.len * 1.3));
+      for (let j = 0; j < n; j++) motor.push({ t, u: R() * t.len, sp: 0.6 + R() * 0.35, dir: j % 2 ? 1 : -1, color: CARS[(R() * CARS.length) | 0], len: R() < 0.12 ? 0.18 : 0.1 });
+    }
+    // boats: one or two on each stretch of a big river, sailing to the end and turning back
+    const boats = [];
+    for (const { t, major } of rivers) {
+      if (!major) continue;
+      const n = Math.min(3, Math.max(1, Math.round(t.len / 3)));
+      for (let j = 0; j < n; j++) boats.push({ t, u: R() * t.len, sp: 0.1 + R() * 0.08, dir: R() < 0.5 ? 1 : -1, off: (R() - 0.5) * 0.25, kind: R() < 0.35 ? "cruise" : R() < 0.6 ? "duck" : "boat" });
+    }
+    // bridges: cars both ways on the deck
+    const decks = [];
+    for (const { line, span: [t0, t1] } of getBridges?.() || []) {
+      const [ax, ay, bx, by] = line, dx = bx - ax, dy = by - ay;
+      const t = track([[ax + dx * t0, ay + dy * t0], [ax + dx * t1, ay + dy * t1]]);
+      for (let j = 0; j < 4; j++) decks.push({ t, u: R() * t.len, sp: 0.4 + R() * 0.25, dir: j % 2 ? 1 : -1, color: CARS[(R() * CARS.length) | 0] });
+    }
+    // the clip: the city's tiles, in world units
+    const clip = new Path2D();
+    for (const i of city.cells) { const x = G.cx[i], y = G.cy[i]; clip.moveTo(x + k[0][0], y + k[0][1]); for (let j = 1; j < 6; j++) clip.lineTo(x + k[j][0], y + k[j][1]); clip.closePath(); }
+    const clouds = Array.from({ length: 3 }, () => ({ x: x0 - 2 + R() * (x1 - x0 + 4), y: y0 - 1 + R() * (y1 - y0 + 2), r: 1.4 + R() * 1.6 }));
+    return { city, box, vx, vy, adj, inCity, street, walkers, strollers, trains, motor, boats, decks, clip, clouds, birds: [], nextBirds: 2 + R() * 4, R };
+  }
+
+  // the next corner after b, coming from a: never straight back unless it is a dead end
+  const next = (S, a, b) => { const n = S.adj[b].filter((c) => c !== a); return n.length ? n[(S.R() * n.length) | 0] : a; };
+  function moveOnGraph(S, o, dt) {
+    let L = Math.hypot(S.vx[o.b] - S.vx[o.a], S.vy[o.b] - S.vy[o.a]) || 1;
+    o.f += (o.sp * dt) / L;
+    while (o.f >= 1) { const c = next(S, o.a, o.b); o.a = o.b; o.b = c; o.f -= 1; L = Math.hypot(S.vx[o.b] - S.vx[o.a], S.vy[o.b] - S.vy[o.a]) || 1; }
+  }
+  // position on a street with a sideways offset (right-hand traffic: + is to the right of the heading)
+  function onGraph(S, o, off) {
+    const ax = S.vx[o.a], ay = S.vy[o.a], bx = S.vx[o.b], by = S.vy[o.b];
+    const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, h = Math.atan2(dy, dx);
+    return [ax + dx * o.f - (dy / L) * off, ay + dy * o.f + (dx / L) * off, h];
+  }
+
+  // a little car seen from above: shadow, body, a lighter roof
+  function car(x, y, h, len, w, color, lift = 0) {
+    ctx.save();
+    ctx.translate(x, y - lift); ctx.rotate(h);
+    ctx.fillStyle = "rgba(12,16,20,.35)"; ctx.fillRect(-len / 2 + 0.012, -w / 2 + 0.02, len, w);
+    ctx.fillStyle = color; rr(-len / 2, -w / 2, len, w, w * 0.35); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.45)"; rr(-len * 0.18, -w * 0.32, len * 0.42, w * 0.64, w * 0.2); ctx.fill();
+    ctx.fillStyle = "rgba(255,246,200,.9)"; ctx.fillRect(len / 2 - 0.012, -w / 2 + 0.006, 0.01, w * 0.25); ctx.fillRect(len / 2 - 0.012, w / 2 - 0.006 - w * 0.25, 0.01, w * 0.25);
+    ctx.restore();
+  }
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+  // a person: shadow, body, head, bobbing as they walk
+  function person(x, y, color, ph, s) {
+    const r = Math.max(0.018, 2.2 / s), bob = Math.abs(Math.sin(ph)) * r * 0.6;
+    ctx.fillStyle = "rgba(12,16,20,.3)"; ctx.beginPath(); ctx.ellipse(x + r * 0.5, y + r * 0.3, r * 1.1, r * 0.5, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y - r * 1.1 - bob, r * 0.85, r * 1.1, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#f3d2b3"; ctx.beginPath(); ctx.arc(x, y - r * 2.6 - bob, r * 0.62, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#2a2522"; ctx.beginPath(); ctx.arc(x, y - r * 2.8 - bob, r * 0.55, Math.PI, 0); ctx.fill();
+  }
+  function boat(x, y, h, kind, t) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(h);
+    const L = kind === "cruise" ? 0.34 : kind === "duck" ? 0.11 : 0.18, Wd = kind === "cruise" ? 0.1 : kind === "duck" ? 0.08 : 0.07;
+    // the wake: two pale lines opening behind
+    ctx.strokeStyle = "rgba(235,248,255,.55)"; ctx.lineWidth = 0.012; ctx.lineCap = "round";
+    const wob = Math.sin(t * 3) * 0.01;
+    ctx.beginPath(); ctx.moveTo(-L / 2, -Wd * 0.3); ctx.lineTo(-L / 2 - 0.32, -Wd * 1.6 + wob); ctx.moveTo(-L / 2, Wd * 0.3); ctx.lineTo(-L / 2 - 0.32, Wd * 1.6 - wob); ctx.stroke();
+    if (kind === "duck") { // 오리배: a white swan-ish pedal boat with a yellow beak
+      ctx.fillStyle = "#fbfaf4"; ctx.beginPath(); ctx.ellipse(0, 0, L / 2, Wd / 2, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#f4f1e6"; ctx.beginPath(); ctx.arc(L * 0.42, 0, Wd * 0.32, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#f2a23a"; ctx.beginPath(); ctx.moveTo(L * 0.62, -0.008); ctx.lineTo(L * 0.78, 0); ctx.lineTo(L * 0.62, 0.008); ctx.fill();
+    } else {
+      ctx.fillStyle = kind === "cruise" ? "#f6f4ee" : "#e7e1d2";
+      ctx.beginPath(); ctx.moveTo(-L / 2, -Wd / 2); ctx.lineTo(L * 0.3, -Wd / 2); ctx.quadraticCurveTo(L / 2 + 0.03, 0, L * 0.3, Wd / 2); ctx.lineTo(-L / 2, Wd / 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = kind === "cruise" ? "#2f6fd6" : "#a2563e"; ctx.lineWidth = 0.012; ctx.stroke();
+      ctx.fillStyle = kind === "cruise" ? "#9bc4e6" : "#c46a4a"; rr(-L * 0.3, -Wd * 0.3, L * 0.45, Wd * 0.6, 0.01); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function frame(now) {
+    raf = 0;
+    const city = getCity();
+    if (!city || reducedMotion()) { clear(); scene = sceneOf = null; return; }
+    if (document.hidden) { last = 0; raf = requestAnimationFrame(frame); return; }
+    const nb = getBridges?.()?.length || 0; // (landmarks may arrive after the mode is entered)
+    if (sceneOf !== city || scene.nb !== nb) { scene = build(city); scene.nb = nb; sceneOf = city; }
+    const S = scene, dt = last ? Math.min(0.1, (now - last) / 1000) : 0, t = now / 1000;
+    last = now;
+    const { vw, vh, dpr } = metrics(), s = cam.s;
+    if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (s < 6) { raf = requestAnimationFrame(frame); return; } // too far out to see anything this small
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+    ctx.save(); ctx.clip(S.clip);
+    // cloud shadows, far below everything else
+    for (const c of S.clouds) {
+      c.x += dt * 0.12; if (c.x - c.r > S.box[2] + 1) c.x = S.box[0] - 1 - c.r;
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+      g.addColorStop(0, "rgba(16,24,34,.16)"); g.addColorStop(1, "rgba(16,24,34,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(c.x, c.y, c.r * 1.4, c.r * 0.8, 0, 0, 6.283); ctx.fill();
+    }
+    for (const b of S.boats) {
+      b.u += b.dir * b.sp * dt;
+      if (b.u > b.t.len - 0.2 || b.u < 0.2) { b.dir *= -1; b.u = Math.max(0.2, Math.min(b.t.len - 0.2, b.u)); }
+      const [x, y, h] = at(b.t, b.u), n = h + Math.PI / 2;
+      boat(x + Math.cos(n) * b.off, y + Math.sin(n) * b.off, b.dir > 0 ? h : h + Math.PI, b.kind, t);
+    }
+    for (const tr of S.trains) {
+      tr.u += tr.dir * tr.sp * dt;
+      if (tr.u > tr.t.len + 1) tr.u = -1; else if (tr.u < -1) tr.u = tr.t.len + 1;
+      for (let j = 0; j < tr.cars; j++) {
+        const u = tr.u - tr.dir * j * 0.19; if (u < 0 || u > tr.t.len) continue;
+        const [x, y, h] = at(tr.t, u);
+        car(x, y, h, 0.17, 0.06, j === 0 ? "#e9eef2" : tr.color);
+        if (j === 0) { ctx.fillStyle = "#c2483c"; ctx.beginPath(); ctx.arc(x + Math.cos(h) * 0.07 * tr.dir, y + Math.sin(h) * 0.07 * tr.dir, 0.016, 0, 6.283); ctx.fill(); }
+      }
+    }
+    for (const m of S.motor) {
+      m.u += m.dir * m.sp * dt;
+      if (m.u > m.t.len) m.u = 0; else if (m.u < 0) m.u = m.t.len;
+      const [x, y, h] = at(m.t, m.u), n = h + Math.PI / 2, off = 0.032 * m.dir;
+      car(x + Math.cos(n) * off, y + Math.sin(n) * off, m.dir > 0 ? h : h + Math.PI, m.len, 0.045, m.color);
+    }
+    for (const w of S.walkers) {
+      moveOnGraph(S, w, dt); w.ph += dt * 9;
+      const [x, y] = onGraph(S, w, w.side * 0.13);
+      person(x, y, w.color, w.ph, s);
+      if (w.dog) { ctx.fillStyle = "#b07a45"; ctx.beginPath(); ctx.ellipse(x + 0.04, y + 0.01, 0.022, 0.012, 0, 0, 6.283); ctx.fill(); }
+    }
+    for (const p of S.strollers) {
+      p.t -= dt;
+      const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+      if (d < 0.02) { if (p.t <= 0) { p.tx = G.cx[p.i] + (S.R() - 0.5) * 1.2; p.ty = G.cy[p.i] + (S.R() - 0.5) * 1.1; p.t = 1 + S.R() * 3; } }
+      else { const st = Math.min(d, 0.05 * dt); p.x += (dx / d) * st; p.y += (dy / d) * st; p.ph += dt * 8; }
+      person(p.x, p.y, p.color, p.ph, s);
+    }
+    for (const c of S.street) {
+      moveOnGraph(S, c, dt);
+      const [x, y, h] = onGraph(S, c, ROAD_OFF);
+      car(x, y, h, c.len, c.w, c.color);
+    }
+    // cars on the bridges, up on their decks (the stretch of a long sea bridge beyond the city stays under the veil)
+    for (const d of S.decks) {
+      d.u += d.dir * d.sp * dt;
+      if (d.u > d.t.len) d.u = 0; else if (d.u < 0) d.u = d.t.len;
+      const [x, y, h] = at(d.t, d.u), n = h + Math.PI / 2, off = 0.035 * d.dir;
+      car(x + Math.cos(n) * off, y + Math.sin(n) * off, d.dir > 0 ? h : h + Math.PI, 0.09, 0.05, d.color, DECK);
+    }
+    ctx.restore();
+    // birds: a small flock now and then, high above (their shadows on the ground below them)
+    S.nextBirds -= dt;
+    if (S.nextBirds <= 0) {
+      S.nextBirds = 9 + S.R() * 10;
+      const y = S.box[1] + S.R() * (S.box[3] - S.box[1]), n = 3 + ((S.R() * 4) | 0), sp = 0.9 + S.R() * 0.4;
+      for (let j = 0; j < n; j++) S.birds.push({ x: S.box[0] - 1 - j * 0.18, y: y + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.16, sp, ph: S.R() * 6 });
+    }
+    S.birds = S.birds.filter((b) => b.x < S.box[2] + 2);
+    for (const b of S.birds) {
+      b.x += b.sp * dt; b.y -= b.sp * dt * 0.18; b.ph += dt * 11;
+      const f = Math.sin(b.ph) * 0.05, hy = b.y - 1.1;
+      ctx.fillStyle = "rgba(12,16,20,.18)"; ctx.beginPath(); ctx.ellipse(b.x + 0.3, b.y, 0.05, 0.02, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = "#1f2328"; ctx.lineWidth = Math.max(0.014, 1.4 / s); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(b.x - 0.07, hy - f); ctx.quadraticCurveTo(b.x - 0.03, hy - 0.03 - f * 0.4, b.x, hy); ctx.quadraticCurveTo(b.x + 0.03, hy - 0.03 - f * 0.4, b.x + 0.07, hy - f); ctx.stroke();
+    }
+    // nothing over the banners, names and landmark pictures drawn on the map below
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const b of getBoxes()) if (b.kind !== "ui") ctx.clearRect(b.box[0], b.box[1], b.box[2] - b.box[0], b.box[3] - b.box[1]);
+    raf = requestAnimationFrame(frame);
+  }
+  function clear() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); last = 0; }
+
+  return {
+    // called on every map render: starts the loop when the mode is on (it stops itself when the mode ends)
+    wake() { if (!raf && getCity() && !reducedMotion()) { last = 0; raf = requestAnimationFrame(frame); } else if (!getCity() && !raf) clear(); },
+    get running() { return !!raf; },
+    get scene() { return scene; },
+  };
+}

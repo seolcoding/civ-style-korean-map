@@ -25,7 +25,8 @@ import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
 import { stage, stagesDone, handoff } from "./stages.js";
 import { makeTerrain3d } from "./terrain3d.js";
-import { makeCityView } from "./cityview.js";
+import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
+import { makeLife } from "./life.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
@@ -314,7 +315,7 @@ export async function main() {
     const s = cam.s, zs = s / K; // zs = zoom in the units the thresholds were tuned in (px per 2.5 km)
     const unitP = view?.kind === "p";
     const k = G.corners;
-    const key = [cam.x, cam.y, s, vw, vh, dpr, state.lens, fillsVer, state.showRoads, state.selected?.id, state.province?.id, state.dong?.k].join("|");
+    const key = [cam.x, cam.y, s, vw, vh, dpr, state.lens, fillsVer, state.showRoads, state.selected?.id, state.province?.id, state.dong?.k, cityView.on && LMK ? 1 : 0].join("|");
     if (key !== staticKey) {
       staticKey = key;
       hash?.later();
@@ -384,13 +385,16 @@ export async function main() {
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       if (state.showRoads && zs >= 3.5) {
         const poly = (arr) => { ctx.beginPath(); for (const ln of arr) { ctx.moveTo(ln[0][0], ln[0][1]); for (let j = 1; j < ln.length; j++) ctx.lineTo(ln[j][0], ln[j][1]); } };
+        // 도시 뷰 comes in close enough that the map's wide strokes would be half a tile wide: there roads and rails
+        // keep to the size of a street (world units), so its cars and trains (life.js) fit on them
+        const wid = (px, cap) => (cityView.on ? Math.min(px, cap * s) : px) / s;
         if (LY.railways) {
-          poly(LY.railways); ctx.strokeStyle = "rgba(30,30,34,.75)"; ctx.lineWidth = Math.max(1.6, zs * 0.14) / s; ctx.stroke();
-          if (zs > 9) { ctx.setLineDash([1.2 / s, 4 / s]); ctx.strokeStyle = "rgba(220,215,200,.9)"; ctx.lineWidth = Math.max(3.5, zs * 0.3) / s; ctx.stroke(); ctx.setLineDash([]); }
+          poly(LY.railways); ctx.strokeStyle = "rgba(30,30,34,.75)"; ctx.lineWidth = wid(Math.max(1.6, zs * 0.14), 0.09); ctx.stroke();
+          if (zs > 9) { ctx.setLineDash([1.2 / s, 4 / s]); ctx.strokeStyle = "rgba(220,215,200,.9)"; ctx.lineWidth = wid(Math.max(3.5, zs * 0.3), 0.15); ctx.stroke(); ctx.setLineDash([]); }
         }
         if (LY.motorways) {
-          poly(LY.motorways); ctx.strokeStyle = "rgba(120,80,40,.55)"; ctx.lineWidth = Math.max(2.4, zs * 0.2) / s; ctx.stroke();
-          ctx.strokeStyle = "rgba(226,196,140,.85)"; ctx.lineWidth = Math.max(1.2, zs * 0.1) / s; ctx.stroke();
+          poly(LY.motorways); ctx.strokeStyle = "rgba(120,80,40,.55)"; ctx.lineWidth = wid(Math.max(2.4, zs * 0.2), 0.2); ctx.stroke();
+          ctx.strokeStyle = "rgba(226,196,140,.85)"; ctx.lineWidth = wid(Math.max(1.2, zs * 0.1), 0.14); ctx.stroke();
         }
       }
       for (const rv of LY.rivers) {
@@ -423,6 +427,7 @@ export async function main() {
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(sc, 0, 0);
+    cityView.backdrop(ctx, sc, staticKey); // 도시 뷰: the map around the city out of focus
     if (state.hover >= 0 && W.owner[state.hover] >= 0) {
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
       const i = state.hover; ctx.beginPath();
@@ -442,7 +447,7 @@ export async function main() {
     const paintBanners = layoutBanners();
     const paintChips = dongChips.layout(ctx, { city: state.selected, s, toScreen, vw, vh, placer, lens: state.lens, current: state.dong?.k }); // 행정동 chips (dongchips.js)
     drawSurroundLabels(ctx, SUR, { ...at, zs });
-    const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected) }) : []; // landmarks.js: bridges, towers, hanok …
+    const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected), focus: cityView.on ? { id: cityView.city.id, s, span: bridgeSpan } : null }) : []; // landmarks.js: bridges, towers, hanok …
     iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
     iconHits.unshift(...lmHits);
     if (state.showRoads) iconHits.push(...drawShields(ctx, SHIELDS, { ...at, zs }));
@@ -456,14 +461,18 @@ export async function main() {
     paintChips();
     paintBanners();
     drawMinimapView();
+    life.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
   }
 
   const sprites = makeSprites(W);
   function drawGlyphs(r0, r1, c0, c1) {
     const s = cam.s;
+    // 도시 뷰: a landmark of the city stands on its tile in place of that tile's blocks (landmarks.js)
+    const keep = cityView.on && LMK ? new Set(LMK.ofCity(cityView.city.id).filter((lm) => lm.cat !== "bridge").map((lm) => lm.cell)) : null;
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const i = r * W.cols + c; if (W.owner[i] < 0) continue;
       const t = W.terrain[i], x = G.cx[i], y = G.cy[i];
+      if (keep?.has(i)) continue;
       if (builtUp(i)) { buildings.draw(ctx, i, s, dpr); continue; } // blocks of a built-up district (buildings.js)
       sprites.draw(ctx, i, x, y, s * dpr); // illustrated terrain (terrainsprites.js)
     }
@@ -589,7 +598,7 @@ export async function main() {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, [mx, my]);
     if (pinch && pts.size >= 2) {
       const p = pinchNow();
-      cam.s = Math.min(60, Math.max(0.5, pinch.s * (p.d / pinch.d)));
+      cam.s = Math.min(zoomMax(), Math.max(0.5, pinch.s * (p.d / pinch.d)));
       cam.x = pinch.wx - p.mx / cam.s; cam.y = pinch.wy - p.my / cam.s; draw(); return;
     }
     if (drag) {
@@ -653,9 +662,10 @@ export async function main() {
     const r = canvas.getBoundingClientRect();
     zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
+  const zoomMax = () => (cityView.on ? CITY_ZOOM : 60); // 도시 뷰 may come in closer than the map (cityview.js)
   function zoomAt(mx, my, f) {
     const wx = mx / cam.s + cam.x, wy = my / cam.s + cam.y;
-    cam.s = Math.min(60, Math.max(0.5, cam.s * f));
+    cam.s = Math.min(zoomMax(), Math.max(0.5, cam.s * f));
     cam.x = wx - mx / cam.s; cam.y = wy - my / cam.s; draw();
   }
   // keyboard on the focused map: arrows move it (on a time lens ← → belong to the year), + and − zoom from anywhere (help.js)
@@ -758,6 +768,38 @@ export async function main() {
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
   const dockRight = () => { const d = $("#lens-dock"), r = d && !d.hidden ? d.getBoundingClientRect() : null; return r?.width ? r.right - canvas.getBoundingClientRect().left : 0; };
+  // the stretch of a bridge's line that is over its river or the sea (as a fraction of the line, a little past both banks), so in
+  // 도시 뷰 its deck spans the water and does not run over the blocks on the banks
+  const spans = new Map();
+  function bridgeSpan(lm) {
+    if (spans.has(lm.id)) return spans.get(lm.id);
+    const [ax, ay, bx, by] = lm.line, segs = [];
+    const m = 2, x0 = Math.min(ax, bx) - m, x1 = Math.max(ax, bx) + m, y0 = Math.min(ay, by) - m, y1 = Math.max(ay, by) + m;
+    for (const rv of LY.rivers) for (const ln of rv.lines) for (let j = 1; j < ln.length; j++) {
+      const p = ln[j - 1], q = ln[j];
+      if (Math.max(p[0], q[0]) < x0 || Math.min(p[0], q[0]) > x1 || Math.max(p[1], q[1]) < y0 || Math.min(p[1], q[1]) > y1) continue;
+      segs.push([p[0], p[1], q[0], q[1], rv.major ? 0.29 : 0.14]);
+    }
+    const sea = (x, y) => { const i = pickHex(W, x, y); return i < 0 || W.owner[i] < 0; };
+    const wet = (x, y) => sea(x, y) || segs.some(([px, py, qx, qy, h]) => {
+      const dx = qx - px, dy = qy - py, t = Math.max(0, Math.min(1, ((x - px) * dx + (y - py) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x - px - t * dx, y - py - t * dy) < h;
+    });
+    let best = null, run = null;
+    for (let t = -0.6; t <= 1.6001; t += 0.02) {
+      if (wet(ax + (bx - ax) * t, ay + (by - ay) * t)) { if (!run) run = [t, t]; run[1] = t; }
+      else if (run) { if (!best || Math.abs((run[0] + run[1]) / 2 - 0.5) < Math.abs((best[0] + best[1]) / 2 - 0.5)) best = run; run = null; }
+    }
+    if (run && (!best || Math.abs((run[0] + run[1]) / 2 - 0.5) < Math.abs((best[0] + best[1]) / 2 - 0.5))) best = run;
+    const L = Math.hypot(bx - ax, by - ay) || 1, pad = 0.12 / L; // a short ramp onto each bank
+    const out = best ? [best[0] - pad, best[1] + pad] : [-0.12, 1.12];
+    if (LY.rivers.length) spans.set(lm.id, out);
+    return out;
+  }
+  const lifeCanvas = document.createElement("canvas");
+  lifeCanvas.id = "life-layer"; lifeCanvas.setAttribute("aria-hidden", "true"); canvas.after(lifeCanvas);
+  const life = makeLife({ canvas: lifeCanvas, cam, G, W, layers: () => LY, builtUp, metrics: () => ({ vw, vh, dpr }), reducedMotion, getCity: () => cityView.city,
+    getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => ({ line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
   const cityView = makeCityView({ cam, G, canvas, panel, metrics: () => ({ vw, vh, dpr, panelW: panelW(), left: vw > 760 ? dockRight() : 0 }), reducedMotion, draw, onChange: () => hash?.push() }); // 도시 뷰 (cityview.js)
   // phones: the panel is a bottom sheet with two heights. Tap the grip to switch, drag it to resize, drag it down to close.
   let sheetFull = false, justDragged = false;
@@ -1086,7 +1128,7 @@ export async function main() {
     setScene(sc);
     if (fitted) {
       if (sc) { if (sc.frame) frameCities(sc.frame); else if (vw <= 760) Object.assign(cam, fitCam(phoneCover())); else fit(); state.sceneCam = { ...cam }; } // phones: the whole country above the caption and the legend
-      if (st.v) { cam.s = Math.min(60, Math.max(0.5, st.v[2])); cam.x = st.v[0] - vw / cam.s / 2; cam.y = st.v[1] - vh / cam.s / 2; } else if (!sc) fit();
+      if (st.v) { cam.s = Math.min(c && st.view === "city" ? CITY_ZOOM : 60, Math.max(0.5, st.v[2])); cam.x = st.v[0] - vw / cam.s / 2; cam.y = st.v[1] - vh / cam.s / 2; } else if (!sc) fit();
       cityView.sync(c && st.view === "city" ? c : null, { move: st.v ? "keep" : "jump" }); // view=city: 도시 뷰, framed unless the link has a camera
       autoLevel(true); // a restored view picks its unit afresh, so the same link shows the same unit
       draw();
