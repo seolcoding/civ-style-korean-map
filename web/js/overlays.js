@@ -40,9 +40,30 @@ export function claimWonders(wonders, { toScreen, G, vw, vh, placer, r, nudge = 
   return wonderSpots;
 }
 
+// 독도 on the map: its two islands (서도 tall, 동도 lower with the flag) on a gold ring, the way into dokdo.js
+export function drawDokdoMark(ctx, x, y, zs) {
+  const k = Math.min(1.9, Math.max(1, zs / 3));
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(14,38,58,.82)"; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = "#e4c66b"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, 3.2); ctx.lineTo(-3.6, -2.4); ctx.lineTo(-2.4, -4.6); ctx.lineTo(-1.2, -2.2); ctx.lineTo(0, 3.2); ctx.closePath();
+  ctx.fillStyle = "#8a7356"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0.8, 3.2); ctx.lineTo(2.2, -0.6); ctx.lineTo(4.4, -1.6); ctx.lineTo(6.2, 3.2); ctx.closePath();
+  ctx.fillStyle = "#a88c66"; ctx.fill();
+  ctx.fillStyle = "#cfe6f2"; ctx.fillRect(-6, 3.2, 12.2, 0.9);
+  ctx.strokeStyle = "#eee"; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(3.4, -1.2); ctx.lineTo(3.4, -5.6); ctx.stroke(); // the flag on 동도
+  ctx.fillStyle = "#fff"; ctx.fillRect(3.4, -5.6, 3, 2);
+  ctx.fillStyle = "#cd2e3a"; ctx.beginPath(); ctx.arc(4.9, -4.6, 0.6, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = "#0047a0"; ctx.beginPath(); ctx.arc(4.9, -4.6, 0.6, 0, Math.PI); ctx.fill();
+  ctx.restore();
+  return 7.5 * k;
+}
+
 // Names of seas, far islands and neighbours (Korean usage: 동해, 독도). Islands that are easy to miss get a mark.
+// Returns hit records for what can be clicked (독도 → its feature page).
 export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
-  if (!SUR) return;
+  const hits = [];
+  if (!SUR) return hits;
   ctx.save();
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   for (const l of SUR.labels) {
@@ -67,11 +88,13 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
     const tw = ctx.measureText(l.text).width + (sea ? l.text.length * (bay ? 3 : 6) : 0);
     const dotted = !sea && !country;
     let tx = x, ty = y;
+    const dokdo = l.text === "독도";
     if (dotted) {
       // an island's name goes above, left, right or below its mark, always whole and inside the map
       const must = /독도|울릉도|백령도/.test(l.text);
       const half = tw / 2 + 4, inX = (v) => Math.min(vw - half, Math.max(half, v)), inY = (v) => Math.min(vh - 10, Math.max(10, v));
-      const spots = [[x, y - 11], [x - half - 6, y], [x + half + 6, y], [x, y + 12]].map(([a, b]) => [inX(a), inY(b)]);
+      const off = dokdo ? 8 * Math.min(1.9, Math.max(1, zs / 3)) : 0; // 독도's mark is bigger than a dot
+      const spots = [[x, y - 11 - off], [x - half - 6 - off, y], [x + half + 6 + off, y], [x, y + 12 + off]].map(([a, b]) => [inX(a), inY(b)]);
       let placed = false;
       for (const [a, b] of spots) {
         if (Math.abs(a - x) < 4 && Math.abs(b - y) < 7) continue; // would sit on the mark itself
@@ -83,17 +106,19 @@ export function drawSurroundLabels(ctx, SUR, { toScreen, vw, vh, zs, placer }) {
         placer.add([tx - tw / 2 - 3, ty - size / 2 - 2, tx + tw / 2 + 3, ty + size / 2 + 2], "label", l.text); // these three are always named
       }
     } else if (!placer.tryPlace([x - tw / 2 - 3, y - size / 2 - 2, x + tw / 2 + 3, y + size / 2 + 2], "label", l.text)) continue;
-    if (dotted) { // the island itself: a small ring so 독도 can be found at any zoom
-      ctx.beginPath(); ctx.arc(x, y, l.text === "독도" ? 3.2 : 2.4, 0, Math.PI * 2);
+    if (dokdo) { const r = drawDokdoMark(ctx, x, y, zs); placer.add([x - r, y - r, x + r, y + r], "landmark", "독도"); hits.push({ x, y, r: r + 4, dokdo: true }); }
+    else if (dotted) { // the island itself: a small ring so far islands can be found at any zoom
+      ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2);
       ctx.fillStyle = "#f2ead8"; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(10,16,22,.85)"; ctx.stroke();
     }
     if (sea) { ctx.fillStyle = "rgba(190,214,228,.62)"; if ("letterSpacing" in ctx) ctx.letterSpacing = bay ? "3px" : "6px"; }
     else if (country) ctx.fillStyle = "rgba(242,234,216,.42)";
-    else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = "#f2ead8"; }
+    else { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.8)"; ctx.strokeText(l.text, tx, ty); ctx.fillStyle = dokdo ? "#f1dc96" : "#f2ead8"; }
     ctx.fillText(l.text, tx, ty);
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   }
   ctx.restore();
+  return hits;
 }
 
 // what each 세계유산 is drawn as (sprites.js); a site not listed gets a palace
