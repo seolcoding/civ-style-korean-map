@@ -5,9 +5,9 @@ test("학년 데이터: every unit names known lenses and standards of its own g
   const bad = await page.evaluate(async () => {
     const C = await (await fetch("data/curriculum.json")).json();
     const ids = new Set(window.__app.lenses.map((l) => l.id));
-    const band = { 1: "1-2", 2: "1-2", 3: "3-4", 4: "3-4", 5: "5-6", 6: "5-6" };
+    const band = { 1: "1-2", 2: "1-2", 3: "3-4", 4: "3-4", 5: "5-6", 6: "5-6", m: "중", h: "고" };
     const out = [];
-    for (const g of ["1", "2", "3", "4", "5", "6"]) {
+    for (const g of ["1", "2", "3", "4", "5", "6", "m", "h"]) {
       if (!C.grades[g]?.units?.length) out.push(`no units for ${g}`);
       for (const u of C.grades[g]?.units || []) {
         for (const id of u.lenses) if (!id.startsWith("flow:") && !ids.has(id)) out.push(`${u.id}: lens ${id}`);
@@ -63,6 +63,27 @@ test("학년 지도: a #g= link opens that grade, and teachers see the 성취기
   await expect(unit.locator(".unit-std")).toContainText("[4사05-01]");
 });
 
+test("학년 지도: 중학교와 고등학교는 하나로 묶여 있고, #g=h 링크로 열린다", async ({ page, errors }) => {
+  await page.addInitScript(() => localStorage.setItem("kankan.profile", JSON.stringify({ role: "teacher" })));
+  await openApp(page, "g=h");
+  await expect(page.locator("#btn-grade")).toContainText("고등학교 지도");
+  const unit = page.locator('#lens-dock .unit[data-unit="h-balance"]');
+  await expect(unit.locator(".unit-sub")).toContainText("한국지리 탐구");
+  await unit.locator(".unit-btn").click();
+  await expect(unit.locator(".unit-std")).toContainText("[12한탐03-04]");
+  await expect.poll(() => page.evaluate(() => window.__app.state.lens)).toBe("extinction");
+  // the sheet offers 중학교 as one choice (no 1·2·3학년 split) and switches to it
+  await page.click("#btn-grade");
+  const d = page.locator("#profile-dialog");
+  await expect(d.locator('input[name="grade"]')).toHaveCount(9);
+  await d.locator('label.chip:has(input[name="grade"][value="m"])').click();
+  await expect(d.locator(".pf-sub")).toContainText("중학교");
+  await d.locator(".pf-save").click();
+  await expect(page.locator("#btn-grade")).toContainText("중학교 지도");
+  await expect(page.locator('#lens-dock .dock-group[data-group="교과서"] .unit')).toHaveCount(10);
+  expect(badTokens(await page.locator("#lens-dock").innerText())).toEqual([]);
+});
+
 test("지도 도우미: without an endpoint it opens with questions to explore, and asks nothing of the network", async ({ page, errors }) => {
   const calls = [];
   page.on("request", (r) => { if (r.url().includes("/api/chat")) calls.push(r.url()); });
@@ -89,7 +110,7 @@ test("지도 도우미: with an endpoint it sends the grade, the screen and the 
   await d.locator("#ch-input").fill("서울은 왜 사람이 많아요?");
   await d.locator(".ch-send").click();
   await expect(d.locator(".ch-msg.bot").last()).toHaveText("서울은 한강을 끼고 있어요.");
-  expect(sent.grade).toBe(6);
+  expect(sent.grade).toBe("6");
   expect(sent.context).toContain("인구밀도");
   expect(sent.messages.at(-1)).toEqual({ role: "user", content: "서울은 왜 사람이 많아요?" });
 });

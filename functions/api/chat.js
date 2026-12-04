@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 const MODEL = "claude-opus-5-5";
 const MAX_Q = 400, MAX_CTX = 2500, MAX_TURNS = 6;
-const GRADES = { 1: "초등학교 1학년", 2: "초등학교 2학년", 3: "초등학교 3학년", 4: "초등학교 4학년", 5: "초등학교 5학년", 6: "초등학교 6학년" };
+const GRADES = { 1: "초등학교 1학년", 2: "초등학교 2학년", 3: "초등학교 3학년", 4: "초등학교 4학년", 5: "초등학교 5학년", 6: "초등학교 6학년", m: "중학생", h: "고등학생" };
 
 // 같은 isolate 안에서만 보는 가벼운 연타 막기 (정식 한도는 Cloudflare 대시보드의 Rate limiting 규칙으로 건다)
 const recent = new Map();
@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env }) {
   if (tooFast(ip)) return json(429, { error: "too_fast" });
   let body;
   try { body = await request.json(); } catch { return json(400, { error: "bad_json" }); }
-  const grade = GRADES[body?.grade] ? +body.grade : null;
+  const grade = GRADES[body?.grade] ? String(body.grade) : null;
   const turns = Array.isArray(body?.messages) ? body.messages.slice(-MAX_TURNS) : [];
   const messages = turns
     .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())

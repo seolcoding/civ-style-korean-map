@@ -16,8 +16,9 @@ import json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HERE = ROOT / "scripts" / "curriculum"
 OUT = ROOT / "web" / "data" / "curriculum.json"
-CODE = re.compile(r"^\[(2(슬|바|즐)|4사|6사)\d{2}-\d{2}\]$")
-BANDS = {1: "1-2", 2: "1-2", 3: "3-4", 4: "3-4", 5: "5-6", 6: "5-6"}
+CODE = re.compile(r"^\[(2(슬|바|즐)|4사|6사|9사\(지리\)|10통사[12]-|12한탐|12여지)\d{2}-\d{2}\]$")
+# 초등은 학년, 중학교(m)·고등학교(h)는 학년을 나누지 않고 하나로 묶는다
+BANDS = {"1": "1-2", "2": "1-2", "3": "3-4", "4": "3-4", "5": "5-6", "6": "5-6", "m": "중", "h": "고"}
 FLOWS = {"commute", "migration", "freight", "rail", "bus"}
 
 
@@ -58,7 +59,7 @@ def build(source="goshi"):
             for c in u["standards"]:
                 if c not in std:
                     errs.append(f"{g}학년 {u['id']}: 없는 성취기준 {c}")
-                elif std[c]["band"] != BANDS[int(g)]:
+                elif std[c]["band"] != BANDS[g]:
                     errs.append(f"{g}학년 {u['id']}: {c} 는 {std[c]['band']}학년군 기준이다")
                 used.add(c)
             for lid in u["lenses"]:
@@ -67,7 +68,10 @@ def build(source="goshi"):
                     errs.append(f"{g}학년 {u['id']}: 모르는 렌즈 {lid}")
             if not u.get("summary") or not u.get("title"):
                 errs.append(f"{g}학년 {u['id']}: 제목·설명이 비었다")
-            units.append({k: u[k] for k in ("id", "title", "summary", "standards", "lenses", "ask") if k in u})
+            unit = {k: u[k] for k in ("id", "title", "summary", "standards", "lenses", "ask") if k in u}
+            if g in ("m", "h"):  # 중·고는 단원마다 과목이 달라서(통합사회, 한국지리 탐구 …) 성취기준의 과목을 붙인다
+                unit["subject"] = " · ".join(dict.fromkeys(std[c]["subject"] for c in u["standards"] if c in std))
+            units.append(unit)
         grades[g] = {"subject": G["subject"], "units": units}
     out = {
         "source": {"name": meta["name"], "law": meta["law"], "applies": meta["applies"], "checked": meta["checked"],

@@ -32,7 +32,7 @@ import { makeLife } from "./life.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
 import { makeSeabed, seaName } from "./seabed.js";
-import { initGrade } from "./grade.js";
+import { initGrade, gradeName } from "./grade.js";
 import { initChat } from "./chat.js";
 import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
 import { makeMarineParks } from "./marineparks.js";
@@ -1248,7 +1248,7 @@ export async function main() {
       if (v != null && Number.isFinite(v)) out.push(`이 곳의 ${L.name}: ${L.fmt(v)}`);
     }
     const G = gradeUI.profile.grade;
-    for (const u of L ? gradeUI.unitsFor(L.id) : []) out.push(`${G}학년 단원 '${u.title}': ${u.summary}${(u.standards || []).map((k) => ` ${k} ${gradeUI.data?.standards?.[k]?.text || ""}`).join("")}`);
+    for (const u of L ? gradeUI.unitsFor(L.id) : []) out.push(`${gradeName(G)} 단원 '${u.title}': ${u.summary}${(u.standards || []).map((k) => ` ${k} ${gradeUI.data?.standards?.[k]?.text || ""}`).join("")}`);
     return out.join("\n");
   }
   const chat = initChat({ button: $("#btn-chat"), site: SITE, getContext: chatContext, getGrade: () => gradeUI.profile.grade,
