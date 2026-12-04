@@ -1,10 +1,10 @@
-// 일러스트 지형 스프라이트 (sprites.js): forest, mountains, hills and fields drawn as cached pictures on the terrain lens.
+// 일러스트 지형 스프라이트 (terrainsprites.js): forest, mountains, hills and fields drawn as cached pictures on the terrain lens.
 const { test, expect, openApp } = require("./fixtures");
 
 test("지형 칸마다 그림이 정해지고, 같은 칸은 늘 같은 그림이다", async ({ page, errors }) => {
   await openApp(page, "l=terrain");
   const r = await page.evaluate(async () => {
-    const { makeSprites } = await import("./js/sprites.js");
+    const { makeSprites } = await import("./js/terrainsprites.js");
     const A = window.__app, W = A.W, S = makeSprites(W), count = {};
     for (let i = 0; i < W.owner.length; i++) if (W.owner[i] >= 0) { const k = S.kindOf(i); count[k] = (count[k] || 0) + 1; }
     // stamp one forest tile twice at the same size: identical pixels, and something was drawn

@@ -20,10 +20,11 @@ import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
-import { makeSprites } from "./sprites.js";
+import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
 import { stage, stagesDone, handoff } from "./stages.js";
+import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView } from "./cityview.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
@@ -31,7 +32,7 @@ import { makeCityView } from "./cityview.js";
 const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
-  logos: () => import("./logos.js"), scenes: () => import("./scenes.js"),
+  logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
@@ -101,13 +102,14 @@ export async function main() {
   const cityOfOwner = (o) => (o >= 0 ? cityByIdx[cityIds[o]] : null);
 
   // unitPref: the 비교 단위 chosen by hand ("p" 시도, "c" 시군구, "h" 칸) or "auto" (by zoom)
-  const state = { lens: "terrain", hover: -1, selected: null, province: null, showRoads: true, scene: null, highlight: null, sceneCam: null, unitPref: "auto" };
+  const state = { lens: "terrain", hover: -1, selected: null, province: null, showRoads: true, showLandmarks: true, scene: null, highlight: null, sceneCam: null, unitPref: "auto" };
   const cityByOwner = cityIds.map((id) => cityByIdx[id]), provByIdx = provIdx.map((id) => provById[id]);
   const UNIT = { p: { key: "p", name: "시도", recs: provByIdx, idx: W.province }, c: { key: "c", name: "시군구", recs: cityByOwner, idx: W.owner } };
   const canvas = $("#map"), mainCtx = canvas.getContext("2d");
   let ctx = mainCtx; // drawing helpers use `ctx`; render() points it at the offscreen cache while drawing the map
   const sc = document.createElement("canvas"), sctx = sc.getContext("2d");
   let staticKey = "", fillsVer = 0;
+  const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
   const cam = { s: 6, x: 0, y: 0 }; // s = px per hex radius; (x, y) = world point at canvas top-left
   let dpr = 1, vw = 0, vh = 0;
@@ -368,6 +370,7 @@ export async function main() {
         }
         ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1 / s; ctx.stroke();
       }
+      if (t3.active(state.lens, s)) t3.draw(ctx, { r0, r1, c0, c1, s, fills }); // 3D 지형: walls over the lower tiles' tops
       if (state.lens === "terrain" && s > 9) drawGlyphs(r0, r1, c0, c1);
       const lines = (arr, style, w) => {
         ctx.beginPath();
@@ -436,7 +439,9 @@ export async function main() {
     wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7 });
     const paintBanners = layoutBanners();
     drawSurroundLabels(ctx, SUR, { ...at, zs });
+    const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected) }) : []; // landmarks.js: bridges, towers, hanok …
     iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
+    iconHits.unshift(...lmHits);
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
     if (state.selected && !cityView.paint(ctx)) { // dark casing, then the nacre line (도시 뷰 paints its veil and glow instead)
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
@@ -455,7 +460,7 @@ export async function main() {
       const i = r * W.cols + c; if (W.owner[i] < 0) continue;
       const t = W.terrain[i], x = G.cx[i], y = G.cy[i];
       if (builtUp(i)) { buildings.draw(ctx, i, s, dpr); continue; } // blocks of a built-up district (buildings.js)
-      sprites.draw(ctx, i, x, y, s * dpr); // illustrated terrain (sprites.js)
+      sprites.draw(ctx, i, x, y, s * dpr); // illustrated terrain (terrainsprites.js)
     }
   }
 
@@ -482,7 +487,7 @@ export async function main() {
     rimOf = c; rim = c ? G.rim(c.cells) : new Set();
     return rim;
   }
-  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer();
+  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer(), LMK = null;
   const iconAt = (x, y) => iconHits.slice().reverse().find((h) => (h.x - x) ** 2 + (h.y - y) ** 2 <= (h.r + 2) ** 2);
 
   let bannerHits = [];
@@ -497,6 +502,7 @@ export async function main() {
   // the chip shows that unit's value of the lens; 지형 and 행정구역 keep the Civ size number.
   // the floating panels, in canvas coordinates: a banner under one of them is moved (시도) or left out (city)
   const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel", "#compare-tray"].map($);
+  $("#stage").append(t3.button); UI_BOXES.push(t3.button); // the 3D 지형 switch (terrain3d.js)
   function uiBoxes() {
     const o = canvas.getBoundingClientRect(), out = [];
     for (const el of UI_BOXES) { if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width && r.height) out.push([r.left - o.left - 2, r.top - o.top - 2, r.right - o.left + 2, r.bottom - o.top + 2]); }
@@ -730,7 +736,7 @@ export async function main() {
     placeTip(x, y);
   }
   function showIconTip(h, x, y) {
-    tip.innerHTML = iconTipHtml(h, LG);
+    tip.innerHTML = h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
     placeTip(x, y);
   }
   // ---- city panel ----
@@ -790,7 +796,8 @@ export async function main() {
       if (go) flyTo(cities.find((o) => o.id === go.dataset.go));
       else if (cmp) { compare.set(cmp.dataset.cmp.split(",")); compare.open(); }
     };
-    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
+    addLandmarks(c);
+    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();
@@ -916,11 +923,29 @@ export async function main() {
     cam.x = G.cx[c.centre] - (vw / 2 - off) / cam.s; cam.y = G.cy[c.centre] - (vw > 760 ? vh / 2 : vh * 0.24) / cam.s; // on phones the sheet covers the lower half
     openCity(c);
   }
+  // the city's landmarks (landmarks.js) go above 동네; they may arrive after the panel opened
+  function addLandmarks(c) {
+    if (!LMK || panel.querySelector("#sec-landmarks")) return;
+    panel.querySelector("#sec-dong")?.insertAdjacentHTML("beforebegin", LMK.citySection(c.id));
+    const lms = panel.querySelector("#sec-landmarks");
+    if (!lms) return;
+    lms.onclick = (e) => { const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y); };
+    const nav = panel.querySelector(".cp-nav");
+    if (nav && !nav.querySelector('[data-to="sec-landmarks"]')) nav.querySelector('[data-to="sec-similar"]')?.insertAdjacentHTML("afterend", `<button type="button" data-to="sec-landmarks">명소</button>`);
+  }
+  // a landmark from the city panel: centre it, close enough that its picture and name show, with the panel left open
+  function flyToPoint(x, y) {
+    if (!state.showLandmarks) { state.showLandmarks = true; const t = $("#tg-landmarks"); if (t) t.checked = true; }
+    cam.s = Math.max(cam.s, 30 * K);
+    const off = panelW() / 2;
+    cam.x = x - (vw / 2 - off) / cam.s; cam.y = y - (vw > 760 ? vh / 2 : vh * 0.24) / cam.s;
+    draw(); hash?.push();
+  }
 
   // ---- lens dock + legend ----
   let flows = { MODES: {}, mode: null, setMode() {}, flowAt: () => null, describe: () => "" }; // (flows.js, with the routes, in upgrade())
   const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
-    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); },
+    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); }, onLandmarks: (on) => { state.showLandmarks = on; draw(); },
     onOpen: () => updateScrim() });
   function setFlow(m) { // one trade-route mode at a time, or none
     m = m && flows.MODES[m] ? m : null;
@@ -996,6 +1021,7 @@ export async function main() {
     const changed = id !== state.lens;
     state.lens = id;
     dock.press(id); dock.reveal(id); yieldBar?.sync(id);
+    t3.show(id);
     const L = lenses.find((l) => l.id === id);
     if (timebar) timebar.sync();
     syncUnit();
@@ -1020,6 +1046,7 @@ export async function main() {
     if (flows.mode) st.f = flows.mode;
     if (state.unitPref !== "auto") st.u = state.unitPref;
     if (compare.size) st.k = compare.ids().join(",");
+    if (!t3.enabled) st.t3 = 0;
     // camera as the world point at the centre of the view plus the scale, so it survives a different window size
     if (fitted && !camIsFit()) st.v = camV();
     return st;
@@ -1035,6 +1062,7 @@ export async function main() {
       const y = st.y ?? L.years.at(-1);
       if (redo || TL.years[TL.clampYi(L)] !== y || TL.t.change !== !!st.m) { timebar.set(st.y, !!st.m); redo = true; }
     }
+    t3.set(st.t3 !== 0);
     const u = ["p", "c", "h"].includes(st.u) ? st.u : "auto";
     if (u !== state.unitPref) { state.unitPref = u; redo = true; }
     if (f !== flows.mode) setFlow(f); // redraws the legend through setLens
@@ -1343,6 +1371,8 @@ export async function main() {
     if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
+    const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
+    Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); } }).catch(() => {});
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
     let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];
     if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces }); list.push(...TL.lenses); }
