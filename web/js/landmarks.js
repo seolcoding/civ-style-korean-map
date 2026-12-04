@@ -4,6 +4,7 @@
 // country fills a few screens; the rest as you zoom into a region; names once you are close. Each claims its box in the
 // overlay placer (overlays.js), so it never sits on a banner, a wonder or another landmark.
 import { drawSprite, isBridge, spriteCanvas } from "./sprites.js";
+import { mediaOf, mediaTip, mediaCredit } from "./media.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 // zoom (zs: px per 2.5 km) from which a tier shows, and from which names show
@@ -106,7 +107,8 @@ export function makeLandmarks(doc, cityName = () => "") {
     const parts = [cats[lm.cat] || lm.cat, cityName(lm.city)];
     if (lm.wonder) parts.push(`세계유산 「${lm.wonder}」의 하나`);
     const src = lm.src ? `<div class="t-sub" style="margin-top:4px">출처: ${esc(host(lm.src))} (지자체 누리집)</div>` : "";
-    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>${src}`;
+    // a real photo and the official description (media.js) where scripts/media found them
+    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>${mediaTip(mediaOf(lm.name), { facts: false })}${src}`;
   }
 
   const ofCity = (id) => items.filter((lm) => lm.city === id);
@@ -126,8 +128,15 @@ export function makeLandmarks(doc, cityName = () => "") {
     const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
     const n = new Map();
     const foot = srcs.length ? `<p class="lm-src">지자체가 소개하는 명소 출처: ${srcs.map((u) => { const h = host(u), k = (n.get(h) || 0) + 1; n.set(h, k); return link(u, k === 1 ? h : String(k)); }).join(" · ")}</p>` : "";
-    return `<section class="cp-section" id="sec-landmarks"><h3>명소 <small>다리·한옥·산업·특산·지자체 추천 명소</small></h3><div class="lm-grid">${list.map((lm) =>
-      `<button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${thumb(lm) ? `<img src="${thumb(lm)}" alt="" width="52" height="45">` : ""}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(lm.blurb)}</span></span></button>`).join("")}</div>${foot}</section>`;
+    // a real photo where there is one (media.js), else the map's own picture; its credit and the description's source
+    // as links under the card
+    const card = (lm) => {
+      const m = mediaOf(lm.name);
+      const pic = m?.p ? `<img class="lm-photo" src="${esc(m.p)}" alt="" width="64" height="48" loading="lazy" decoding="async">` : thumb(lm) ? `<img src="${thumb(lm)}" alt="" width="52" height="45">` : "";
+      const credit = mediaCredit(m);
+      return `<div class="lm-item"><button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${pic}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(m?.d || lm.blurb)}</span></span></button>${credit ? `<p class="lm-credit">${credit}</p>` : ""}</div>`;
+    };
+    return `<section class="cp-section" id="sec-landmarks"><h3>명소 <small>다리·한옥·산업·특산·지자체 추천 명소</small></h3><div class="lm-grid">${list.map(card).join("")}</div>${foot}</section>`;
   }
   const byId = (id) => items.find((lm) => lm.id === id) || null;
   return { items, cats, draw, tip, ofCity, citySection, byId, source: doc?.source || null };

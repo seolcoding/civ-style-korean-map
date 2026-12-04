@@ -65,3 +65,11 @@ uv run --with duckdb python scripts/media/ingest.py
 - **PR 33 명소 재검증**: 583곳 중 366곳은 출처로 적힌 시군구 페이지에 이름이 실제로 있음(이 가운데 171곳은 PR 33에서 `verified=false` 였던 곳). 국가유산청·위키데이터까지 합치면 455곳이 근거 있음. **128곳은 아직 어디서도 확인되지 않음**: 출처 페이지가 404·500이거나 열리지 않음(93곳), 또는 페이지에 이름이 없음. PR 33에서 `verified=true` 였지만 페이지에서 이름을 못 찾은 곳도 26곳. 목록은
   `SELECT * FROM 'data/media/places.parquet' WHERE "group"='local' AND coalesce(verified_by,'')=''`.
 - TourAPI는 키 활용신청 뒤 `KK.tour()` 로 추가 예정.
+
+## 화면
+
+`scripts/media/ingest.py` 가 `web/data/media.json`(장소마다 대표 사진, 작성자·라이선스, 공식 설명과 출처, 지정일·시대·소재지)을 함께 씁니다. `web/js/media.js` 가 처음 쓸 때 한 번 받아,
+- 명소 툴팁(`landmarks.js`)과 국가유산 툴팁(`logos.js`)에 사진·설명·출처를,
+- 도시 패널의 "명소" 카드에 사진과, 사진·설명 출처 링크를 붙입니다.
+
+TourAPI(`scripts/media/tour.py`, 한국 IP 터미널에서 `PUBLIC_DATA_API_KEY` 로)는 랜드마크·지역 명소의 관광공사 개요·대표사진(공공누리 제1유형)을 더합니다.

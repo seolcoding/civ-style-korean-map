@@ -1139,7 +1139,8 @@ export async function main() {
   }
   // the city's landmarks (landmarks.js) go above 동네; they may arrive after the panel opened
   function addLandmarks(c) {
-    if (!LMK || panel.querySelector("#sec-landmarks")) return;
+    if (!LMK) return;
+    panel.querySelector("#sec-landmarks")?.remove(); // re-drawn when the photos (media.js) arrive
     panel.querySelector("#sec-dong")?.insertAdjacentHTML("beforebegin", LMK.citySection(c.id));
     const lms = panel.querySelector("#sec-landmarks");
     if (!lms) return;
@@ -1706,7 +1707,7 @@ export async function main() {
     if (lg) LG = lg;
     const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
     loadOpt("road_shields").then((d) => { if (d) { SHIELDS = d; draw(); } }); // 고속국도 노선번호 표지 (roadsigns.js)
-    Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); } }).catch(() => {});
+    Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); import("./media.js").then((md) => md.loadMedia().then(() => { if (state.selected) addLandmarks(state.selected); })); } }).catch(() => {});
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
     let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];
     if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces }); list.push(...TL.lenses); }
