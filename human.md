@@ -12,3 +12,53 @@ Claude 가 자동화할 수 없는 일(계정·결제·외부 서비스 설정·
 - [ ] **답장 약속 지키기.** 자동 접수 댓글이 "보통 3일 안에 답드린다"고 말합니다. 기한을 바꾸려면 `.github/workflows/triage.yml` 의 문구를 고치면 됩니다.
 - [ ] **(선택) 공개 메일 주소 분리.** 개인 Gmail 이 사이트와 README 에 공개되어 스팸이 늘 수 있습니다. 별도 주소(예: Gmail 별칭 `ssalssi1+kankan@gmail.com`, 또는 도메인을 사면 `hello@도메인`)로 바꾸려면 `web/site.json` 의 `contact_email` 한 줄과 README 를 고치면 됩니다.
 - [ ] **(선택) 로고 삭제 요청 처리.** `logo` 라벨 이슈는 권리자 확인 후 `web/data/logos.json` 과 `web/assets/logos/` 에서 내리고, `web/data/corrections.json` 에 정정 기록을 남깁니다. Claude 에게 이슈 번호를 주면 PR 까지 만들 수 있습니다.
+
+## 홍보 · 도메인 · 수익화
+
+계획 문서: [칸칸대한민국 홍보·도메인·수익화 계획](https://claude.ai/artifact/6i4CiXMJ8YoywAfW3YSupv). 저장소 쪽 준비(후원 버튼 자리, 영문 README, 홍보 초안, 도메인 절차 문서)는 끝났고, 아래는 계정·결제·게시가 필요해 직접 하셔야 하는 일입니다. 끝낸 항목은 체크해 두세요.
+
+### 1주차: 기반
+
+- [ ] **방문 분석 켜기**: Cloudflare 대시보드 → Workers & Pages → `kankan-korea` → Metrics → Web Analytics 켜기. 코드 수정 없이 Cloudflare 가 스크립트를 넣어 줍니다 (무료, 쿠키 없음). 홍보 효과는 링크의 `?ref=` 값으로 나눠 봅니다
+- [ ] **도메인 가용성 확인**: 가비아에서 `kankan.kr`, Cloudflare Registrar 에서 `kankankorea.com` 검색 (참고 가격: 연 약 24,200원, 약 $11)
+- [ ] **도메인 구매·연결**: [docs/DOMAIN.md](docs/DOMAIN.md) 1장. 끝나면 Claude 에게 "도메인 연결됐어" 라고 하면 2장(저장소 주소 교체)을 처리합니다
+- [ ] **후원 계정 만들기**: Buy Me a Coffee, GitHub Sponsors, 토스 익명송금 링크 중 하나. 주소를 Claude 에게 주거나 `web/site.json` 의 `donate_url` 에 넣으면 정보 창에 "후원하기" 버튼이 나옵니다
+- [ ] **검색 등록**: Google Search Console, 네이버 서치어드바이저에 사이트 등록, `sitemap.xml` 제출 (도메인 연결 뒤에 하면 한 번에 끝남)
+
+### 2~3주차: 국내 홍보 (초안: [docs/launch/](docs/launch/))
+
+- [ ] GeekNews 에 Show GN 올리기 ([ko-geeknews.md](docs/launch/ko-geeknews.md))
+- [ ] X · 스레드 · 링크드인 타래 올리기 ([ko-social.md](docs/launch/ko-social.md)). 공유 카드 이미지는 앱의 "카드 저장" 으로 만들기
+- [ ] 커뮤니티 게시 ([ko-community.md](docs/launch/ko-community.md)). 게시판별 자작 홍보 규칙 먼저 확인
+- [ ] 언론 제보 메일 ([ko-press.md](docs/launch/ko-press.md)). 받는 주소는 각 매체 누리집에서 확인
+
+### 4주차 이후: 글로벌, 수익화 결정
+
+- [ ] 영문 UI 최소판을 만들지 결정 (Claude 에게 요청 가능). 그 뒤 Reddit, Show HN ([en-reddit.md](docs/launch/en-reddit.md), [en-show-hn.md](docs/launch/en-show-hn.md))
+- [ ] 한 달 방문 수를 보고 광고(카카오 애드핏 등) 여부 결정. 추천은 보류
+- [ ] 언론사·지자체·교육 문의가 오면 임베드 · 맞춤 지도 견적 응대. 유료 작업에는 로고를 끄는 옵션과 OSM(ODbL) 조건을 먼저 확인
+
+## 홍보 · 도메인 · 수익화 (2026-12-04)
+
+계획 문서: [칸칸대한민국 홍보·도메인·수익화 계획](https://claude.ai/artifact/6i4CiXMJ8YoywAfW3YSupv). 저장소 쪽 준비(후원 버튼 자리, 영문 README, 홍보 초안, 도메인 절차 문서)는 끝났고, 아래는 계정·결제·게시가 필요해 직접 하셔야 하는 일입니다. 끝낸 항목은 체크해 두세요.
+
+### 1주차: 기반
+
+- [ ] **방문 분석 켜기**: Cloudflare 대시보드 → Workers & Pages → `kankan-korea` → Metrics → Web Analytics 켜기. 코드 수정 없이 Cloudflare 가 스크립트를 넣어 줍니다 (무료, 쿠키 없음). 홍보 효과는 링크의 `?ref=` 값으로 나눠 봅니다
+- [ ] **도메인 가용성 확인**: 가비아에서 `kankan.kr`, Cloudflare Registrar 에서 `kankankorea.com` 검색 (참고 가격: 연 약 24,200원, 약 $11)
+- [ ] **도메인 구매·연결**: [docs/DOMAIN.md](docs/DOMAIN.md) 1장. 끝나면 Claude 에게 "도메인 연결됐어" 라고 하면 2장(저장소 주소 교체)을 처리합니다
+- [ ] **후원 계정 만들기**: Buy Me a Coffee, GitHub Sponsors, 토스 익명송금 링크 중 하나. 주소를 Claude 에게 주거나 `web/site.json` 의 `donate_url` 에 넣으면 정보 창에 "후원하기" 버튼이 나옵니다
+- [ ] **검색 등록**: Google Search Console, 네이버 서치어드바이저에 사이트 등록, `sitemap.xml` 제출 (도메인 연결 뒤에 하면 한 번에 끝남)
+
+### 2~3주차: 국내 홍보 (초안: [docs/launch/](docs/launch/))
+
+- [ ] GeekNews 에 Show GN 올리기 ([ko-geeknews.md](docs/launch/ko-geeknews.md))
+- [ ] X · 스레드 · 링크드인 타래 올리기 ([ko-social.md](docs/launch/ko-social.md)). 공유 카드 이미지는 앱의 "카드 저장" 으로 만들기
+- [ ] 커뮤니티 게시 ([ko-community.md](docs/launch/ko-community.md)). 게시판별 자작 홍보 규칙 먼저 확인
+- [ ] 언론 제보 메일 ([ko-press.md](docs/launch/ko-press.md)). 받는 주소는 각 매체 누리집에서 확인
+
+### 4주차 이후: 글로벌, 수익화 결정
+
+- [ ] 영문 UI 최소판을 만들지 결정 (Claude 에게 요청 가능). 그 뒤 Reddit, Show HN ([en-reddit.md](docs/launch/en-reddit.md), [en-show-hn.md](docs/launch/en-show-hn.md))
+- [ ] 한 달 방문 수를 보고 광고(카카오 애드핏 등) 여부 결정. 추천은 보류
+- [ ] 언론사·지자체·교육 문의가 오면 임베드 · 맞춤 지도 견적 응대. 유료 작업에는 로고를 끄는 옵션과 OSM(ODbL) 조건을 먼저 확인

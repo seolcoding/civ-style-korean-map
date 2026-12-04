@@ -15,8 +15,8 @@ export function initAbout({ dialog: about, SITE, reportText, shareUrl = () => lo
     const p = (t, cls = "") => (t ? `<p${cls ? ` class="${cls}"` : ""}>${t}</p>` : "");
     const C = SITE.credits || {}, ext = (href, label) => `<a href="${esc(href)}" target="_blank" rel="noopener">${label}</a>`;
     const maker = C.maker ? `<h3>만든 사람</h3>${p(`<b>${esc(C.maker)}</b>${C.handle ? ` (${C.maker_url ? ext(C.maker_url, "@" + esc(C.handle)) : "@" + esc(C.handle)})` : ""}${C.repo_url ? ` · ${ext(C.repo_url, "소스 코드")}` : ""}`, "credit")}${p(C.note && esc(C.note), "muted")}` : "";
-    const hasContact = SITE.contact_url || SITE.contact_email;
-    const contact = hasContact ? `<h3>문의</h3>${p([SITE.contact_note && esc(SITE.contact_note), SITE.contact_url && SITE.contact_email && "GitHub 계정이 있으면 이슈로, 없으면 이메일로 보내 주세요."].filter(Boolean).join(" "))}<div class="about-actions">${SITE.contact_url ? `<button type="button" class="ghost" data-about="contact">${lucide("messages-square")}문의 · 제안 보내기</button>` : ""}${SITE.contact_email ? `<button type="button" class="ghost" data-about="mail">${lucide("user-round")}이메일로 문의</button>` : ""}</div>${SITE.contact_email ? p(`이메일: ${ext("mailto:" + SITE.contact_email, esc(SITE.contact_email))}`, "muted") : ""}` : "";
+    const hasContact = SITE.contact_url || SITE.contact_email || SITE.donate_url;
+    const contact = hasContact ? `<h3>문의</h3>${p([SITE.contact_note && esc(SITE.contact_note), SITE.contact_url && SITE.contact_email && "GitHub 계정이 있으면 이슈로, 없으면 이메일로 보내 주세요."].filter(Boolean).join(" "))}<div class="about-actions">${SITE.contact_url ? `<button type="button" class="ghost" data-about="contact">${lucide("messages-square")}문의 · 제안 보내기</button>` : ""}${SITE.contact_email ? `<button type="button" class="ghost" data-about="mail">${lucide("user-round")}이메일로 문의</button>` : ""}${SITE.donate_url ? `<button type="button" class="ghost" data-about="donate">${lucide("heart")}후원하기</button>` : ""}</div>${SITE.donate_url && SITE.donate_note ? p(esc(SITE.donate_note), "muted") : ""}${SITE.contact_email ? p(`이메일: ${ext("mailto:" + SITE.contact_email, esc(SITE.contact_email))}`, "muted") : ""}` : "";
     about.querySelector(".about").innerHTML = `${p(`<b>${SITE.name}</b>${SITE.tagline ? ` <span class="tag">— ${SITE.tagline}</span>` : ""}`)}${maker}${contact}
       <h3>출처 표기</h3>${p(ATTRIBUTION + ".")}${p(SITE.license_note)}
       <h3>알아 둘 점</h3>${p(SITE.disclaimer)}${p(SITE.logo_note)}${p(SITE.not_affiliated, "muted")}
@@ -30,6 +30,7 @@ export function initAbout({ dialog: about, SITE, reportText, shareUrl = () => lo
     const k = e.target.closest("[data-about]")?.dataset.about, out = about.querySelector(".about-out");
     if (k === "alm") { about.close(); openSources(); }
     else if (k === "contact") window.open(SITE.contact_url, "_blank", "noopener");
+    else if (k === "donate") window.open(SITE.donate_url, "_blank", "noopener");
     else if (k === "mail") window.open(compose(`mailto:${SITE.contact_email}`, `[${SITE.name}] 문의`, `보던 화면: ${shareUrl()}\n\n`), "_blank", "noopener");
     else if (k === "report") {
       const body = reportText(), subject = `[${SITE.name}] 오류 신고 · 로고 삭제 요청`, url = SITE.report_url;
