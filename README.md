@@ -2,7 +2,7 @@
 
 인구, 일자리, 집값, 출산율, 통근 흐름까지. 통계청·SGIS·한국은행 등 공개 데이터를 **1km 육각 칸 4만 개**에 담아, 전략 게임 지도처럼 둘러보는 대한민국 지도입니다.
 
-**▶ 바로 써 보기: https://kankan-korea.pages.dev**  ·  테스트 버전(dev 브랜치): https://dev.kankan-korea.pages.dev
+**▶ 바로 써 보기: https://kankan-korea.pages.dev**  ·  [English](README.en.md)  ·  테스트 버전(dev 브랜치): https://dev.kankan-korea.pages.dev
 
 ![사용법 데모](docs/media/demo.gif)
 
@@ -107,6 +107,14 @@ node tools/build_share.mjs            # 공유 페이지·카드 (tests 의 Play
 - `main` → Cloudflare Pages 프로덕션 (https://kankan-korea.pages.dev). 보호 브랜치라 PR 로만 바뀝니다.
 - `dev` → Cloudflare Pages 프리뷰 (https://dev.kankan-korea.pages.dev). 작업과 PR 은 여기로.
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR·push 마다 gitleaks 시크릿 스캔, 정적 검사, Playwright 테스트를 돌리고, 통과하면 push 된 브랜치를 배포합니다.
+
+## 만든 사람과 문의
+
+- **만든 사람**: 설코딩 ([@seolcoding](https://github.com/seolcoding)) — 기획, 데이터 가공, 개발
+- **문의 · 제휴 · 강연 · 데이터 활용**: [문의 이슈 열기](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md) 또는 이메일 ssalssi1@gmail.com
+- **데이터 오류 · 로고 삭제 요청**: 지도 오른쪽 아래 **정보 · 문의** → "오류 신고". 보던 화면의 주소·렌즈·값이 채워진 이슈가 열립니다.
+
+연락 창구는 `web/site.json` 의 `credits`, `contact_url`, `contact_email`, `report_url` 에서 한 번에 바꿉니다. `contact_email` 이 있으면 정보 창에 이메일 문의 버튼이 함께 나옵니다. 새 이슈는 `.github/workflows/triage.yml` 이 종류별 라벨을 붙이고 접수 댓글을 남깁니다.
 
 ## 기여
 
