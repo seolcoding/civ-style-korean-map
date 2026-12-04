@@ -110,7 +110,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const hmax = Math.max(...c.age_hist);
   const labels = ["0", "5", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "60", "65", "70", "75", "80", "85", "90", "95", "100+"];
   const pyr = c.age_hist.map((v, k) => ({ v, k })).reverse().map(({ v, k }) => `<div class="pyr-row ${k >= 13 ? "old" : ""}"><span>${labels[k]}</span><div class="b" style="width:${(100 * v / hmax).toFixed(1)}%"></div></div>`).join("");
-  const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 세계유산</h3><div class="districts">${c.wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : "";
+  const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 세계유산</h3><div class="districts">${c.wonders.map((w) => `<button type="button" class="district wonder" data-wonder="${w}" title="3D 모형 보기">${w}</button>`).join("")}</div></section>` : "";
   const her = Object.entries(c.heritage).map(([k, v]) => `${k} ${v}`).join(" · ");
   const powerByKind = {};
   for (const pw of c.power) { const k = (POWER[pw.source] || POWER.other)[2]; powerByKind[k] = (powerByKind[k] || 0) + pw.mw; }

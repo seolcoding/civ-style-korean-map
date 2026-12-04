@@ -38,6 +38,7 @@ const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
   logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
+  wonder3d: () => import("./wonder3d.js"),
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
@@ -662,6 +663,8 @@ export async function main() {
       const dh = dongChips.hit(mx, my);
       if (dh) { hint?.dismiss(); pickDong(dh.k); drag = null; return; } // a 동 chip: that 동
       const b = bannerAt(mx, my);
+      const wonder = !b && iconAt(mx, my)?.wonder;
+      if (wonder) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(wonder)); drag = null; return; } // 세계유산: its 3D reveal (wonder3d.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
       if (touch) sheetFull = false; // a tap on the map opens the sheet at its lower height
@@ -1456,6 +1459,7 @@ export async function main() {
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
     if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
+    need("wonder3d").then((m) => m.initWonders(LY.wonders)).catch(() => {}); // names in city panels open the 3D reveal
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
