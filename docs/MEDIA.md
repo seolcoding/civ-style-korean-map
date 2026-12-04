@@ -51,3 +51,17 @@ uv run python scripts/media/check_pages.py
 # 묶음을 raw/media/bundles/ 에 두고
 uv run --with duckdb python scripts/media/ingest.py
 ```
+
+## 2026-12-04 첫 수집 결과
+
+| 묶음 | 장소 | 사진 | 근거로 확인된 장소 |
+| --- | --- | --- | --- |
+| 랜드마크 | 116 | 58 | 67 |
+| PR 33 지역 명소 | 583 | 197 | 455 |
+| 국가지정 유산 | 1,741 | 1,424 | 1,741 |
+
+- 사진 2,227장(WebP, 긴 변 360px, 30MB): 국가유산청 공공누리 제1유형 1,449장, 위키미디어 공용 778장(CC BY-SA 433, KOGL 제1유형 199, 퍼블릭 도메인 61, CC BY 55, CC0 29 …).
+- 출처가 붙은 사실 16,292건.
+- **PR 33 명소 재검증**: 583곳 중 366곳은 출처로 적힌 시군구 페이지에 이름이 실제로 있음(이 가운데 171곳은 PR 33에서 `verified=false` 였던 곳). 국가유산청·위키데이터까지 합치면 455곳이 근거 있음. **128곳은 아직 어디서도 확인되지 않음**: 출처 페이지가 404·500이거나 열리지 않음(93곳), 또는 페이지에 이름이 없음. PR 33에서 `verified=true` 였지만 페이지에서 이름을 못 찾은 곳도 26곳. 목록은
+  `SELECT * FROM 'data/media/places.parquet' WHERE "group"='local' AND coalesce(verified_by,'')=''`.
+- TourAPI는 키 활용신청 뒤 `KK.tour()` 로 추가 예정.
