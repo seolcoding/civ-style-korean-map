@@ -21,6 +21,7 @@ export function parseHash(hash) {
   if (o.m === "1") st.m = true;
   if (o.f) st.f = o.f;
   if (o.u === "p" || o.u === "c" || o.u === "h") st.u = o.u; // 비교 단위 fixed by hand (시도 / 시군구 / 칸); absent = by zoom
+  if (o.t3 === "0") st.t3 = 0; // 3D 지형 off (terrain3d.js)
   if (o.v) { const a = o.v.split(",").map(Number); if (a.length === 3 && a.every(Number.isFinite) && a[2] > 0) st.v = a; }
   return st;
 }
@@ -37,6 +38,7 @@ export function formatHash(st) {
   if (st.u) parts.push("u=" + st.u);
   if (st.k) parts.push("k=" + st.k);
   if (st.v) parts.push("v=" + st.v.join(","));
+  if (st.t3 === 0) parts.push("t3=0");
   if (!parts.length) return "#" + st.l;
   return "#l=" + encodeURIComponent(st.l) + "&" + parts.join("&");
 }
