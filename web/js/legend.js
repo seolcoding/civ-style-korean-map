@@ -249,6 +249,8 @@ export function initLegend(el, api) {
     if (k === 0) setMin(true, false); else { if (size() === 0) setMin(false, false); setOpened(k === 2); }
   }
   let swipe = null, swallow = false;
+  // the click that ends a swipe is swallowed; a new press always counts (a quick tap right after a swipe too)
+  for (const t of ["pointerdown", "keydown"]) window.addEventListener(t, () => (swallow = false), true);
   el.addEventListener("pointerdown", (e) => {
     if (!isPhone() || !e.target.closest(".lg-grip, .lg-pill, .title")) return;
     swipe = { y: e.clientY, x: e.clientX };
@@ -257,7 +259,7 @@ export function initLegend(el, api) {
   window.addEventListener("pointerup", (e) => {
     if (!swipe) return;
     const dy = e.clientY - swipe.y, dx = e.clientX - swipe.x; swipe = null;
-    if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) { step(dy < 0 ? 1 : -1); swallow = true; setTimeout(() => (swallow = false), 350); }
+    if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) { step(dy < 0 ? 1 : -1); swallow = true; }
   }, true);
   window.addEventListener("pointercancel", () => (swipe = null), true);
   el.addEventListener("click", (e) => {
