@@ -6,6 +6,7 @@ import { initQuiz } from "./quiz.js";
 import { similarSection } from "./similar.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
+import { makeEasterEgg } from "./easteregg.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
 import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
 import { placeBanners, MAJOR } from "./banners.js";
@@ -105,6 +106,7 @@ export async function main() {
   };
   lenses.splice(0, lenses.length, ...groupLenses(lenses));
   let timebar = null;
+  let egg = null; // 해운대구 이스터에그 (easteregg.js), set up with the 정보 dialog
   const provById = Object.fromEntries(provinces.map((p) => [p.id, p]));
   const provIdx = Object.keys(provById).sort();
   const cityByIdx = W.owner.length ? Object.fromEntries(cities.map((c) => [c.id, c])) : {};
@@ -799,7 +801,7 @@ export async function main() {
         drag = null; draw(); return;
       }
       const c = b ? b.city : i >= 0 ? cityOfOwner(W.owner[i]) : null;
-      if (c) { hint?.dismiss(); openCity(c); if (touch) tapChip(b ? c.centre : i, mx, my); } else closeCity();
+      if (c) { hint?.dismiss(); openCity(c); egg?.clicked(c); if (touch) tapChip(b ? c.centre : i, mx, my); } else closeCity();
     }
     drag = null;
   };
@@ -810,7 +812,7 @@ export async function main() {
     if (!view) return;
     const [mx, my] = local(e), b = bannerAt(mx, my), i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
     const c = b && !b.prov ? (b.city.isMetro ? null : b.city) : i >= 0 ? cityOfOwner(W.owner[i]) : null;
-    if (c) { hint?.dismiss(); openCity(c); cityView.enter(c); }
+    if (c) { hint?.dismiss(); openCity(c); cityView.enter(c); egg?.clicked(c); }
   });
   canvas.addEventListener("pointerleave", () => { if (chipTimer) return; state.hover = -1; hideTip(); draw(); legend.setHover(null); }); // (a lifted finger also "leaves": the tap's chip stays its two seconds)
   canvas.addEventListener("wheel", (e) => {
@@ -1571,6 +1573,7 @@ export async function main() {
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
   $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, shareUrl, loadOpt, openSources: () => $("#btn-sources").click() });
+  egg = makeEasterEgg({ SITE, openAbout: () => $("#btn-about").click() });
   $("#btn-link").innerHTML = lucide("link", "currentColor", 16) + `<span class="lbl">링크 복사</span>`;
   $("#btn-link").onclick = copyLink;
 
@@ -1811,7 +1814,7 @@ export async function main() {
     $("#stage").append(a);
   }
   booted = true;
-  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
+  window.__app = { get egg() { return egg; }, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
