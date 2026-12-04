@@ -50,7 +50,9 @@ test.describe("첫 방문자: 지도를 둘러본다", () => {
       const x = box.x + box.width * fx, y = box.y + box.height * fy;
       await page.mouse.move(x, y);
       const onCanvas = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id === "map", [x, y]);
-      if (onCanvas && !(await page.locator("#tooltip").isVisible())) sea = [x, y];
+      // open sea: no tooltip, or the sea's own (its name and depth, "수심 …")
+      const tipShown = await page.locator("#tooltip").isVisible();
+      if (onCanvas && (!tipShown || (await page.locator("#tooltip").innerText()).includes("수심"))) sea = [x, y];
     }
     expect(sea, "found open sea").not.toBeNull();
     await page.mouse.click(...sea);
