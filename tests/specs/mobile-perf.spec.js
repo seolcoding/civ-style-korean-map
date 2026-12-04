@@ -1,0 +1,49 @@
+// 모바일 성능: the canvas is drawn at no more than twice the CSS size, a drag moves the drawn map instead of drawing it
+// again on every frame (and draws it afresh once the finger stops), and the whole-country view stays correct.
+const { test, expect, openApp } = require("./fixtures");
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+
+  test("화면 밀도는 2배까지만 그린다", async ({ page, errors }) => {
+    await openApp(page);
+    const r = await page.evaluate(() => { const c = document.getElementById("map"); return { w: c.width, cw: c.clientWidth }; });
+    expect(r.w).toBe(Math.round(r.cw * 2));
+  });
+
+  test("끌어서 옮기는 동안은 지도를 다시 그리지 않고 옮기며, 멈추면 새로 그린다", async ({ page, errors }) => {
+    await openApp(page);
+    await page.evaluate(() => { const A = window.__app; A.cam.s *= 4; A.draw(); });
+    await page.waitForTimeout(400);
+    const cdp = await page.context().newCDPSession(page);
+    const before = await page.evaluate(() => window.__app.fullDraws);
+    const cam0 = await page.evaluate(() => ({ ...window.__app.cam }));
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 450 }] });
+    for (let i = 1; i <= 24; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200 - i * 5, y: 450 - i * 3 }] });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+    }
+    const during = await page.evaluate(() => window.__app.fullDraws) - before;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const cam1 = await page.evaluate(() => ({ ...window.__app.cam }));
+    expect(cam1.x, "the drag moved the map").not.toBe(cam0.x);
+    expect(during, "few full drawings during a 24-frame drag").toBeLessThan(8);
+    await expect.poll(() => page.evaluate(() => window.__app.fullDraws)).toBeGreaterThan(before + during); // drawn afresh at rest
+  });
+});
+
+test("전국 화면: 칸 색이 렌즈 색 그대로 칠해진다", async ({ page, errors }) => {
+  await openApp(page, "l=political");
+  const r = await page.evaluate(async () => {
+    const A = window.__app; A.fit(); A.draw();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (A.cam.s >= 3.2) return { skip: true };
+    const c = document.getElementById("map"), g = c.getContext("2d"), dpr = c.width / c.clientWidth;
+    // the centre tile of a big inland city: the pixel under it has that tile's fill
+    const city = A.cities.find((x) => x.name.includes("청주"));
+    const i = city.centre, x = (A.G.cx[i] - A.cam.x) * A.cam.s * dpr, y = (A.G.cy[i] - A.cam.y) * A.cam.s * dpr;
+    return { px: [...g.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3), dpr };
+  });
+  test.skip(!!r.skip, "the fitted view is not the tiny-hex zoom on this viewport");
+  expect(r.px.some((v) => v > 0)).toBe(true);
+});

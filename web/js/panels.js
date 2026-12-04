@@ -210,7 +210,9 @@ export function initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, 
   svg.addEventListener("click", (e) => { const c = e.target.closest("circle[data-city]"); if (c) { ex.close(); flyTo(cities.find((x) => x.id === c.dataset.city)); } });
   sx.onchange = scatter; sy.onchange = scatter; slog.onchange = scatter;
   sel.onchange = () => { render(); scatter(); }; q.oninput = render;
-  render(); scatter();
+  // the table and the plot are made when the dialog is first opened (not at start-up: 230 rows × the columns)
+  let made = false;
+  const make = () => { if (!made) { made = true; render(); scatter(); } };
 
   for (const d of [adv, ex]) d.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-city]");
@@ -218,5 +220,6 @@ export function initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, 
     if (e.target === d) d.close(); // backdrop
   });
   document.getElementById("btn-advisors").onclick = () => adv.showModal();
-  document.getElementById("btn-explorer").onclick = () => { ex.showModal(); q.focus(); };
+  document.getElementById("btn-explorer").onclick = () => { make(); ex.showModal(); q.focus(); };
+  if (ex.open) make(); // (opened while the data was still on its way)
 }
