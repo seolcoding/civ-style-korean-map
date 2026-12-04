@@ -35,6 +35,53 @@ function tradeSec(c, cities, FL, ICON) {
   return rows.length ? `<section class="cp-section" id="sec-trade"><h3>${ICON.trade} 교역로</h3><div class="infra">${rows.join("")}</div></section>` : "";
 }
 
+// ---- 특화 산업: industries by location quotient (city share of jobs ÷ national share), like usaciv's Districts tab ----
+const IND_SHORT = { "농업 임업 및 어업": "농림어업", "전기 가스 증기 및 공기조절 공급업": "전기·가스", "수도 하수 및 폐기물처리 원료재생업": "수도·폐기물",
+  "도매 및 소매업": "도소매", "운수 및 창고업": "운수·창고", "숙박 및 음식점업": "숙박·음식점", "금융 및 보험업": "금융·보험", "전문과학기술서비스업": "전문·과학기술",
+  "사업시설관리 사업지원 및 임대 서비스업": "사업지원·임대", "교육서비스업": "교육", "보건업 및 사회복지 서비스업": "보건·복지",
+  "예술 스포츠 및 여가관련 서비스업": "예술·스포츠·여가", "협회 및 단체 수리 및 기타 개인서비스업": "협회·수리·개인" };
+const indShort = (ind) => IND_SHORT[ind] || ind.replace(/업$/, "");
+const LQ_HI = 1.2;
+// national jobs by industry (the same basis as scripts/specialize.py: shares of jobs_total), once per city list
+const nationalInd = new WeakMap();
+function natIndOf(cities) {
+  let r = nationalInd.get(cities);
+  if (!r) {
+    const by = {};
+    let total = 0;
+    for (const c of cities) { total += c.jobs_total || 0; for (const [ind, v] of Object.entries(c.jobs || {})) by[ind] = (by[ind] || 0) + v; }
+    nationalInd.set(cities, (r = { by, total }));
+  }
+  return r;
+}
+function industryLqSec(c, cities, { ICON, VT, vt }) {
+  const tot = c.jobs_total;
+  if (!tot || !c.jobs) return "";
+  const nat = natIndOf(cities);
+  const rows = Object.entries(c.jobs).filter(([ind, v]) => v > 0 && nat.by[ind]).map(([ind, v]) => {
+    const sh = v / tot, ns = nat.by[ind] / nat.total;
+    return { ind, v, sh, ns, lq: Math.round((sh / ns) * 10) / 10 }; // one decimal, as shown, so the highlight matches the figure
+  }).sort((a, b) => b.lq - a.lq || b.v - a.v).slice(0, 8);
+  if (!rows.length) return "";
+  const smax = Math.max(...rows.map((r) => Math.max(r.sh, r.ns)));
+  const hi = rows.filter((r) => r.lq >= LQ_HI);
+  const lead = hi.length
+    ? `전국 평균보다 ${LQ_HI}배 넘게 몰린 산업 <b>${hi.length}개</b> · 가장 몰린 곳은 <b>${indShort(hi[0].ind)}</b>로 전국의 <b>${hi[0].lq.toFixed(1)}배</b>입니다.`
+    : `전국 평균보다 ${LQ_HI}배 넘게 몰린 산업이 없습니다. 일자리가 전국과 비슷하게 퍼져 있습니다.`;
+  const sum = Object.values(c.jobs).reduce((a, b) => a + b, 0);
+  const coarse = sum < 20000 ? `<p class="lq-warn">종사자가 천 명 단위로 반올림된 값이라, 일자리가 적은 곳에서는 배수가 크게 흔들립니다.</p>` : "";
+  const trs = rows.map((r) => `<tr class="${r.lq >= LQ_HI ? "hi" : ""}"><th scope="row" title="${r.ind}">${indShort(r.ind)}</th><td>${fmtKo(r.v)}</td><td class="lq">${r.lq.toFixed(1)}</td>
+    <td class="sh" title="이 도시 ${(r.sh * 100).toFixed(1)}% · 전국 ${(r.ns * 100).toFixed(1)}%"><div class="sh-in"><span class="lq-bar"><i style="width:${((100 * r.sh) / smax).toFixed(1)}%"></i><b style="left:${((100 * r.ns) / smax).toFixed(1)}%"></b></span><small>${(r.sh * 100).toFixed(r.sh < 0.1 ? 1 : 0)}%</small></div></td></tr>`).join("");
+  const civ = (c.districts_civ || []).filter((d) => d.lq != null);
+  const civNote = civ.length ? `<div class="lq-civ">${ICON.factory}<span><small class="k">지도 위 구역 · 묶은 업종의 입지계수로 섬</small>${civ.map((d) => `<span class="d"><b>${d.name}</b> <small>${d.why}</small></span>`).join("")}</span></div>` : "";
+  return `<section class="cp-section" id="sec-lq"><h3>${ICON.factory} 특화 산업 <small>입지계수 순</small></h3>
+    <p class="lq-lead">${lead}</p>${coarse}
+    <table class="lq-table"><thead><tr><th scope="col">산업</th><th scope="col">종사자</th><th scope="col" title="이 도시의 산업 비중 ÷ 전국 비중 (입지계수)">×전국</th><th scope="col">비중 <small>| 전국</small></th></tr></thead><tbody>${trs}</tbody></table>
+    ${civNote}
+    <details class="lq-how"><summary>구역은 어떻게 정하나</summary><p>몇 산업을 묶은 입지계수가 문턱(상업 1.15 · 캠퍼스 1.25 · 산업·극장가·의료 1.3 · 물류 1.6 · 농어촌 3.0)을 넘고 종사자가 1,000명 이상이면 구역이 섭니다. 항만·비행장·대학 3곳 이상·불가사의도 구역이 됩니다.</p></details>
+    <p class="lq-src">통계청 기업생멸행정통계 시군구별 산업대분류 종사자${VT.jobs != null ? ` ${VT.jobs}` : ""} (KOSIS DT_6BD1135), 천 명 단위. ×전국 = 이 도시의 산업 비중 ÷ 전국 230개 시군구 합계의 비중.</p></section>`;
+}
+
 // ---- rank medals: a row of round medallions under the name (gold top 10, silver top 30, bronze top 80, else pewter) ----
 const MEDALS = [["population", "인구"], ["gold", "GRDP"], ["grdp_per_capita_manwon", "1인당 GRDP"], ["growth", "성장률"], ["science", "과학"]];
 const medalTier = (r) => (r <= 10 ? "gold" : r <= 30 ? "silver" : r <= 80 ? "bronze" : "pewter");
@@ -151,6 +198,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
     ${tradeSec(c, cities, FL, ICON)}
     ${trend}
     ${citSec}
+    ${industryLqSec(c, cities, { ICON, VT, vt })}
     <section class="cp-section" id="sec-jobs"><h3>업종별 종사자 <small>사업체 종사자 ${fmt(c.jobs_total)}명${vt("jobs_total")}</small></h3><div class="jobs">${jobRows}</div></section>
     ${LG.citySection(c)}
     ${infraSec}
