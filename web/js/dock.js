@@ -1,6 +1,8 @@
 // The lens dock: lens buttons in collapsible groups (<details>) under a filter box, the trade-route buttons and the
 // map toggles. Closed groups are remembered in this browser. On phones it is a rail of lens chips along the bottom
 // whose handle opens the full grouped list as a sheet.
+// A 학년 profile (grade.js) narrows it through setScope(): only the lenses that grade's textbook units use stay, a
+// 교과서 group with those units comes first, and the groups the viewer marked as interests are moved up.
 import { lucide } from "./icons.js";
 import { matcher } from "./search.js";
 import { lensIcon, GROUP_ICONS } from "./lenses.js";
@@ -12,6 +14,9 @@ const DOCK_KEY = "civ.dock.closed";
 // showRoads); onLens(id), onFlow(mode), onRoads(on), onLandmarks(on): what a press does; onOpen(): the sheet opened or closed
 export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, onRoads, onLandmarks, onOpen }) {
   let closedGroups = [];
+  // scope: { allow: Set of lens ids | null, flows: Set | null, units: html for the 교과서 group | "", order: [group] }
+  let scope = { allow: null, flows: null, units: "", order: [] };
+  const inScope = (id) => !scope.allow || scope.allow.has(id);
   try { closedGroups = JSON.parse(localStorage.getItem(DOCK_KEY) || "[]"); } catch { /* private mode */ }
   dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="주제 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>주제</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="주제 거르기" aria-label="주제 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 주제가 없다</p>`;
   const handle = dock.querySelector(".dock-handle"), lensFilter = dock.querySelector("#lens-filter");
@@ -26,11 +31,15 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
   function build() {
     dock.querySelectorAll(".dock-group").forEach((d) => d.remove());
     const all = lenses(), F = flows();
-    for (const g of [...new Set(all.map((l) => l.group))]) {
+    if (scope.units) group(scope.unitsTitle || "교과서", "교과서").insertAdjacentHTML("beforeend", scope.units);
+    const groups = [...new Set(all.map((l) => l.group))];
+    const rank = (g) => { const k = scope.order.indexOf(g); return k < 0 ? scope.order.length : k; };
+    groups.sort((a, b) => rank(a) - rank(b)); // stable: interest groups first, the rest in their usual order
+    for (const g of groups) {
       const d = group(g);
       for (const l of all.filter((x) => x.group === g)) {
         const b = document.createElement("button");
-        b.className = "lens-btn"; b.type = "button"; b.dataset.id = l.id;
+        b.className = "lens-btn"; b.type = "button"; b.dataset.id = l.id; b.hidden = !inScope(l.id);
         b.setAttribute("aria-pressed", String(l.id === state.lens));
         b.innerHTML = `${lucide(lensIcon(l), l.accent || UI.pearlDim, 16)}<span class="nm">${l.name}</span>`;
         b.onclick = () => onLens(l.id);
@@ -39,7 +48,7 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
     }
     if (Object.keys(F.MODES).length) {
       group("오가는 길").insertAdjacentHTML("beforeend", Object.entries(F.MODES).map(([k, m]) =>
-        `<button class="lens-btn flow-btn" type="button" data-flow="${k}" aria-pressed="${F.mode === k}">${lucide(m.icon || "route", m.color || UI.pearl, 16)}<span class="nm">${m.name}</span></button>`).join(""));
+        `<button class="lens-btn flow-btn" type="button" data-flow="${k}" aria-pressed="${F.mode === k}"${scope.flows && !scope.flows.has(k) ? " hidden" : ""}>${lucide(m.icon || "route", m.color || UI.pearl, 16)}<span class="nm">${m.name}</span></button>`).join(""));
       dock.querySelectorAll(".flow-btn").forEach((b) => (b.onclick = () => onFlow(b.dataset.flow)));
     }
     const shown = group("지도 표시");
@@ -67,9 +76,13 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
     let shown = 0;
     for (const d of dock.querySelectorAll(".dock-group")) {
       const btns = [...d.querySelectorAll(".lens-btn[data-id]")];
-      if (!btns.length) { d.hidden = !!q; continue; } // trade routes and map toggles hide while filtering
+      if (!btns.length) { // trade routes and map toggles hide while filtering, the 교과서 group too; routes outside a grade stay hidden
+        const fl = [...d.querySelectorAll(".flow-btn")];
+        d.hidden = !!q || (fl.length > 0 && fl.every((b) => b.hidden));
+        continue;
+      }
       let n = 0;
-      for (const b of btns) { const ok = !q || m(b.textContent) >= 0; b.hidden = !ok; if (ok) n++; }
+      for (const b of btns) { const ok = inScope(b.dataset.id) && (!q || m(b.textContent) >= 0); b.hidden = !ok; if (ok) n++; }
       d.hidden = n === 0; shown += n;
       d.open = q || railMode() ? true : !closedGroups.includes(d.dataset.group);
     }
@@ -93,6 +106,8 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
     else if (railMode()) btn?.scrollIntoView({ inline: "center", block: "nearest" });
   }
   const pressFlow = (m) => dock.querySelectorAll(".flow-btn").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.flow === m)));
+  // a new scope rebuilds the list (the open/closed state of each group is kept)
+  function setScope(next) { scope = { allow: null, flows: null, units: "", order: [], ...next }; build(); filter(); }
   build();
-  return { el: dock, build, filter, setOpen, isOpen, press, reveal, pressFlow };
+  return { el: dock, build, filter, setOpen, isOpen, press, reveal, pressFlow, setScope, inScope };
 }

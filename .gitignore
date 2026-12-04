@@ -12,6 +12,7 @@ raw/
 build/
 
 # 테스트
+node_modules/
 tests/node_modules/
 tests/test-results/
 tests/playwright-report/
