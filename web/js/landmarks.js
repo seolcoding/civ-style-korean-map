@@ -7,7 +7,9 @@ import { drawSprite, isBridge, spriteCanvas } from "./sprites.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 // zoom (zs: px per 2.5 km) from which a tier shows, and from which names show
-const SHOW = { 1: 4.5, 2: 9 }, NAMES = 13;
+// tier 3 = places a 시군구 features on its own tourism pages (scripts/local_attractions.json): only once you are close
+const SHOW = { 1: 4.5, 2: 9, 3: 12 }, NAMES = 13;
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 export function makeLandmarks(doc, cityName = () => "") {
   const items = (doc?.items || []).slice().sort((a, b) => a.tier - b.tier); // tier 1 claims its place first
@@ -59,7 +61,8 @@ export function makeLandmarks(doc, cityName = () => "") {
   function tip(lm) {
     const parts = [cats[lm.cat] || lm.cat, cityName(lm.city)];
     if (lm.wonder) parts.push(`세계유산 「${lm.wonder}」의 하나`);
-    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>`;
+    const src = lm.src ? `<div class="t-sub" style="margin-top:4px">출처: ${esc(host(lm.src))} (지자체 누리집)</div>` : "";
+    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>${src}`;
   }
 
   const ofCity = (id) => items.filter((lm) => lm.city === id);
@@ -73,8 +76,14 @@ export function makeLandmarks(doc, cityName = () => "") {
   function citySection(id) {
     const list = ofCity(id);
     if (!list.length) return "";
-    return `<section class="cp-section" id="sec-landmarks"><h3>명소 <small>다리·한옥·학교·기업·산업·특산</small></h3><div class="lm-grid">${list.map((lm) =>
-      `<button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${thumb(lm) ? `<img src="${thumb(lm)}" alt="" width="52" height="45">` : ""}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(lm.blurb)}</span></span></button>`).join("")}</div></section>`;
+    // where the city's own tourism pages were read: one link per page
+    const srcs = [...new Set(list.map((lm) => lm.src).filter((u) => /^https?:\/\//.test(u || "")))];
+    // one name per site, with its further pages numbered after it (danyang.go.kr · 2)
+    const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+    const n = new Map();
+    const foot = srcs.length ? `<p class="lm-src">지자체가 소개하는 명소 출처: ${srcs.map((u) => { const h = host(u), k = (n.get(h) || 0) + 1; n.set(h, k); return link(u, k === 1 ? h : String(k)); }).join(" · ")}</p>` : "";
+    return `<section class="cp-section" id="sec-landmarks"><h3>명소 <small>다리·한옥·산업·특산·지자체 추천 명소</small></h3><div class="lm-grid">${list.map((lm) =>
+      `<button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${thumb(lm) ? `<img src="${thumb(lm)}" alt="" width="52" height="45">` : ""}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(lm.blurb)}</span></span></button>`).join("")}</div>${foot}</section>`;
   }
   const byId = (id) => items.find((lm) => lm.id === id) || null;
   return { items, cats, draw, tip, ofCity, citySection, byId, source: doc?.source || null };

@@ -29,6 +29,20 @@ SQ3 = math.sqrt(3)
 CATS = {
     "bridge": "다리", "tower": "타워·마천루", "palace": "궁궐·기념물", "hanok": "고택·한옥마을", "school": "서원·학교",
     "company": "기업 사옥", "industry": "산업단지", "specialty": "도시 특산",
+    "heritage": "사찰·성곽·유적", "nature": "산·물·숲", "street": "거리·시장", "attraction": "전시·체험·전망",
+}
+
+# Places each 시군구 features on its own tourism pages, collected into scripts/local_attractions.json (one entry per
+# place, with the page it came from in `src`). `kind` picks the sprite and the category; these show from a closer zoom
+# (tier 3) than the hand-curated list above.
+LOCAL = ROOT / "scripts" / "local_attractions.json"
+KINDS = {
+    "temple": ("heritage", "temple"), "fortress": ("heritage", "fortress"), "heritage": ("heritage", "pagoda"), "hanok": ("hanok", "village"),
+    "mountain": ("nature", "mountain"), "valley": ("nature", "valley"), "falls": ("nature", "falls"), "beach": ("nature", "beach"),
+    "island": ("nature", "island"), "lake": ("nature", "lake"), "wetland": ("nature", "wetland"), "cave": ("nature", "cave"), "park": ("nature", "park"),
+    "street": ("street", "street"), "market": ("street", "market"),
+    "museum": ("attraction", "museum"), "themepark": ("attraction", "themepark"), "lookout": ("attraction", "lookout"),
+    "skybridge": ("attraction", "skybridge"), "lighthouse": ("attraction", "lighthouse"),
 }
 
 # (name, category, sprite, lat, lon, blurb, extra)
@@ -176,6 +190,53 @@ SOURCE = {
 }
 
 
+LOCAL_SOURCE = {
+    "id": "local_attractions", "name": "시군구 공식 누리집의 관광명소 (지자체가 소개하는 명소·거리·시장)",
+    "org": "각 시·군·구청 문화관광 누리집 · 장소마다 출처 주소를 함께 둔다 (scripts/local_attractions.json)",
+    "url": "https://www.korea.kr/", "used_for": "지역 명소 그림",
+}
+
+
+def same_place(a, b, city):
+    """two names for one place: they share a two-syllable word once the town's own name is set aside
+    (영주 부석사 / 부석사, 순창 고추장 / 순창전통고추장민속마을, but not 롯데월드타워 / 석촌호수)"""
+    town = city.split()[-1].rstrip("시군구")
+    strip = lambda s: s.replace(" ", "").replace(town, "")
+    a, b = strip(a), strip(b)
+    return any(a[i:i + 2] in b and a[i:i + 2] not in GENERIC for i in range(len(a) - 1))
+
+
+# words too common to tie two names together
+GENERIC = {"시장", "공원", "마을", "거리", "인천", "부산", "대구", "서울", "광주", "대전", "울산", "송도", "해수", "호수", "산성", "타워", "센터", "국립", "문화", "한국"}
+
+
+def load_local(G, taken, curated=()):
+    """scripts/local_attractions.json → entries like L's. A point must fall in (or within 2 km of) the 시군구 it was
+    listed under, so a mistyped coordinate is dropped rather than drawn in the wrong town."""
+    if not LOCAL.exists(): return []
+    by_name = {c: i for i, c in enumerate(G.city_ids)}
+    out, seen, dropped = [], set(taken), []
+    for it in json.loads(LOCAL.read_text())["items"]:
+        x, y = G.world(it["lon"], it["lat"])
+        # two 고성군 (강원·경남): a name shared by several cities means the one the point is in
+        ids = [c for c, n in G.city_names if n == it["city"]]
+        cid = next((c for c in ids if G.near_city(x, y, by_name[c], 2.0)), ids[0] if ids else None)
+        if cid is None or it["kind"] not in KINDS or it["name"] in seen:
+            dropped.append((it["city"], it["name"], "city/kind/duplicate")); continue
+        near = next((c["name"] for c in curated if math.hypot(c["lat"] - it["lat"], (c["lon"] - it["lon"]) * 0.82) * 111 < 0.6
+                     and same_place(c["name"], it["name"], it["city"])), None)
+        if near:  # the same place under another name (부석사 next to 영주 부석사 …), or one already drawn on that spot
+            dropped.append((it["city"], it["name"], f"next to {near}")); continue
+        if not G.near_city(x, y, by_name[cid], 2.0):
+            dropped.append((it["city"], it["name"], f"outside ({it['lat']}, {it['lon']})")); continue
+        seen.add(it["name"])
+        cat, sprite = KINDS[it["kind"]]
+        out.append(dict(name=it["name"], cat=cat, sprite=sprite, lat=it["lat"], lon=it["lon"], blurb=it["blurb"], tier=3, city_id=cid, src=it["source_url"]))
+    for d in dropped: print("  local dropped:", *d)
+    print(f"local attractions: {len(out)} kept, {len(dropped)} dropped")
+    return out
+
+
 class Grid:
     """The site's hex grid, with its origin recovered from the stations in transport.json."""
 
@@ -193,6 +254,7 @@ class Grid:
         cities = json.loads((WEB / "cities.json").read_text())
         self.city_ids = sorted(c["id"] for c in cities)
         self.city_by_name = {c["name"]: c["id"] for c in cities}
+        self.city_names = [(c["id"], c["name"]) for c in cities]
 
     def world(self, lon, lat):
         X, Y = self.tf.transform(lon, lat)
@@ -206,6 +268,17 @@ class Grid:
         elif dz > dy: rz = -rx - ry
         row, col = rz, rx + (rz - (rz & 1)) // 2
         return row * self.cols + col if 0 <= row < self.rows and 0 <= col < self.cols else -1
+
+    def near_city(self, x, y, owner, km):
+        """is any hex of city index `owner` within `km` of world point (x, y)?"""
+        r0, reach = int(y / 1.5), int(km / 1.5) + 2
+        for row in range(max(0, r0 - reach), min(self.rows, r0 + reach + 1)):
+            for col in range(max(0, int(x / SQ3) - reach - 1), min(self.cols, int(x / SQ3) + reach + 2)):
+                i = row * self.cols + col
+                if self.owner[i] != owner: continue
+                cx = SQ3 * (col + 0.5 * (row & 1))
+                if (cx - x) ** 2 + (1.5 * row - y) ** 2 <= (km * 1000 / self.R) ** 2: return True
+        return False
 
     def nearest_land(self, x, y, reach=4):
         """the land hex nearest to (x, y): bridges and harbours stand on water, but belong to a city."""
@@ -250,7 +323,8 @@ def main():
     G = Grid()
     names = set()
     out = []
-    for k, it in enumerate(L):
+    local = load_local(G, {it["name"] for it in L}, L)
+    for k, it in enumerate(L + local):
         assert it["cat"] in CATS, it
         assert it["name"] not in names, it["name"]
         names.add(it["name"])
@@ -263,18 +337,18 @@ def main():
         if cell < 0:
             sys.exit(f"{it['name']}: no land within reach of {lat}, {lon}")
         o = {"id": f"lm{k:03d}", "name": it["name"], "cat": it["cat"], "sprite": it["sprite"], "x": round(x, 2), "y": round(y, 2),
-             "cell": int(cell), "city": G.city_by_name[it["city"]] if "city" in it else G.city_ids[G.owner[cell]], "tier": it.get("tier", 2), "blurb": it["blurb"]}
+             "cell": int(cell), "city": it.get("city_id") or (G.city_by_name[it["city"]] if "city" in it else G.city_ids[G.owner[cell]]), "tier": it.get("tier", 2), "blurb": it["blurb"]}
         if "end" in it:
             (x0, y0), (x1, y1) = G.world(it["lon"], it["lat"]), G.world(it["end"][1], it["end"][0])
             o["line"] = [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)]
-        for key in ("accent", "color", "wonder", "wiki"):
+        for key in ("accent", "color", "wonder", "wiki", "src"):
             if key in it: o[key] = it[key]
         out.append(o)
-    doc = {"generated": datetime.date.today().isoformat(), "cats": CATS, "source": SOURCE, "items": out}
+    doc = {"generated": datetime.date.today().isoformat(), "cats": CATS, "source": SOURCE, "local_source": LOCAL_SOURCE, "items": out}
     (WEB / "landmarks.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
     # its line in the sources list (build.py adds it again when it rewrites sources.json)
     sf = WEB / "sources.json"
-    srcs = [x for x in json.loads(sf.read_text()) if x.get("id") != SOURCE["id"]] + [SOURCE]
+    srcs = [x for x in json.loads(sf.read_text()) if x.get("id") not in (SOURCE["id"], LOCAL_SOURCE["id"])] + [SOURCE, LOCAL_SOURCE]
     sf.write_text(json.dumps(srcs, ensure_ascii=False))
     by = {}
     for o in out: by[o["cat"]] = by.get(o["cat"], 0) + 1
