@@ -29,6 +29,7 @@ test.describe("내 동네 찾기 → 순위 확인 (정체성·비교가 공유 
 
   test("도시 단위 렌즈에서 범례가 1~5위·꼴찌 5곳을 보여주고 누르면 그 도시로 간다", async ({ page, errors }) => {
     await openApp(page, "gdp_pc");
+    await page.locator("#legend details.lb > summary").click(); // the ranking starts folded
     const board = page.locator("#legend a[data-city], #legend [data-city]");
     expect(await board.count(), "leaderboard entries in the legend").toBeGreaterThanOrEqual(5);
     const name = (await board.first().innerText()).replace(/^\d+\s*/, "").split(/\s/)[0];

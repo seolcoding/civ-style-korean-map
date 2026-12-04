@@ -9,6 +9,7 @@ import { lensIcon, GROUP_ICONS } from "./lenses.js";
 import { UI } from "./palettes.js";
 
 const DOCK_KEY = "civ.dock.closed";
+const MIN_KEY = "civ.dock.min"; // on wider screens the list can fold to one bar that names the lens on screen
 
 // lenses(), flows(): the current lists (both grow when the deferred data arrives); state: the app state (lens,
 // showRoads); onLens(id), onFlow(mode), onRoads(on), onLandmarks(on): what a press does; onOpen(): the sheet opened or closed
@@ -18,7 +19,7 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
   let scope = { allow: null, flows: null, units: "", order: [] };
   const inScope = (id) => !scope.allow || scope.allow.has(id);
   try { closedGroups = JSON.parse(localStorage.getItem(DOCK_KEY) || "[]"); } catch { /* private mode */ }
-  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="주제 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>주제</span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="주제 거르기" aria-label="주제 이름으로 거르기" autocomplete="off" spellcheck="false"></div><p class="dock-empty muted" hidden>맞는 주제가 없다</p>`;
+  dock.innerHTML = `<button type="button" class="dock-handle" aria-expanded="false" title="주제 목록 펼치기">${lucide("layers", "currentColor", 16)}<span>주제</span><span class="dh-cur"></span><span class="dh-x">${lucide("x", "currentColor", 18)}</span></button><div class="dock-filter">${lucide("search", "currentColor", 14)}<input type="search" id="lens-filter" placeholder="주제 거르기" aria-label="주제 이름으로 거르기" autocomplete="off" spellcheck="false"><button type="button" class="dock-min" title="주제 목록 접기" aria-label="주제 목록 접기">${lucide("chevron-up", "currentColor", 16)}</button></div><p class="dock-empty muted" hidden>맞는 주제가 없다</p>`;
   const handle = dock.querySelector(".dock-handle"), lensFilter = dock.querySelector("#lens-filter");
   const group = (title, key = title) => {
     const d = document.createElement("details");
@@ -56,6 +57,7 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
     dock.querySelector("#tg-roads").onchange = (e) => onRoads(e.target.checked);
     shown.insertAdjacentHTML("beforeend", `<label class="toggle"><input type="checkbox" id="tg-landmarks"${state.showLandmarks !== false ? " checked" : ""}><span>랜드마크 (다리·한옥·산업·특산·지역 명소)</span></label>`);
     dock.querySelector("#tg-landmarks").onchange = (e) => onLandmarks?.(e.target.checked);
+    pressCur(state.lens);
   }
   const isOpen = () => dock.classList.contains("open");
   const railMode = () => isPhone() && !isOpen();
@@ -64,7 +66,17 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
     dock.classList.toggle("open", on); handle.setAttribute("aria-expanded", String(on)); sync(); onOpen?.();
     if (on) dock.scrollTop = 0; else { dock.scrollTop = 0; dock.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }
   }
-  handle.onclick = () => setOpen(!isOpen());
+  // folded (wider screens only): the handle shows as a bar with the lens on screen; pressing it unfolds the list
+  const isMin = () => dock.classList.contains("min") && !isPhone();
+  function setMin(on, focus = true) {
+    dock.classList.toggle("min", on);
+    handle.setAttribute("aria-expanded", String(!on)); handle.title = "주제 목록 펼치기";
+    try { localStorage.setItem(MIN_KEY, on ? "1" : ""); } catch { /* ignore */ }
+    if (focus) (on ? handle : lensFilter).focus({ preventScroll: true });
+  }
+  try { if (localStorage.getItem(MIN_KEY)) { dock.classList.add("min"); if (!isPhone()) handle.setAttribute("aria-expanded", "false"); } } catch { /* private mode */ }
+  dock.querySelector(".dock-min").onclick = () => setMin(true);
+  handle.onclick = () => (isMin() ? setMin(false) : setOpen(!isOpen()));
   window.matchMedia("(max-width: 760px)").addEventListener("change", () => setOpen(false));
   dock.addEventListener("toggle", (e) => {
     if (!e.target.classList?.contains("dock-group") || lensFilter.value || railMode()) return;
@@ -94,10 +106,11 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
     else if (e.key === "Escape") { lensFilter.value = ""; filter(); lensFilter.blur(); }
   });
   // the lens on screen (busy: its tiles are still on their way)
-  const press = (id, busy = false) => dock.querySelectorAll(".lens-btn[data-id]").forEach((b) => {
+  const press = (id, busy = false) => { pressCur(id); dock.querySelectorAll(".lens-btn[data-id]").forEach((b) => {
     b.setAttribute("aria-pressed", String(b.dataset.id === id));
     if (busy && b.dataset.id === id) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
-  });
+  }); };
+  function pressCur(id) { const l = lenses().find((x) => x.id === id); dock.querySelector(".dh-cur").textContent = l ? l.name : ""; }
   // a lens picked by key or link must be visible in the dock; on a phone the open sheet closes on a pick
   function reveal(id) {
     const btn = dock.querySelector(`.lens-btn[data-id="${CSS.escape(id)}"]`), grp = btn?.closest("details");
@@ -109,5 +122,5 @@ export function initDock(dock, { isPhone, lenses, flows, state, onLens, onFlow, 
   // a new scope rebuilds the list (the open/closed state of each group is kept)
   function setScope(next) { scope = { allow: null, flows: null, units: "", order: [], ...next }; build(); filter(); }
   build();
-  return { el: dock, build, filter, setOpen, isOpen, press, reveal, pressFlow, setScope, inScope };
+  return { el: dock, build, filter, setOpen, isOpen, setMin, isMin, press, reveal, pressFlow, setScope, inScope };
 }
