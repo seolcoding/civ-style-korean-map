@@ -355,7 +355,37 @@ body.panel-open #compare-tray { right: calc(var(--panel-w) + var(--gap)); }
 .cp-section h3 small { margin-left: auto; font-size: var(--t-meta); font-weight: 400; color: var(--pearl-dim); text-align: right; }
 .cp-section h4 { margin: var(--s-4) 0 var(--s-2); font-size: var(--t-small); font-weight: 600; color: var(--pearl-dim); }
 .vt { margin-left: 6px; font-size: var(--t-meta); font-weight: 400; color: var(--pearl-dim); opacity: .8; white-space: nowrap; }
-/* headline figures, then grouped facts as label · value · rank rows */
+/* 특화 산업: industries by location quotient */
+.lq-lead { margin: 0 0 var(--s-2); font-size: var(--t-ui); }
+.lq-warn { margin: 0 0 var(--s-2); font-size: var(--t-small); color: var(--warn); }
+.lq-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--t-small); }
+.lq-table th, .lq-table td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.lq-table thead th { font-size: var(--t-meta); font-weight: 600; color: var(--pearl-dim); letter-spacing: .02em; }
+.lq-table thead th small { font-weight: 400; opacity: .7; }
+.lq-table th:first-child { width: 34%; text-align: left; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.lq-table thead th:first-child { font-weight: 600; }
+.lq-table th:nth-child(2), .lq-table td:nth-child(2) { width: 17%; }
+.lq-table th:nth-child(3), .lq-table td:nth-child(3) { width: 15%; padding-right: var(--s-2); }
+.lq-table td.lq { font-weight: 700; color: var(--pearl-dim); }
+.lq-table tr.hi td.lq { color: var(--nacre); }
+.lq-table tr.hi th { color: var(--pearl); box-shadow: inset 2px 0 0 var(--nacre); padding-left: 6px; }
+.lq-table .sh-in { display: flex; align-items: center; gap: 6px; }
+.lq-table .sh-in small { flex: none; width: 34px; color: var(--pearl-dim); }
+.lq-bar { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--lacquer-2); }
+.lq-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--pearl-dim); }
+.lq-table tr.hi .lq-bar i { background: var(--nacre); }
+.lq-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--pearl); border-radius: 1px; }
+.lq-civ { display: flex; gap: var(--s-2); align-items: flex-start; margin-top: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--lacquer-2); font-size: var(--t-small); }
+.lq-civ small { color: var(--pearl-dim); }
+.lq-civ .k { display: block; font-size: var(--t-meta); }
+.lq-civ .d { display: block; }
+.lq-civ .d b { color: var(--nacre); }
+.lq-table thead th:last-child { text-align: left; padding-left: 2px; }
+.lq-how { margin-top: var(--s-2); font-size: var(--t-small); color: var(--pearl-dim); }
+.lq-how summary { cursor: pointer; }
+.lq-how p, .lq-src { margin: var(--s-1) 0 0; font-size: var(--t-meta); color: var(--pearl-dim); }
+.lq-src { margin-top: var(--s-2); }
+ as label · value · rank rows */
 .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); }
 .stat .v { font-size: var(--t-stat); font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .stat .v small { font-size: var(--t-small); font-weight: 500; margin-left: 1px; }

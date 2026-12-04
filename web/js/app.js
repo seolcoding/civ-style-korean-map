@@ -786,7 +786,7 @@ export async function main() {
     panel.style.setProperty("--prov", pc); panel.style.setProperty("--prov-ink", inkOn(pc));
     panel.innerHTML = cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, TL, T, FL, LG });
     panel.querySelector(".cp-actions").append(compare.buttonFor(c));
-    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
+    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();
