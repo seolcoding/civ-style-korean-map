@@ -834,6 +834,39 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 .lm-src { margin: var(--s-2) 0 0; font-size: var(--t-small); opacity: .75; line-height: 1.6; }
 .lm-src a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
+/* 해양수도 부산 (busan.js): the 부산 시도 panel's section and each 자치구's strip */
+.bsn { --bsn-sea: #5fb4d9; --bsn-gold: #e6b85c; }
+.bsn-hero { display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3); border-radius: var(--r-2, 10px); border: 1px solid rgba(230,184,92,.55);
+  background: linear-gradient(135deg, rgba(23,58,92,.92), rgba(14,32,52,.92)), repeating-linear-gradient(170deg, transparent 0 9px, rgba(95,180,217,.14) 9px 11px); }
+.bsn-hero b { display: block; font: 700 var(--t-lead) "Gowun Batang", serif; color: var(--pearl); letter-spacing: .02em; }
+.bsn-hero small { display: block; margin-top: 2px; font-size: var(--t-small); color: #cfe6f1; line-height: 1.5; }
+.bsn-anchor { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(230,184,92,.14); border: 1px solid rgba(230,184,92,.5); }
+.bsn-role { color: var(--bsn-gold); }
+.bsn-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-3); }
+.bsn-stat { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; padding: var(--s-2); border-radius: 8px; background: rgba(95,180,217,.07); border: 1px solid rgba(95,180,217,.18); }
+.bsn-stat .bsn-i { grid-row: span 2; padding-top: 2px; }
+.bsn-stat b { font-size: var(--t-stat); color: var(--pearl); font-variant-numeric: tabular-nums; }
+.bsn-stat .bsn-k { font-size: var(--t-small); color: var(--pearl); }
+.bsn-stat small { grid-column: 1 / -1; margin-top: 2px; font-size: var(--t-meta); color: var(--pearl-dim); line-height: 1.45; }
+.bsn h4 { margin: var(--s-4) 0 var(--s-2); font-size: var(--t-ui); color: var(--bsn-gold); letter-spacing: .03em; }
+.bsn ul, .bsn ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.bsn-gate { display: flex; gap: var(--s-2); }
+.bsn-gate b small, .bsn-inst b + small { color: var(--pearl-dim); font-weight: 400; font-size: var(--t-small); }
+.bsn p { margin: 2px 0 0; font-size: var(--t-small); line-height: 1.55; color: var(--pearl-dim); }
+.bsn-ref { color: var(--bsn-sea); font-size: var(--t-meta); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.bsn-tl li { display: grid; grid-template-columns: 44px 1fr; gap: var(--s-2); font-size: var(--t-small); padding-left: var(--s-2); border-left: 2px solid rgba(95,180,217,.45); }
+.bsn-tl li b { color: var(--bsn-sea); font-variant-numeric: tabular-nums; }
+.bsn-tl li.future { border-left-style: dashed; opacity: .85; }
+.bsn-chips, .bsn-lms { display: flex; flex-wrap: wrap; gap: 6px; }
+.bsn-lms { margin-top: var(--s-2); }
+.bsn-chip, .bsn-lm, .bsn-more { font: inherit; color: var(--pearl); cursor: pointer; border-radius: 999px; border: 1px solid rgba(95,180,217,.35); background: rgba(95,180,217,.08); padding: 4px 10px; font-size: var(--t-small); }
+span.bsn-lm { cursor: default; }
+.bsn-chip small { margin-left: 4px; color: var(--bsn-gold); }
+.bsn-chip:hover, .bsn-lm:hover, .bsn-more:hover, .bsn-chip:focus-visible, .bsn-lm:focus-visible, .bsn-more:focus-visible { background: rgba(95,180,217,.2); }
+.bsn-more { display: inline-flex; gap: 6px; align-items: center; margin-top: var(--s-2); border-color: rgba(230,184,92,.55); }
+.bsn-note { margin-top: var(--s-3) !important; font-size: var(--t-meta) !important; }
+@media (max-width: 380px) { .bsn-stats { grid-template-columns: 1fr; } }
+
 /* ---- 3D 지형 switch (terrain3d.js): top-right of the map, terrain lens only ---- */
 .t3-btn { position: absolute; top: var(--gap); right: calc(var(--gap) + var(--safe-r)); z-index: 2; min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s-2); background: var(--float); border: 1px solid var(--line-strong); border-radius: var(--r-1); font-size: var(--t-small); font-weight: 700; letter-spacing: .02em; color: var(--pearl-dim); }
 .t3-btn:hover { color: var(--pearl); border-color: var(--nacre); }

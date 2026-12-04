@@ -693,6 +693,85 @@ const S = {
     poly(ctx, [-3.6, -21, 3.6, -21, 0, -24], C.redD);
     ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = "#fff4b0"; path(ctx, [3, -20, 14, -23, 14, -17]); ctx.fill(); ctx.restore();
   },
+  // ---- 관문: 항만·공항·역 (부산, scripts/busan.py) ----
+  port(ctx) { // 컨테이너 항만: a quay crane reaching out over a box ship, boxes stacked on the apron
+    water(ctx, -16, 16);
+    rect(ctx, -16, -3, 17, 3, C.stone); // the quay
+    poly(ctx, [2, -5, 16, -5, 14.5, -1, 3, -1], "#2f4f6f"); // the ship moored alongside
+    for (const [x, c] of [[3.6, C.red], [6.4, C.yellow], [9.2, "#3a7bd5"], [3.6, "#3a7bd5"], [6.4, C.green]]) rect(ctx, x, x < 9 && c !== C.red && c !== C.yellow ? -10.2 : -7.6, 2.6, 2.6, c);
+    rect(ctx, 12.2, -10, 2.6, 5, C.wall);
+    const box = [C.red, "#3a7bd5", C.green, C.orange, C.yellow, "#3a7bd5"];
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) rect(ctx, -15.4 + k * 3.3, -6 - j * 3, 3.1, 3, box[(k * 2 + j) % box.length]);
+    for (const x of [-3.5, 0.5]) rect(ctx, x - 0.7, -20, 1.4, 17, C.red); // the crane's legs on the rails
+    rect(ctx, -4.2, -12.5, 5.4, 1.2, C.wall);
+    rect(ctx, -7, -21.6, 22, 1.8, C.red); // the boom, out over the ship
+    line(ctx, -1.5, -24.5, -7, -21.6); line(ctx, -1.5, -24.5, 15, -21.6); rect(ctx, -2.1, -24.8, 1.2, 3.4, C.wall);
+    rect(ctx, 7, -21, 2.6, 2, C.steelD); ctx.save(); ctx.lineWidth *= 0.6; line(ctx, 8.3, -19, 8.3, -11.5); ctx.restore();
+    rect(ctx, 6.9, -11.5, 2.8, 1, C.steelD);
+  },
+  ferry(ctx) { // 여객선 터미널: a white passenger ship at a pier, the terminal hall behind
+    water(ctx, -16, 16);
+    rect(ctx, -16, -3, 14, 3, C.stone);
+    box(ctx, -15, -12, 11, 9, C.glass, C.glassD);
+    poly(ctx, [-16, -12, -3, -12, -5, -14.5, -14, -14.5], C.steel);
+    poly(ctx, [-1, -6, 16, -6, 14, -1, 0, -1], C.wall); // hull
+    rect(ctx, -1, -6.8, 17, 1.2, "#2f6fd6");
+    rect(ctx, 2, -10, 10, 3.2, C.wall); rect(ctx, 4, -12.8, 6, 2.8, C.wall);
+    ctx.save(); ctx.fillStyle = C.glassD; for (let x = 3; x < 12; x += 2) ctx.fillRect(x, -9.2, 1.2, 1.2); ctx.restore();
+    rect(ctx, 6, -15.5, 2, 2.7, C.red);
+  },
+  airport(ctx, o) { // 공항: a runway, the terminal, the control tower and a plane climbing away (o.accent "build": still being built)
+    const build = o?.accent === "build";
+    rect(ctx, -16, -3, 32, 3, build ? "#a58a62" : "#5d6168");
+    ctx.save(); ctx.strokeStyle = "#f4f1ea"; ctx.setLineDash([2, 2]); line(ctx, -14, -1.5, 14, -1.5); ctx.restore();
+    if (build) { // a tower crane over the half-built terminal
+      ctx.save(); ctx.setLineDash([1.5, 1.2]); rect(ctx, -14, -9, 13, 6, null); ctx.restore();
+      rect(ctx, -12, -6, 5, 3, C.stone);
+      rect(ctx, -3.6, -22, 1.4, 19, C.yellow); rect(ctx, -11, -23, 15, 1.4, C.yellow); line(ctx, 2.5, -21.6, 2.5, -15);
+      rect(ctx, -11, -23, 2.4, 2.4, C.stoneD);
+    } else {
+      rect(ctx, -14, -9, 12, 6, C.glass);
+      poly(ctx, [-15, -9, -1, -9, -3, -11, -13, -11], C.steel);
+    }
+    rect(ctx, 9, -16, 2.4, 13, C.wall);
+    poly(ctx, [7.2, -16, 13.2, -16, 12.2, -19.5, 8.2, -19.5], C.glass);
+    rect(ctx, 7.6, -20.8, 5.2, 1.3, C.steelD);
+    ctx.save(); ctx.translate(build ? 6 : 1, build ? -9 : -16); ctx.rotate(-0.28); // the plane
+    ellipse(ctx, 0, 0, 6.2, 1.25, C.wall);
+    poly(ctx, [-1.5, 0.3, 2, 0.3, -2.5, 4], C.steel); poly(ctx, [-5.2, -0.4, -3.8, -0.4, -6.2, -3.6], "#2f6fd6");
+    ctx.restore();
+  },
+  station(ctx) { // 고속철도역: an arched glass hall, a KTX at the platform
+    rect(ctx, -16, -2, 32, 2, C.stoneD);
+    rect(ctx, -12, -12, 18, 10, C.glass);
+    ctx.save(); ctx.lineWidth *= 0.6; for (let x = -9; x < 6; x += 3) line(ctx, x, -12, x, -2); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-13.5, -12); ctx.quadraticCurveTo(-3, -21, 7.5, -12); ctx.closePath(); fs(ctx, C.steel);
+    poly(ctx, [-16, -2.6, 7, -2.6, 13, -3.8, 15.6, -5.6, 8, -7.6, -16, -7.6], "#eef1f4"); // the train, nose to the right
+    ctx.save(); ctx.fillStyle = "#2a5fb0"; ctx.fillRect(-16, -5.2, 24, 1); ctx.fillStyle = C.glassD;
+    for (let x = -14; x < 6; x += 3) ctx.fillRect(x, -7, 1.8, 1.3);
+    ctx.restore();
+  },
+  ministry(ctx) { // 정부 청사: an office tower with the flag and an anchor on its face
+    box(ctx, -9, -20, 12, 20, C.glass, C.glassD);
+    ctx.save(); ctx.lineWidth *= 0.5; for (let y = -17; y < -1; y += 3) line(ctx, -9, y, 3, y); ctx.restore();
+    box(ctx, 3, -11, 8, 11, C.wall, C.stone);
+    circle(ctx, -3, -14, 2.6, C.wall);
+    ctx.save(); ctx.strokeStyle = "#1d4f8a"; ctx.lineWidth *= 0.9; line(ctx, -3, -15.6, -3, -12.2); line(ctx, -4.4, -14.8, -1.6, -14.8);
+    ctx.beginPath(); ctx.arc(-3, -13.6, 1.6, 0.2, Math.PI - 0.2); ctx.stroke(); ctx.restore();
+    line(ctx, 12.5, -11, 12.5, -24);
+    poly(ctx, [12.5, -24, 17, -22.6, 12.5, -21.2], C.wall);
+    ctx.save(); ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(14.4, -22.6, 0.8, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#1d4f8a"; ctx.beginPath(); ctx.arc(14.4, -22.6, 0.8, 0, Math.PI); ctx.fill(); ctx.restore();
+  },
+  cinema(ctx) { // 영화의전당: a hall under one huge cantilevered roof lit underneath, a red carpet to the door
+    box(ctx, -12, -10, 13, 10, C.glass, C.glassD);
+    rect(ctx, 6, -11, 1.8, 11, C.stoneD); // the single column
+    poly(ctx, [-15, -11, 16, -13.5, 16, -11.2, -15, -9.6], C.steel);
+    ctx.save(); const g = ctx.createLinearGradient(-15, 0, 16, 0); g.addColorStop(0, "#ff5fa2"); g.addColorStop(0.5, "#ffd34d"); g.addColorStop(1, "#4fc3f7");
+    ctx.fillStyle = g; path(ctx, [-14, -9.6, 15, -11.2, 15, -10.4, -14, -9]); ctx.fill(); ctx.restore();
+    poly(ctx, [-6, 0, 0, 0, -1.6, -2, -4.6, -2], C.red);
+    circle(ctx, 11, -4.5, 3.6, C.steelD); circle(ctx, 11, -4.5, 1, C.wall);
+    for (let k = 0; k < 5; k++) { const a = (k * Math.PI * 2) / 5; circle(ctx, 11 + Math.cos(a) * 2.3, -4.5 + Math.sin(a) * 2.3, 0.6, C.wall); }
+  },
 };
 export const SPRITES = Object.keys(S);
 export const isBridge = (key) => key in BRIDGES;
