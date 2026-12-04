@@ -6,6 +6,7 @@ import { initQuiz } from "./quiz.js";
 import { similarSection } from "./similar.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
+import { makeEasterEgg } from "./easteregg.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
 import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
 import { placeBanners, MAJOR } from "./banners.js";
@@ -35,6 +36,7 @@ import { initGrade } from "./grade.js";
 import { initChat } from "./chat.js";
 import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
 import { makeMarineParks } from "./marineparks.js";
+import { deckRuns } from "./bridges.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -42,7 +44,13 @@ const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
   logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
-  wonder3d: () => import("./wonder3d.js"),
+  wonder3d: () => import("./wonder3d.js"), dokdo: () => import("./dokdo.js"), busan: () => import("./busan.js"),
+};
+// 독도's feature page (dokdo.js) plays music; the AudioContext is made here, inside the click, so every browser lets it sound
+const openDokdo = () => {
+  let ac = null;
+  try { if (localStorage.getItem("kan.dokdo.music") !== "off") { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { ac = new AC(); ac.resume?.(); } } } catch { ac = null; }
+  return need("dokdo").then((m) => m.openDokdo({ ac }));
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
@@ -105,6 +113,7 @@ export async function main() {
   };
   lenses.splice(0, lenses.length, ...groupLenses(lenses));
   let timebar = null;
+  let egg = null; // 해운대구 이스터에그 (easteregg.js), set up with the 정보 dialog
   const provById = Object.fromEntries(provinces.map((p) => [p.id, p]));
   const provIdx = Object.keys(provById).sort();
   const cityByIdx = W.owner.length ? Object.fromEntries(cities.map((c) => [c.id, c])) : {};
@@ -508,10 +517,11 @@ export async function main() {
     wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7, nudge: zs < 10 });
     const paintRest = layoutBanners(false), paintBanners = () => { paintRest(); paintBig(); };
     const paintChips = dongChips.layout(ctx, { city: state.selected, s, toScreen, vw, vh, placer, lens: state.lens, current: state.dong?.k }); // 행정동 chips (dongchips.js)
-    drawSurroundLabels(ctx, SUR, { ...at, zs });
+    const surHits = drawSurroundLabels(ctx, SUR, { ...at, zs }); // 독도's mark is clickable
     const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected), focus: cityView.on ? { id: cityView.city.id, s, span: bridgeSpan } : null }) : []; // landmarks.js: bridges, towers, hanok …
     iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
     iconHits.unshift(...lmHits);
+    iconHits.push(...surHits);
     if (state.showRoads) iconHits.push(...drawShields(ctx, SHIELDS, { ...at, zs }));
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
     if (state.selected && !cityView.paint(ctx)) { // dark casing, then the nacre line (도시 뷰 paints its veil and glow instead)
@@ -637,7 +647,7 @@ export async function main() {
     rimOf = c; rim = c ? G.rim(c.cells) : new Set();
     return rim;
   }
-  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer(), LMK = null;
+  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer(), LMK = null, BSN = null;
   const iconAt = (x, y) => iconHits.slice().reverse().find((h) => (h.x - x) ** 2 + (h.y - y) ** 2 <= (h.r + 2) ** 2);
 
   let bannerHits = [];
@@ -783,6 +793,7 @@ export async function main() {
       const b = bannerAt(mx, my);
       const wonder = !b && iconAt(mx, my)?.wonder;
       if (wonder) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(wonder)); drag = null; return; } // 세계유산: its 3D reveal (wonder3d.js)
+      if (!b && iconAt(mx, my)?.dokdo) { hint?.dismiss(); hideTip(); openDokdo(); drag = null; return; } // 독도: its feature page (dokdo.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
       if (touch) sheetFull = false; // a tap on the map opens the sheet at its lower height
@@ -799,7 +810,7 @@ export async function main() {
         drag = null; draw(); return;
       }
       const c = b ? b.city : i >= 0 ? cityOfOwner(W.owner[i]) : null;
-      if (c) { hint?.dismiss(); openCity(c); if (touch) tapChip(b ? c.centre : i, mx, my); } else closeCity();
+      if (c) { hint?.dismiss(); openCity(c); egg?.clicked(c); if (touch) tapChip(b ? c.centre : i, mx, my); } else closeCity();
     }
     drag = null;
   };
@@ -810,7 +821,7 @@ export async function main() {
     if (!view) return;
     const [mx, my] = local(e), b = bannerAt(mx, my), i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
     const c = b && !b.prov ? (b.city.isMetro ? null : b.city) : i >= 0 ? cityOfOwner(W.owner[i]) : null;
-    if (c) { hint?.dismiss(); openCity(c); cityView.enter(c); }
+    if (c) { hint?.dismiss(); openCity(c); cityView.enter(c); egg?.clicked(c); }
   });
   canvas.addEventListener("pointerleave", () => { if (chipTimer) return; state.hover = -1; hideTip(); draw(); legend.setHover(null); }); // (a lifted finger also "leaves": the tap's chip stays its two seconds)
   canvas.addEventListener("wheel", (e) => {
@@ -912,7 +923,7 @@ export async function main() {
     placeTip(x, y);
   }
   function showIconTip(h, x, y) {
-    tip.innerHTML = h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
+    tip.innerHTML = h.dokdo ? `<div class="t-head">독도 <small>獨島</small></div><div class="t-sub">대한민국 고유 영토 · 경북 울릉군 울릉읍 독도리</div><div class="t-sub">눌러서 독도 이야기 보기 ♪</div>` : h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
     placeTip(x, y);
   }
   // ---- city panel ----
@@ -959,7 +970,8 @@ export async function main() {
   const lifeCanvas = document.createElement("canvas");
   lifeCanvas.id = "life-layer"; lifeCanvas.setAttribute("aria-hidden", "true"); canvas.after(lifeCanvas);
   const life = makeLife({ canvas: lifeCanvas, cam, G, W, layers: () => LY, builtUp, metrics: () => ({ vw, vh, dpr }), reducedMotion, getCity: () => cityView.city,
-    getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => ({ line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
+    getHarbor: () => (BSN && cityView.city ? BSN.harbor(cityView.city.id) : []),
+    getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => (lm.path ? { runs: deckRuns(lm) } : { line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
   const cityView = makeCityView({ cam, G, canvas, panel, metrics: () => ({ vw, vh, dpr, panelW: panelW(), left: vw > 760 ? dockRight() : 0 }), reducedMotion, draw, onChange: () => hash?.push() }); // 도시 뷰 (cityview.js)
   // phones: the panel is a bottom sheet with two heights. Tap the grip to switch, drag it to resize, drag it down to close.
   let sheetFull = false, justDragged = false;
@@ -1008,7 +1020,8 @@ export async function main() {
       else if (cmp) { compare.set(cmp.dataset.cmp.split(",")); compare.open(); }
     };
     addLandmarks(c);
-    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
+    addBusan(c);
+    const NAV = [["sec-busan", "해양수도"], ["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();
@@ -1115,6 +1128,7 @@ export async function main() {
       : `<button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button><header class="cp-banner"><div class="cp-head"><div class="cp-id"><h2>${p.name}</h2></div>
         <button type="button" class="cp-close icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></div></header><p class="dlg-loading" role="status">불러오는 중…</p>`;
     if (M) LG.decorateProvince(panel, p);
+    if (M && BSN && p.id === BSN.prov) { panel.querySelector(".cp-section")?.insertAdjacentHTML("afterend", BSN.provinceSection()); wireBusan(); }
     panel.hidden = false; panel.scrollTop = 0;
     wireSheet();
     panel.querySelector(".cp-close").onclick = closeCity;
@@ -1137,13 +1151,32 @@ export async function main() {
   }
   // the city's landmarks (landmarks.js) go above 동네; they may arrive after the panel opened
   function addLandmarks(c) {
-    if (!LMK || panel.querySelector("#sec-landmarks")) return;
+    if (!LMK) return;
+    panel.querySelector("#sec-landmarks")?.remove(); // re-drawn when the photos (media.js) arrive
     panel.querySelector("#sec-dong")?.insertAdjacentHTML("beforebegin", LMK.citySection(c.id));
     const lms = panel.querySelector("#sec-landmarks");
     if (!lms) return;
     lms.onclick = (e) => { const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y); };
     const nav = panel.querySelector(".cp-nav");
     if (nav && !nav.querySelector('[data-to="sec-landmarks"]')) nav.querySelector('[data-to="sec-similar"]')?.insertAdjacentHTML("afterend", `<button type="button" data-to="sec-landmarks">명소</button>`);
+  }
+  // 해양수도 부산: a strip at the top of each 부산 자치구 panel (busan.js); its landmark names fly to them, its last button
+  // opens the 부산 시도 panel with the whole story
+  function addBusan(c) {
+    if (!BSN || !BSN.isBusan(c) || panel.querySelector("#sec-busan")) return;
+    panel.querySelector("#sec-top")?.insertAdjacentHTML("afterend", BSN.citySection(c));
+    wireBusan();
+    const nav = panel.querySelector(".cp-nav");
+    if (nav?.children.length && !nav.querySelector('[data-to="sec-busan"]')) nav.insertAdjacentHTML("afterbegin", `<button type="button" data-to="sec-busan">해양수도</button>`);
+  }
+  function wireBusan() {
+    const sec = panel.querySelector("#sec-busan");
+    if (!sec) return;
+    sec.addEventListener("click", (e) => {
+      const lm = e.target.closest("[data-lm]"), more = e.target.closest("[data-prov]");
+      if (lm) { const x = LMK?.byId(lm.dataset.lm); if (x) flyToPoint(x.x, x.y); }
+      else if (more && provById[more.dataset.prov]) openProvince(provById[more.dataset.prov], true);
+    });
   }
   // a landmark from the city panel: centre it, close enough that its picture and name show, with the panel left open
   function flyToPoint(x, y) {
@@ -1570,6 +1603,7 @@ export async function main() {
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
   $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, shareUrl, loadOpt, openSources: () => $("#btn-sources").click() });
+  egg = makeEasterEgg({ SITE, openAbout: () => $("#btn-about").click() });
   $("#btn-link").innerHTML = lucide("link", "currentColor", 16) + `<span class="lbl">링크 복사</span>`;
   $("#btn-link").onclick = copyLink;
 
@@ -1699,11 +1733,19 @@ export async function main() {
     if (upgraded) return; upgraded = true;
     if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); loadOpt("marine_parks").then((d) => { if (d?.parks) { MP = makeMarineParks(d, { W, G, parks: LY.parks }); staticKey = ""; draw(); } }); }
     need("wonder3d").then((m) => m.initWonders(LY.wonders)).catch(() => {}); // names in city panels open the 3D reveal
+    document.addEventListener("click", (e) => { if (e.target.closest?.("[data-dokdo]")) { e.preventDefault(); openDokdo(); } }); // 울릉군's 독도 button
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
     loadOpt("road_shields").then((d) => { if (d) { SHIELDS = d; draw(); } }); // 고속국도 노선번호 표지 (roadsigns.js)
-    Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); } }).catch(() => {});
+    const lmReady = Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); import("./media.js").then((md) => md.loadMedia().then(() => { if (state.selected) addLandmarks(state.selected); })); } }).catch(() => {});
+    // 해양수도 부산 (busan.js): its 시도 panel, its 자치구 panels and the harbours in the city view
+    Promise.all([need("busan"), loadOpt("busan"), lmReady.catch(() => {})]).then(([m, d]) => { // (after the landmarks, which its names point at)
+      if (!d) return;
+      BSN = m.makeBusan(d, { cityName: (id) => cityById[id]?.name || "", lmByName: (n) => LMK?.items.find((x) => x.name === n) });
+      if (state.selected) addBusan(state.selected); else if (state.province?.id === BSN.prov) fillProvince(state.province);
+      draw();
+    }).catch(() => {});
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
     let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];
     if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces }); list.push(...TL.lenses); }
@@ -1810,10 +1852,11 @@ export async function main() {
     $("#stage").append(a);
   }
   booted = true;
-  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
+  window.__app = { get egg() { return egg; }, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
+  Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)
   if (upgraded) addLogoCss();
   (window.requestIdleCallback || setTimeout)(loadFonts);
 }

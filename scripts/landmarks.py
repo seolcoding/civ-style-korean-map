@@ -21,6 +21,9 @@ import sys
 import numpy as np
 from pyproj import Transformer
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import bridge_geom  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web" / "data"
 SQ3 = math.sqrt(3)
@@ -30,6 +33,7 @@ CATS = {
     "bridge": "다리", "tower": "타워·마천루", "palace": "궁궐·기념물", "hanok": "고택·한옥마을", "school": "서원·학교",
     "company": "기업 사옥", "industry": "산업단지", "specialty": "도시 특산",
     "heritage": "사찰·성곽·유적", "nature": "산·물·숲", "street": "거리·시장", "attraction": "전시·체험·전망",
+    "gateway": "항만·공항·관문",
 }
 
 # Places each 시군구 features on its own tourism pages, collected into scripts/local_attractions.json (one entry per
@@ -188,6 +192,19 @@ add("목포구 등대", "attraction", "lighthouse", 34.7393, 126.3207, "1908년 
 add("가거도 등대", "attraction", "lighthouse", 34.0823, 125.1316, "1907년 첫 점등. 우리 바다 서남쪽 끝 섬의 등대.", wiki="가거도 등대")
 add("어청도 등대", "attraction", "lighthouse", 36.1234, 125.9726, "1912년 3월 첫 점등. 군산 앞바다 먼 섬의 하얀 등탑.", wiki="어청도 등대")
 
+# ---- 부산: 해양수도·관문도시 (facts and their sources: scripts/busan.py → busan.json) ----
+add("부산항 신항", "gateway", "port", 35.0780, 128.8350, "2006년 문을 연 컨테이너 항만. 부산항 물동량의 대부분을 받는다.", tier=1, city="부산 강서구")
+add("북항 신선대·감만부두", "gateway", "port", 35.1080, 129.0870, "북항의 컨테이너 부두. 오륙도를 지나 배가 드나든다.", city="부산 남구", wiki="신선대부두")
+add("북항 재개발·국제여객터미널", "gateway", "ferry", 35.1160, 129.0480, "옛 부두를 공원과 업무지구로 바꾸는 중. 일본행 여객선이 뜬다.", city="부산 동구", wiki="부산항국제여객터미널")
+add("김해국제공항", "gateway", "airport", 35.1795, 128.9382, "부산의 하늘 관문. 2025년 국제선 여객이 처음 1,000만 명을 넘었다.", tier=1)
+add("가덕도신공항 (건설 중)", "gateway", "airport", 35.0120, 128.8260, "가덕도 남쪽에 짓는 신공항. 2035년 하반기 개항이 목표다.", accent="build", city="부산 강서구", wiki="가덕도신공항")
+add("부산역", "gateway", "station", 35.1152, 129.0422, "경부선과 경부고속철도의 종점. 1905년 초량역으로 문을 열었다.", city="부산 동구")
+add("해양수산부", "gateway", "ministry", 35.1280, 129.0480, "2025년 12월 부산 동구 청사에서 개청한 바다 정책의 본부.", city="부산 동구")
+add("영화의전당", "attraction", "cinema", 35.1712, 129.1272, "부산국제영화제가 열리는 곳. 거대한 지붕 아래 레드카펫이 깔린다.")
+add("HJ중공업 영도조선소", "industry", "ship", 35.0920, 129.0395, "1937년 세운 조선중공업이 뿌리. 우리 조선업이 여기서 시작됐다.", city="부산 영도구", wiki="HJ중공업")
+add("부산공동어시장", "specialty", "fish", 35.0870, 129.0230, "우리 바다 고등어가 가장 많이 위판되는 산지 시장.", city="부산 서구")
+add("동삼혁신지구 해양클러스터", "school", "lab", 35.0765, 129.0835, "한국해양과학기술원·한국해양수산개발원 등 해양 기관이 모인 곳.", city="부산 영도구", wiki="한국해양과학기술원")
+
 SOURCE = {
     "id": "landmarks", "name": "한국 랜드마크·고택·서원·기업 사옥·산업단지·특산 목록 (수기 큐레이션)",
     "org": "칸칸대한민국 수기 큐레이션 · 좌표 대조: scripts/landmarks.py --check (한국어 위키백과)",
@@ -300,6 +317,15 @@ class Grid:
         return best
 
 
+def point_at(path, d):
+    """the point `d` km along a polyline"""
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        L = math.hypot(bx - ax, by - ay)
+        if d <= L: return ax + (bx - ax) * d / (L or 1), ay + (by - ay) * d / (L or 1)
+        d -= L
+    return tuple(path[-1])
+
+
 def check_wiki(items):
     import requests
     bad = 0
@@ -337,6 +363,9 @@ def main():
         if "end" in it:  # a bridge stands at its midpoint
             lat, lon = (lat + it["end"][0]) / 2, (lon + it["end"][1]) / 2
         x, y = G.world(lon, lat)
+        geo = bridge_geom.geometry(it, G) if "end" in it else None  # its real line from OpenStreetMap (bridge_geom.py)
+        if geo:  # the middle of the real deck
+            x, y = point_at(geo["path"], geo["length"] / 2)
         cell = G.hex_at(x, y)
         if cell < 0 or G.owner[cell] < 0: cell = G.nearest_land(x, y)
         if cell < 0:
@@ -345,7 +374,9 @@ def main():
              "cell": int(cell), "city": it.get("city_id") or (G.city_by_name[it["city"]] if "city" in it else G.city_ids[G.owner[cell]]), "tier": it.get("tier", 2), "blurb": it["blurb"]}
         if "end" in it:
             (x0, y0), (x1, y1) = G.world(it["lon"], it["lat"]), G.world(it["end"][1], it["end"][0])
+            if geo: (x0, y0), (x1, y1) = geo["path"][0], geo["path"][-1]
             o["line"] = [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)]
+        if geo: o.update(path=geo["path"], kinds=geo["kinds"], mains=geo["mains"])
         for key in ("accent", "color", "wonder", "wiki", "src"):
             if key in it: o[key] = it[key]
         out.append(o)
@@ -353,7 +384,9 @@ def main():
     (WEB / "landmarks.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
     # its line in the sources list (build.py adds it again when it rewrites sources.json)
     sf = WEB / "sources.json"
-    srcs = [x for x in json.loads(sf.read_text()) if x.get("id") not in (SOURCE["id"], LOCAL_SOURCE["id"])] + [SOURCE, LOCAL_SOURCE]
+    mine = {x["id"]: x for x in (SOURCE, LOCAL_SOURCE, bridge_geom.SOURCE)}  # replaced where they stand, else added
+    srcs = [mine.pop(x["id"], x) for x in json.loads(sf.read_text())]
+    srcs += list(mine.values())
     sf.write_text(json.dumps(srcs, ensure_ascii=False))
     by = {}
     for o in out: by[o["cat"]] = by.get(o["cat"], 0) + 1

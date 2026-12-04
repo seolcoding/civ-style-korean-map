@@ -4,6 +4,8 @@
 // country fills a few screens; the rest as you zoom into a region; names once you are close. Each claims its box in the
 // overlay placer (overlays.js), so it never sits on a banner, a wonder or another landmark.
 import { drawSprite, isBridge, spriteCanvas } from "./sprites.js";
+import { mediaOf, mediaTip, mediaCredit } from "./media.js";
+import { drawBridge } from "./bridges.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 // zoom (zs: px per 2.5 km) from which a tier shows, and from which names show
@@ -23,20 +25,12 @@ export function makeLandmarks(doc, cityName = () => "") {
     const hits = [];
     for (const lm of items) {
       if (zs < SHOW[lm.tier]) continue;
+      if (clear?.has(lm.cell)) continue;
+      // a bridge is drawn as itself along its real line, from shore to shore (bridges.js), with its name beside it
+      if (lm.path) { const h = mapBridge(ctx, lm, { toScreen, vw, vh, zs, placer }); if (h) hits.push(...h); continue; }
       const [x, y] = toScreen(lm.x, lm.y);
       if (x < -60 || y < -60 || x > vw + 60 || y > vh + 80) continue;
-      if (clear?.has(lm.cell)) continue;
       const bridge = isBridge(lm.sprite), h = height(lm, zs), w = h * (bridge ? 1.45 : 1.15);
-      // a bridge also gets its real line across the water once it is longer than its picture
-      if (bridge && lm.line && zs >= 12) {
-        const [x0, y0] = toScreen(lm.line[0], lm.line[1]), [x1, y1] = toScreen(lm.line[2], lm.line[3]);
-        if (Math.hypot(x1 - x0, y1 - y0) > w * 0.8) {
-          ctx.save(); ctx.lineCap = "round";
-          ctx.strokeStyle = "rgba(20,22,26,.7)"; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-          ctx.strokeStyle = "#e9e6dc"; ctx.lineWidth = 1.6; ctx.stroke();
-          ctx.restore();
-        }
-      }
       // the sprite stands on the point; when that is taken, a little below, beside or above it (within one sprite)
       let spot = null;
       for (const [dx, dy] of [[0, h * 0.35], [0, 0], [w * 0.6, h * 0.35], [-w * 0.6, h * 0.35], [0, h * 0.95], [w * 0.6, -h * 0.25], [-w * 0.6, -h * 0.25], [0, -h * 0.4]]) {
@@ -59,6 +53,32 @@ export function makeLandmarks(doc, cityName = () => "") {
     return hits;
   }
 
+  // a bridge on the map: on screen at all? draw it, claim its towers' boxes, and put its name under the middle of its
+  // main span (or above it, or to a side) where nothing else is
+  function mapBridge(ctx, lm, { toScreen, vw, vh, zs, placer }) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [x, y] of lm.path) { const [sx, sy] = toScreen(x, y); x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy); }
+    if (x1 < -80 || y1 < -80 || x0 > vw + 80 || y0 > vh + 80) return null;
+    const pxkm = zs * 0.4; // zs is px per 2.5 km
+    const { mid, top, hits, w } = drawBridge(ctx, lm, toScreen, pxkm);
+    const [mx, my] = mid;
+    // the towers claim their box where it is free (the bridge itself is drawn anyway: it is part of the ground, and the
+    // banners painted after it stay on top)
+    placer.tryPlace([mx - 6, my - top, mx + 6, my + 2], "landmark", lm.name);
+    if (zs >= NAMES || (lm.tier === 1 && zs >= 9)) {
+      ctx.font = `700 11px "Gowun Batang", serif`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      const tw = ctx.measureText(lm.name).width;
+      for (const [dx, dy] of [[0, w + 4], [0, -top - 16], [tw / 2 + 12, -6], [-tw / 2 - 12, -6], [0, w + 18]]) {
+        const lx = mx + dx, ly = my + dy;
+        if (!placer.tryPlace([lx - tw / 2 - 2, ly - 1, lx + tw / 2 + 2, ly + 14], "label", lm.name)) continue;
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,17,12,.85)"; ctx.strokeText(lm.name, lx, ly);
+        ctx.fillStyle = "#f4ead2"; ctx.fillText(lm.name, lx, ly);
+        break;
+      }
+    }
+    return hits.filter(([x, y]) => x > -20 && y > -20 && x < vw + 20 && y < vh + 20).map(([x, y]) => ({ x, y, r: Math.max(8, w * 1.5), lm }));
+  }
+
   // 도시 뷰 (cityview.js): only the framed city's own landmarks, at the scale of its tiles. A bridge is drawn as itself,
   // a deck along its real line with piers and its kind of span (the cars on it are life.js's); anything else stands
   // on its own tile in place of that tile's blocks of buildings (app.js leaves the tile empty), so it never sits on a
@@ -75,6 +95,20 @@ export function makeLandmarks(doc, cityName = () => "") {
       a.push(lm); share.set(lm.cell, a); return true;
     });
     for (const lm of shown) {
+      if (lm.path) { // its whole real line, at the scale of the tiles (cars from life.js on its deck)
+        const { mid, top, hits: hs } = drawBridge(ctx, lm, toScreen, s, { focus: true, deckZ: DECK_Z });
+        const [sx, sy] = [mid[0], mid[1] + s * 0.12];
+        ctx.font = `700 ${s > 70 ? 13 : 12}px "Gowun Batang", serif`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+        const tw = ctx.measureText(lm.name).width;
+        for (const dy of [4, 18, -top - 18]) {
+          if (!placer.tryPlace([sx - tw / 2 - 3, sy + dy - 1, sx + tw / 2 + 3, sy + dy + 15], "label", lm.name)) continue;
+          ctx.lineWidth = 3.4; ctx.strokeStyle = "rgba(15,23,30,.88)"; ctx.strokeText(lm.name, sx, sy + dy);
+          ctx.fillStyle = "#f4ead2"; ctx.fillText(lm.name, sx, sy + dy);
+          break;
+        }
+        for (const [x, y] of hs) if (x > -20 && y > -20 && x < vw + 20 && y < vh + 20) hits.push({ x, y, r: Math.max(14, s * 0.12), lm });
+        continue;
+      }
       const bridge = isBridge(lm.sprite) && lm.line, sp = bridge ? focus.span?.(lm) || [-0.12, 1.12] : null, mid = sp ? (sp[0] + sp[1]) / 2 : 0;
       const mates = bridge ? [lm] : share.get(lm.cell), n = mates.length, j = mates.indexOf(lm);
       const [cx, cy] = bridge ? toScreen(lm.line[0] + (lm.line[2] - lm.line[0]) * mid, lm.line[1] + (lm.line[3] - lm.line[1]) * mid)
@@ -106,7 +140,8 @@ export function makeLandmarks(doc, cityName = () => "") {
     const parts = [cats[lm.cat] || lm.cat, cityName(lm.city)];
     if (lm.wonder) parts.push(`세계유산 「${lm.wonder}」의 하나`);
     const src = lm.src ? `<div class="t-sub" style="margin-top:4px">출처: ${esc(host(lm.src))} (지자체 누리집)</div>` : "";
-    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>${src}`;
+    // a real photo and the official description (media.js) where scripts/media found them
+    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>${mediaTip(mediaOf(lm.name), { facts: false })}${src}`;
   }
 
   const ofCity = (id) => items.filter((lm) => lm.city === id);
@@ -126,8 +161,15 @@ export function makeLandmarks(doc, cityName = () => "") {
     const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
     const n = new Map();
     const foot = srcs.length ? `<p class="lm-src">지자체가 소개하는 명소 출처: ${srcs.map((u) => { const h = host(u), k = (n.get(h) || 0) + 1; n.set(h, k); return link(u, k === 1 ? h : String(k)); }).join(" · ")}</p>` : "";
-    return `<section class="cp-section" id="sec-landmarks"><h3>명소 <small>다리·한옥·산업·특산·지자체 추천 명소</small></h3><div class="lm-grid">${list.map((lm) =>
-      `<button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${thumb(lm) ? `<img src="${thumb(lm)}" alt="" width="52" height="45">` : ""}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(lm.blurb)}</span></span></button>`).join("")}</div>${foot}</section>`;
+    // a real photo where there is one (media.js), else the map's own picture; its credit and the description's source
+    // as links under the card
+    const card = (lm) => {
+      const m = mediaOf(lm.name);
+      const pic = m?.p ? `<img class="lm-photo" src="${esc(m.p)}" alt="" width="64" height="48" loading="lazy" decoding="async">` : thumb(lm) ? `<img src="${thumb(lm)}" alt="" width="52" height="45">` : "";
+      const credit = mediaCredit(m);
+      return `<div class="lm-item"><button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${pic}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(m?.d || lm.blurb)}</span></span></button>${credit ? `<p class="lm-credit">${credit}</p>` : ""}</div>`;
+    };
+    return `<section class="cp-section" id="sec-landmarks"><h3>명소 <small>다리·한옥·산업·특산·지자체 추천 명소</small></h3><div class="lm-grid">${list.map(card).join("")}</div>${foot}</section>`;
   }
   const byId = (id) => items.find((lm) => lm.id === id) || null;
   return { items, cats, draw, tip, ofCity, citySection, byId, source: doc?.source || null };
