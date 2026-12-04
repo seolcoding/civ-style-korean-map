@@ -1,66 +1,66 @@
 pid,group,name,city,cat,lat,lon,src,verified_before,verified_by,khs_key,wikidata,kowiki,tour_contentid,wiki_coord_km,photo,photo_count
-lm:반포대교,landmark,반포대교,,bridge,37.5146,126.99515,,,wikidata,,Q255506,반포대교,,0.12,media/p/f522f1d1ef34.webp,1
+lm:반포대교,landmark,반포대교,,bridge,37.5146,126.99515,,,tourapi+wikidata,,Q255506,반포대교,729167,0.37,media/p/89a6287fef46.webp,2
 lm:한강철교,landmark,한강철교,,bridge,37.5174,126.95385,,,wikidata,,Q623897,한강철교,,,media/p/20c7ae304450.webp,1
 lm:한강대교,landmark,한강대교,,bridge,37.51785,126.9593,,,wikidata,,Q623843,한강대교,,0.05,media/p/3b173e7da79f.webp,1
 lm:동작대교,landmark,동작대교,,bridge,37.509,126.97975,,,wikidata,,Q624089,동작대교,,,media/p/46c1009984e4.webp,1
-lm:마포대교,landmark,마포대교,,bridge,37.538,126.9405,,,wikidata,,Q624409,마포대교,,,media/p/efc2ab2fe085.webp,1
+lm:마포대교,landmark,마포대교,,bridge,37.538,126.9405,,,tourapi+wikidata,,Q624409,마포대교,753558,0.55,media/p/5b7a341c1a74.webp,2
 lm:성산대교,landmark,성산대교,,bridge,37.5502,126.89185,,,wikidata,,Q625866,성산대교,,,media/p/ad7447bd1ac7.webp,1
 lm:성수대교,landmark,성수대교,,bridge,37.53685,127.035,,,wikidata,,Q489281,성수대교,,,media/p/2b5f5e35f8e5.webp,1
-lm:올림픽대교,landmark,올림픽대교,,bridge,37.534,127.09275,,,wikidata,,Q489955,올림픽대교,,,media/p/4e757e82eaf6.webp,1
-lm:광안대교,landmark,광안대교,,bridge,35.1503,129.1225,,,wikidata,,Q485443,광안대교,,,media/p/13fe4d2aba2b.webp,1
+lm:올림픽대교,landmark,올림픽대교,,bridge,37.534,127.09275,,,tourapi+wikidata,,Q489955,올림픽대교,4008827,0.79,media/p/4e757e82eaf6.webp,1
+lm:광안대교,landmark,광안대교,,bridge,35.1503,129.1225,,,tourapi+wikidata,,Q485443,광안대교,128164,0.76,media/p/61b2ef1e09c9.webp,2
 lm:부산항대교,landmark,부산항대교,,bridge,35.096,129.0705,,,wikidata,,Q2187707,부산항대교,,,media/p/16bcc2c37e77.webp,1
 lm:거가대교,landmark,거가대교,,bridge,35.015,128.77,,,wikidata,,Q490741,거가대교,,,media/p/4c645c3502e9.webp,1
 lm:인천대교,landmark,인천대교,,bridge,37.426,126.6085,,,wikidata,,Q483949,인천대교,,3.94,media/p/e90dc4700e91.webp,1
-lm:영종대교,landmark,영종대교,,bridge,37.5415,126.6055,,,wikidata,,Q496701,영종대교,,,media/p/f1c4903d32c6.webp,1
-lm:서해대교,landmark,서해대교,,bridge,36.9365,126.838,,,wikidata,,Q626760,서해대교,,,media/p/dc0132ae0e67.webp,1
-lm:이순신대교,landmark,이순신대교,,bridge,34.913,127.7095,,,wikidata,,Q498235,이순신대교,,1.59,media/p/974c897be407.webp,1
-lm:남해대교,landmark,남해대교,,bridge,34.944,127.874,,,wikidata,,Q624768,남해대교,,,media/p/de0d3a1b83b6.webp,1
-lm:진도대교,landmark,진도대교,,bridge,34.572,126.308,,,wikidata,,Q6750914,진도대교,,,media/p/dad70f190688.webp,1
-lm:울산대교,landmark,울산대교,,bridge,35.51,129.385,,,wikidata,,Q18648402,울산대교,,,media/p/3b23a1b1fd6c.webp,1
+lm:영종대교,landmark,영종대교,,bridge,37.5415,126.6055,,,tourapi+wikidata,,Q496701,영종대교,130516,1.36,media/p/8d9c3a838aa9.webp,2
+lm:서해대교,landmark,서해대교,,bridge,36.9365,126.838,,,tourapi+wikidata,,Q626760,서해대교,250160,1.41,media/p/dc0132ae0e67.webp,1
+lm:이순신대교,landmark,이순신대교,,bridge,34.913,127.7095,,,tourapi+wikidata,,Q498235,이순신대교,2508387,0.17,media/p/c73c9cd1f83f.webp,2
+lm:남해대교,landmark,남해대교,,bridge,34.944,127.874,,,tourapi+wikidata,,Q624768,남해대교,249950,0.19,media/p/b6dc1758a5a8.webp,2
+lm:진도대교,landmark,진도대교,,bridge,34.572,126.308,,,tourapi+wikidata,,Q6750914,진도대교,250092,0.71,media/p/a43158c07300.webp,2
+lm:울산대교,landmark,울산대교,,bridge,35.51,129.385,,,tourapi+wikidata,,Q18648402,울산대교,2612976,2.13,media/p/7dcfda1a0440.webp,2
 lm:마창대교,landmark,마창대교,,bridge,35.17,128.58,,,wikidata,,Q12594718,마창대교,,,media/p/4f74043323cd.webp,1
 lm:천사대교,landmark,천사대교,,bridge,34.831,126.255,,,wikidata,,Q16097649,천사대교,,,media/p/b6047db9e3e5.webp,1
-lm:N서울타워,landmark,N서울타워,,tower,37.5512,126.9882,,,,,,,,,,0
-lm:롯데월드타워,landmark,롯데월드타워,,tower,37.5126,127.1026,,,wikidata,,Q494895,롯데월드타워,,0.02,media/p/f5600fe89ffd.webp,1
+lm:N서울타워,landmark,N서울타워,,tower,37.5512,126.9882,,,tourapi,,,,135131,0.03,,0
+lm:롯데월드타워,landmark,롯데월드타워,,tower,37.5126,127.1026,,,tourapi+wikidata,,Q494895,롯데월드타워,2492348,0.03,media/p/065972105395.webp,2
 lm:63스퀘어,landmark,63스퀘어,,tower,37.5198,126.9402,,,wikidata,,Q22968,63빌딩,,0.05,media/p/a615b794c8cc.webp,1
-lm:부산타워,landmark,부산타워,,tower,35.1013,129.0324,,,wikidata,,Q490777,부산타워,,28.47,media/p/d5a5a8ace9fc.webp,1
+lm:부산타워,landmark,부산타워,,tower,35.1013,129.0324,,,tourapi+wikidata,,Q490777,부산타워,1277679,0.02,media/p/e92f2e38858c.webp,2
 lm:해운대 엘시티,landmark,해운대 엘시티,,tower,35.161,129.168,,,,,,,,,,0
-lm:83타워,landmark,83타워,,tower,35.8533,128.5667,,,wikidata,,Q2472610,83타워,,0.01,media/p/6490103b03f5.webp,1
-lm:한빛탑,landmark,한빛탑,,tower,36.3765,127.3871,,,wikidata,,Q16100566,한빛탑,,0.09,media/p/15e39a3919f9.webp,1
-lm:경복궁,landmark,경복궁,,palace,37.5796,126.977,,,khs+wikidata,13-0001170000000-11,Q482485,경복궁,,0.11,media/p/e85e90192051.webp,2
-lm:덕수궁,landmark,덕수궁,,palace,37.5658,126.9751,,,khs+wikidata,13-0001240000000-11,Q482631,덕수궁,,0.03,media/p/4a4c5d7a8675.webp,2
-lm:동대문디자인플라자,landmark,동대문디자인플라자,,palace,37.5665,127.0092,,,wikidata,,Q5295847,동대문_디자인_플라자,,,media/p/8cd6862cda1f.webp,1
-lm:독립기념관,landmark,독립기념관,,palace,36.7835,127.2235,,,wikidata,,Q626811,독립기념관_(대한민국),,,media/p/478bfb277299.webp,1
-lm:국립아시아문화전당,landmark,국립아시아문화전당,,palace,35.1468,126.92,,,wikidata,,Q12585739,국립아시아문화전당,,0.08,,0
-lm:인천 차이나타운,landmark,인천 차이나타운,,palace,37.4757,126.618,,,wikidata,,Q6014440,인천_차이나타운,,,media/p/229b7a6412b6.webp,1
+lm:83타워,landmark,83타워,,tower,35.8533,128.5667,,,tourapi+wikidata,,Q2472610,83타워,131838,0.24,media/p/88258b02b825.webp,2
+lm:한빛탑,landmark,한빛탑,,tower,36.3765,127.3871,,,tourapi+wikidata,,Q16100566,한빛탑,2779504,0.1,media/p/25c82815b1dc.webp,2
+lm:경복궁,landmark,경복궁,,palace,37.5796,126.977,,,tourapi+khs+wikidata,13-0001170000000-11,Q482485,경복궁,2615461,0.4,media/p/e85e90192051.webp,2
+lm:덕수궁,landmark,덕수궁,,palace,37.5658,126.9751,,,tourapi+khs+wikidata,13-0001240000000-11,Q482631,덕수궁,130173,0.03,media/p/4a4c5d7a8675.webp,2
+lm:동대문디자인플라자,landmark,동대문디자인플라자,,palace,37.5665,127.0092,,,tourapi+wikidata,,Q5295847,동대문_디자인_플라자,2470006,0.06,media/p/138f8bf2edda.webp,2
+lm:독립기념관,landmark,독립기념관,,palace,36.7835,127.2235,,,tourapi+wikidata,,Q626811,독립기념관_(대한민국),2769784,0.64,media/p/478bfb277299.webp,1
+lm:국립아시아문화전당,landmark,국립아시아문화전당,,palace,35.1468,126.92,,,tourapi+wikidata,,Q12585739,국립아시아문화전당,2009775,0.11,media/p/eaf39dc533df.webp,1
+lm:인천 차이나타운,landmark,인천 차이나타운,,palace,37.4757,126.618,,,tourapi+wikidata,,Q6014440,인천_차이나타운,264512,0.01,media/p/229b7a6412b6.webp,1
 lm:북촌 한옥마을,landmark,북촌 한옥마을,,hanok,37.5826,126.985,,,wikidata,,Q490981,북촌_한옥마을,,,media/p/6b80d8ed8da6.webp,1
 lm:남산골 한옥마을,landmark,남산골 한옥마을,,hanok,37.5593,126.9946,,,wikidata,,Q496420,남산골한옥마을,,,,0
 lm:은평 한옥마을,landmark,은평 한옥마을,,hanok,37.637,126.944,,,wikidata,,Q31179767,은평한옥마을,,,media/p/fa0f3b9c629e.webp,1
-lm:전주 한옥마을,landmark,전주 한옥마을,,hanok,35.815,127.153,,,wikidata,,Q11269655,전주한옥마을,,,media/p/dee0c915f1fa.webp,1
-lm:경주 교촌마을,landmark,경주 교촌마을,,hanok,35.8296,129.215,,,wikidata,,Q56826922,경주_교촌마을,,,media/p/9a586feb6de0.webp,1
-lm:아산 외암마을,landmark,아산 외암마을,,hanok,36.727,127.015,,,wikidata,,Q16094218,외암마을,,0.4,media/p/52f0651ae333.webp,1
-lm:낙안읍성,landmark,낙안읍성,,hanok,34.907,127.341,,,khs+wikidata,13-0003020000000-36,Q6958428,순천_낙안읍성,,0.48,media/p/b8e4fee3349b.webp,1
+lm:전주 한옥마을,landmark,전주 한옥마을,,hanok,35.815,127.153,,,tourapi+wikidata,,Q11269655,전주한옥마을,3438722,0.12,media/p/dee0c915f1fa.webp,1
+lm:경주 교촌마을,landmark,경주 교촌마을,,hanok,35.8296,129.215,,,tourapi+wikidata,,Q56826922,경주_교촌마을,128676,0.03,media/p/0a4fec6fb258.webp,2
+lm:아산 외암마을,landmark,아산 외암마을,,hanok,36.727,127.015,,,tourapi+wikidata,,Q16094218,외암마을,2822429,0.4,media/p/52f0651ae333.webp,1
+lm:낙안읍성,landmark,낙안읍성,,hanok,34.907,127.341,,,tourapi+khs+wikidata,13-0003020000000-36,Q6958428,순천_낙안읍성,3076316,0.1,media/p/34339a8f6ed6.webp,2
 lm:영주 무섬마을,landmark,영주 무섬마을,,hanok,36.73,128.626,,,,,,,,,,0
-lm:고성 왕곡마을,landmark,고성 왕곡마을,,hanok,38.336,128.511,,,,,,,,,,0
+lm:고성 왕곡마을,landmark,고성 왕곡마을,,hanok,38.336,128.511,,,tourapi,,,,125804,1.12,media/p/7c6d11360800.webp,1
 lm:함양 개평마을,landmark,함양 개평마을,,hanok,35.575,127.738,,,,,,,,,,0
-lm:성읍민속마을,landmark,성읍민속마을,,hanok,33.388,126.8,,,wikidata,,Q12602071,제주_성읍마을,,1.37,media/p/5845af56f1dc.webp,1
-lm:강릉 선교장,landmark,강릉 선교장,,hanok,37.786,128.884,,,,,,,,,,0
+lm:성읍민속마을,landmark,성읍민속마을,,hanok,33.388,126.8,,,tourapi+wikidata,,Q12602071,제주_성읍마을,126471,0.72,media/p/623b6c4adf00.webp,2
+lm:강릉 선교장,landmark,강릉 선교장,,hanok,37.786,128.884,,,tourapi,,,,125800,0.15,,0
 lm:논산 명재고택,landmark,논산 명재고택,,hanok,36.296,127.165,,,,,,,,,,0
 lm:예산 추사고택,landmark,예산 추사고택,,hanok,36.7259,126.7955,,,,,,,,,,0
 lm:구례 운조루,landmark,구례 운조루,,hanok,35.203,127.482,,,wikidata,,Q19939403,구례_운조루_고택,,,media/p/463e797b7b2e.webp,1
 lm:청송 송소고택,landmark,청송 송소고택,,hanok,36.411,129.049,,,,,,,,,,0
-lm:안동 임청각,landmark,안동 임청각,,hanok,36.577,128.738,,,wikidata,,Q13420245,안동_임청각,,1.44,media/p/65d391c64e98.webp,1
-lm:운현궁,landmark,운현궁,,hanok,37.5748,126.9866,,,khs+wikidata,13-0002570000000-11,Q490392,운현궁,,0.16,media/p/5731f0b9c9cb.webp,2
-lm:성균관,landmark,성균관,,school,37.5855,126.9945,,,wikidata,,Q487180,성균관,,,media/p/1c01045a4885.webp,1
-lm:도산서원,landmark,도산서원,,school,36.727,128.846,,,khs+wikidata,13-0001700000000-37,Q625663,안동_도산서원,,0.73,media/p/746b39c73369.webp,2
-lm:병산서원,landmark,병산서원,,school,36.541,128.553,,,khs+wikidata,13-0002600000000-37,Q695166,안동_병산서원,,0.62,media/p/b050c3afdc72.webp,2
-lm:옥산서원,landmark,옥산서원,,school,36.013,129.16,,,khs+wikidata,13-0001540000000-37,Q625744,경주_옥산서원,,0.29,media/p/b7ab02b2a9c6.webp,2
+lm:안동 임청각,landmark,안동 임청각,,hanok,36.577,128.738,,,tourapi+wikidata,,Q13420245,안동_임청각,128560,1.46,media/p/0087ccdb4d85.webp,2
+lm:운현궁,landmark,운현궁,,hanok,37.5748,126.9866,,,tourapi+khs+wikidata,13-0002570000000-11,Q490392,운현궁,127454,0.18,media/p/c21b73157719.webp,3
+lm:성균관,landmark,성균관,,school,37.5855,126.9945,,,tourapi+wikidata,,Q487180,성균관,3418283,0.12,media/p/c5b817ed5b1f.webp,2
+lm:도산서원,landmark,도산서원,,school,36.727,128.846,,,tourapi+khs+wikidata,13-0001700000000-37,Q625663,안동_도산서원,126200,0.51,media/p/9a5ab322791c.webp,3
+lm:병산서원,landmark,병산서원,,school,36.541,128.553,,,tourapi+khs+wikidata,13-0002600000000-37,Q695166,안동_병산서원,126227,0.08,media/p/1b82fa9c6b84.webp,3
+lm:옥산서원,landmark,옥산서원,,school,36.013,129.16,,,tourapi+khs+wikidata,13-0001540000000-37,Q625744,경주_옥산서원,126212,0.32,media/p/654375bfe76d.webp,3
 lm:도동서원,landmark,도동서원,대구 달성군,school,35.7255,128.4005,,,wikidata,,Q12592972,달성_도동서원,,3.75,media/p/2428c1f16c19.webp,1
 lm:남계서원,landmark,남계서원,,school,35.579,127.755,,,wikidata,,Q12589757,함양_남계서원,,4.22,,0
-lm:필암서원,landmark,필암서원,,school,35.288,126.757,,,khs+wikidata,13-0002420000000-36,Q12622333,장성_필암서원,,2.3,media/p/7ff7098354f1.webp,2
+lm:필암서원,landmark,필암서원,,school,35.288,126.757,,,tourapi+khs+wikidata,13-0002420000000-36,Q12622333,장성_필암서원,126402,2.52,media/p/243b1d1142eb.webp,3
 lm:무성서원,landmark,무성서원,,school,35.6229,126.9573,,,wikidata,,Q12595557,정읍_무성서원,,3.32,media/p/a754db2e1efc.webp,1
 lm:돈암서원,landmark,돈암서원,,school,36.224,127.217,,,wikidata,,Q12593183,논산_돈암서원,,,media/p/3d193abd928b.webp,1
-lm:나주향교,landmark,나주향교,,school,35.029,126.712,,,wikidata,,Q19939586,나주향교,,,,0
-lm:배재학당,landmark,배재학당,서울 중구,school,37.5662,126.9735,,,wikidata,,Q12597673,배재학당,,0.34,media/p/d231f1810e7a.webp,1
+lm:나주향교,landmark,나주향교,,school,35.029,126.712,,,tourapi+wikidata,,Q19939586,나주향교,127090,0.49,media/p/d80a8d04ec6d.webp,1
+lm:배재학당,landmark,배재학당,서울 중구,school,37.5662,126.9735,,,tourapi+wikidata,,Q12597673,배재학당,1198901,0.26,media/p/d231f1810e7a.webp,1
 lm:이화학당,landmark,이화학당,서울 중구,school,37.5665,126.9712,,,,,,,,,,0
 lm:KAIST,landmark,KAIST,,school,36.372,127.362,,,wikidata,,Q39949,한국과학기술원,,0.09,media/p/ce6fdc9f80dd.webp,1
 lm:POSTECH,landmark,POSTECH,,school,36.014,129.323,,,wikidata,,Q40018,포항공과대학교,,0.35,,0
@@ -71,7 +71,7 @@ lm:삼성 서초사옥,landmark,삼성 서초사옥,,company,37.4965,127.0275,,,
 lm:삼성디지털시티,landmark,삼성디지털시티,,company,37.258,127.053,,,wikidata,,Q55737242,삼성디지털시티,,,,0
 lm:LG트윈타워,landmark,LG트윈타워,,company,37.528,126.933,,,wikidata,,Q16093071,LG트윈타워,,,media/p/f6145523f306.webp,1
 lm:현대자동차 양재사옥,landmark,현대자동차 양재사옥,,company,37.463,127.043,,,,,,,,,,0
-lm:포스코센터,landmark,포스코센터,,company,37.506,127.056,,,,,,,,,,0
+lm:포스코센터,landmark,포스코센터,,company,37.506,127.056,,,tourapi,,,,3305482,0.02,,0
 lm:아모레퍼시픽 사옥,landmark,아모레퍼시픽 사옥,,company,37.529,126.968,,,,,,,,,,0
 lm:네이버 1784,landmark,네이버 1784,,company,37.359,127.105,,,,,,,,,,0
 lm:카카오 판교아지트,landmark,카카오 판교아지트,,company,37.395,127.111,,,,,,,,,,0
@@ -82,7 +82,7 @@ lm:현대제철 당진제철소,landmark,현대제철 당진제철소,,industry,
 lm:HD현대중공업 울산조선소,landmark,HD현대중공업 울산조선소,,industry,35.507,129.425,,,,,,,,,,0
 lm:한화오션 옥포조선소,landmark,한화오션 옥포조선소,,industry,34.892,128.69,,,,,,,,,,0
 lm:삼성중공업 거제조선소,landmark,삼성중공업 거제조선소,,industry,34.89,128.62,,,,,,,,,,0
-lm:현대자동차 울산공장,landmark,현대자동차 울산공장,,industry,35.532,129.374,,,,,,,,,,0
+lm:현대자동차 울산공장,landmark,현대자동차 울산공장,,industry,35.532,129.374,,,tourapi,,,,1327462,1.18,,0
 lm:울산석유화학단지,landmark,울산석유화학단지,,industry,35.49,129.35,,,,,,,,,,0
 lm:여수국가산업단지,landmark,여수국가산업단지,,industry,34.85,127.69,,,,,,,,,,0
 lm:대산석유화학단지,landmark,대산석유화학단지,,industry,37.003,126.36,,,,,,,,,,0
@@ -110,483 +110,483 @@ lm:청양 고추,landmark,청양 고추,,specialty,36.459,126.802,,,,,,,,,,0
 lm:의성 마늘,landmark,의성 마늘,,specialty,36.353,128.697,,,,,,,,,,0
 lm:상주 곶감,landmark,상주 곶감,,specialty,36.411,128.159,,,,,,,,,,0
 lm:제주 감귤,landmark,제주 감귤,,specialty,33.253,126.56,,,,,,,,,,0
-lm:자갈치시장,landmark,자갈치시장,,specialty,35.0965,129.0305,,,wikidata,,Q490809,자갈치시장,,0.05,media/p/3ed38dd7719d.webp,1
+lm:자갈치시장,landmark,자갈치시장,,specialty,35.0965,129.0305,,,tourapi+wikidata,,Q490809,자갈치시장,132190,0.01,media/p/884b56143ff9.webp,2
 lm:완도 전복,landmark,완도 전복,,specialty,34.311,126.755,,,wikidata,,Q50311,완도군,,,media/p/491bf4628b4d.webp,1
 lm:목포구 등대,landmark,목포구 등대,,attraction,34.7393,126.3207,,,,,,,,,,0
 lm:가거도 등대,landmark,가거도 등대,,attraction,34.0823,125.1316,,,,,,,,,,0
-lm:어청도 등대,landmark,어청도 등대,,attraction,36.1234,125.9726,,,,,,,,,,0
-la:서울 종로구/창덕궁,local,창덕궁,서울 종로구,heritage,37.5794,126.991,https://tour.jongno.go.kr/cultural/sub/sub2.html,False,municipal+khs+wikidata,13-0001220000000-11,Q477157,창덕궁,,0.02,media/p/4168445d69e0.webp,2
-la:서울 종로구/종묘,local,종묘,서울 종로구,heritage,37.5744,126.9942,https://tour.jongno.go.kr/cultural/sub/sub2.html,False,municipal+khs+wikidata,13-0001250000000-11,Q490497,종묘,,0.01,media/p/47cd9d76e4c8.webp,2
-la:서울 중구/숭례문,local,숭례문,서울 중구,fortress,37.5599,126.9753,https://www.junggu.seoul.kr/tour/content.do?cmsid=14818,False,khs+wikidata,11-0000010000000-11,Q465345,숭례문,,0.02,media/p/28d5c41cd325.webp,2
-la:서울 중구/명동성당,local,명동성당,서울 중구,heritage,37.5633,126.9872,https://www.junggu.seoul.kr/tour/content.do?cmsid=14818,False,khs+wikidata,13-0002580000000-11,Q487036,명동성당,,0.1,media/p/70bfc902c5c2.webp,2
-la:서울 용산구/국립중앙박물관,local,국립중앙박물관,서울 용산구,museum,37.524,126.9803,https://m2.yongsan.go.kr/portal/main/contents.do?menuNo=200272,True,municipal+wikidata,,Q494407,국립중앙박물관,,0.02,media/p/e970ae36e5a5.webp,1
-la:서울 용산구/전쟁기념관,local,전쟁기념관,서울 용산구,museum,37.5365,126.9773,http://welfare.yongsan.go.kr/portal/main/contents.do?menuNo=200273,True,municipal+wikidata,,Q489764,전쟁기념관_(대한민국),,0.02,media/p/d309d50b234e.webp,1
-la:서울 용산구/백범김구기념관,local,백범김구기념관,서울 용산구,museum,37.5455,126.9605,https://www.yongsan.go.kr/portal/main/contents.do?menuNo=200278,True,municipal+wikidata,,Q483503,백범김구기념관,,,media/p/19111471cc83.webp,1
-la:서울 성동구/서울숲,local,서울숲,서울 성동구,park,37.5444,127.0374,https://www.sd.go.kr/tour/sub.do?key=1887,True,wikidata,,Q483014,서울숲,,0.22,media/p/809fede98c3e.webp,1
-la:서울 성동구/응봉산,local,응봉산,서울 성동구,mountain,37.5503,127.0346,https://www.sd.go.kr/tour/contents.do?key=1890,True,wikidata,,Q8017617,응봉산_(서울),,,media/p/568539d7d704.webp,1
-la:서울 광진구/아차산,local,아차산,서울 광진구,mountain,37.5518,127.101,https://www.gwangjin.go.kr/portal/main/contents.do?menuNo=201206,True,municipal,,,,,,,0
-la:서울 광진구/광나루한강공원,local,광나루한강공원,서울 광진구,lake,37.547,127.119,https://www.gwangjin.go.kr/portal/main/contents.do?menuNo=201207,True,wikidata,,Q16219754,광나루한강공원,,0.54,,0
-la:서울 동대문구/서울풍물시장,local,서울풍물시장,서울 동대문구,market,37.5742,127.0252,https://www.ddm.go.kr/tour/selectTourCntntsWebView.do?pageUnit=12&pageIndex=1&searchCnd=all&key=1488&searchClNo=8&tourNo=11,True,municipal,,,,,,,0
+lm:어청도 등대,landmark,어청도 등대,,attraction,36.1234,125.9726,,,tourapi,,,,129134,0.42,,0
+la:서울 종로구/창덕궁,local,창덕궁,서울 종로구,heritage,37.5794,126.991,https://tour.jongno.go.kr/cultural/sub/sub2.html,False,municipal+tourapi+khs+wikidata,13-0001220000000-11,Q477157,창덕궁,1604953,0.07,media/p/4168445d69e0.webp,2
+la:서울 종로구/종묘,local,종묘,서울 종로구,heritage,37.5744,126.9942,https://tour.jongno.go.kr/cultural/sub/sub2.html,False,municipal+tourapi+khs+wikidata,13-0001250000000-11,Q490497,종묘,141759,0.03,media/p/47cd9d76e4c8.webp,2
+la:서울 중구/숭례문,local,숭례문,서울 중구,fortress,37.5599,126.9753,https://www.junggu.seoul.kr/tour/content.do?cmsid=14818,False,tourapi+khs+wikidata,11-0000010000000-11,Q465345,숭례문,1951225,0.0,media/p/28d5c41cd325.webp,2
+la:서울 중구/명동성당,local,명동성당,서울 중구,heritage,37.5633,126.9872,https://www.junggu.seoul.kr/tour/content.do?cmsid=14818,False,tourapi+khs+wikidata,13-0002580000000-11,Q487036,명동성당,126804,0.06,media/p/3a9beebdbf4a.webp,3
+la:서울 용산구/국립중앙박물관,local,국립중앙박물관,서울 용산구,museum,37.524,126.9803,https://m2.yongsan.go.kr/portal/main/contents.do?menuNo=200272,True,municipal+tourapi+wikidata,,Q494407,국립중앙박물관,1177980,0.0,media/p/08577bbb4589.webp,2
+la:서울 용산구/전쟁기념관,local,전쟁기념관,서울 용산구,museum,37.5365,126.9773,http://welfare.yongsan.go.kr/portal/main/contents.do?menuNo=200273,True,municipal+tourapi+wikidata,,Q489764,전쟁기념관_(대한민국),130431,0.13,media/p/d309d50b234e.webp,1
+la:서울 용산구/백범김구기념관,local,백범김구기념관,서울 용산구,museum,37.5455,126.9605,https://www.yongsan.go.kr/portal/main/contents.do?menuNo=200278,True,municipal+tourapi+wikidata,,Q483503,백범김구기념관,130473,0.17,media/p/ec08540a06b4.webp,2
+la:서울 성동구/서울숲,local,서울숲,서울 성동구,park,37.5444,127.0374,https://www.sd.go.kr/tour/sub.do?key=1887,True,tourapi+wikidata,,Q483014,서울숲,3444690,0.37,media/p/09783d7905cb.webp,2
+la:서울 성동구/응봉산,local,응봉산,서울 성동구,mountain,37.5503,127.0346,https://www.sd.go.kr/tour/contents.do?key=1890,True,tourapi+wikidata,,Q8017617,응봉산_(서울),3058205,0.36,media/p/09e30e9f4ada.webp,2
+la:서울 광진구/아차산,local,아차산,서울 광진구,mountain,37.5518,127.101,https://www.gwangjin.go.kr/portal/main/contents.do?menuNo=201206,True,municipal+tourapi,,,,742972,0.03,media/p/08ae0edb6fe3.webp,1
+la:서울 광진구/광나루한강공원,local,광나루한강공원,서울 광진구,lake,37.547,127.119,https://www.gwangjin.go.kr/portal/main/contents.do?menuNo=201207,True,tourapi+wikidata,,Q16219754,광나루한강공원,131314,0.27,,0
+la:서울 동대문구/서울풍물시장,local,서울풍물시장,서울 동대문구,market,37.5742,127.0252,https://www.ddm.go.kr/tour/selectTourCntntsWebView.do?pageUnit=12&pageIndex=1&searchCnd=all&key=1488&searchClNo=8&tourNo=11,True,municipal+tourapi,,,,1754832,0.17,media/p/f238bf1c3aa6.webp,1
 la:서울 동대문구/서울 선농단,local,서울 선농단,서울 동대문구,heritage,37.5788,127.044,https://www.ddm.go.kr/tour/contents.do?key=2203,True,municipal+khs,13-0004360000000-11,,,,,media/p/ed8ffe4b7c19.webp,1
-la:서울 중랑구/봉화산,local,봉화산,서울 중랑구,mountain,37.61,127.091,https://www.jungnang.go.kr/portal/main/contents.do?menuNo=200370,True,municipal,,,,,,,0
+la:서울 중랑구/봉화산,local,봉화산,서울 중랑구,mountain,37.61,127.091,https://www.jungnang.go.kr/portal/main/contents.do?menuNo=200370,True,municipal+tourapi,,,,1115299,0.12,media/p/e23dcc1b7071.webp,1
 la:서울 중랑구/중랑 장미거리,local,중랑 장미거리,서울 중랑구,park,37.5953,127.0765,https://www.jungnang.go.kr/portal/main/contents.do?menuNo=200606,True,municipal,,,,,,,0
-la:서울 중랑구/망우역사문화공원,local,망우역사문화공원,서울 중랑구,park,37.5985,127.105,https://www.jungnang.go.kr/portal/main/contents.do?menuNo=200594,True,municipal,,,,,,,0
+la:서울 중랑구/망우역사문화공원,local,망우역사문화공원,서울 중랑구,park,37.5985,127.105,https://www.jungnang.go.kr/portal/main/contents.do?menuNo=200594,True,municipal+tourapi,,,,2650756,0.83,,0
 la:서울 성북구/북악스카이웨이 팔각정,local,북악스카이웨이 팔각정,서울 성북구,lookout,37.6004,126.9825,https://www.sb.go.kr/tour/contents.do?key=7690,True,,,,,,,,0
 la:서울 성북구/성락원,local,성락원,서울 성북구,hanok,37.5995,126.9965,https://www.sb.go.kr/tour/contents.do?key=134,True,,,,,,,,0
-la:서울 강북구/북서울꿈의숲,local,북서울꿈의숲,서울 강북구,park,37.6208,127.041,https://child.gangbuk.go.kr/portal/bbs/B0000170/view.do?menuNo=200118&nttId=82596&pageIndex=,False,wikidata,,Q12599081,북서울_꿈의숲,,0.03,,0
+la:서울 강북구/북서울꿈의숲,local,북서울꿈의숲,서울 강북구,park,37.6208,127.041,https://child.gangbuk.go.kr/portal/bbs/B0000170/view.do?menuNo=200118&nttId=82596&pageIndex=,False,tourapi+wikidata,,Q12599081,북서울_꿈의숲,1255726,0.22,media/p/aed3c0a2c5c9.webp,1
 la:서울 강북구/국립4.19민주묘지,local,국립4.19민주묘지,서울 강북구,heritage,37.6498,127.01,https://child.gangbuk.go.kr/portal/bbs/B0000170/view.do?menuNo=200118&nttId=82596&pageIndex=,False,,,,,,,,0
-la:서울 도봉구/도봉산,local,도봉산,서울 도봉구,mountain,37.699,127.015,https://tour.dobong.go.kr/Contents.asp?code=10006251,True,municipal+wikidata,,Q626000,도봉산,,,media/p/bd893958f2e8.webp,1
-la:서울 도봉구/천축사,local,천축사,서울 도봉구,temple,37.7,127.013,https://tour.dobong.go.kr/Contents.asp?code=10005993,True,municipal+wikidata,,Q15604685,천축사_(서울),,,,0
-la:서울 도봉구/도봉서원,local,도봉서원,서울 도봉구,heritage,37.689,127.017,https://tour.dobong.go.kr/Contents.asp?code=10007408,True,municipal+wikidata,,Q16092799,서울_도봉서원,,,,0
+la:서울 도봉구/도봉산,local,도봉산,서울 도봉구,mountain,37.699,127.015,https://tour.dobong.go.kr/Contents.asp?code=10006251,True,municipal+tourapi+wikidata,,Q626000,도봉산,126481,0.09,media/p/9561e555ed63.webp,2
+la:서울 도봉구/천축사,local,천축사,서울 도봉구,temple,37.7,127.013,https://tour.dobong.go.kr/Contents.asp?code=10005993,True,municipal+tourapi+wikidata,,Q15604685,천축사_(서울),482112,0.9,,0
+la:서울 도봉구/도봉서원,local,도봉서원,서울 도봉구,heritage,37.689,127.017,https://tour.dobong.go.kr/Contents.asp?code=10007408,True,municipal+tourapi+wikidata,,Q16092799,서울_도봉서원,1955511,1.25,,0
 la:서울 노원구/경춘선 화랑대 철도공원,local,경춘선 화랑대 철도공원,서울 노원구,park,37.6204,127.084,https://www.nowon.kr/www/culture/culture3/info1_11_02/info1_06_08_01.jsp,True,,,,,,,,0
-la:서울 노원구/불암산,local,불암산,서울 노원구,mountain,37.6414,127.1,https://nowon.kr/www/info/info1/info1_03.jsp,False,,,,,,,,0
-la:서울 은평구/진관사,local,진관사,서울 은평구,temple,37.6409,126.923,https://www.ep.go.kr/iframe/selectBbsNttView.do?key=51&bbsNo=42&nttNo=113760,False,wikidata,,Q22975011,진관사,,,media/p/982a5d15ec63.webp,1
-la:서울 은평구/은평역사한옥박물관,local,은평역사한옥박물관,서울 은평구,museum,37.635,126.919,https://www.ep.go.kr/iframe/selectBbsNttView.do?key=51&bbsNo=42&nttNo=113760,False,,,,,,,,0
-la:서울 서대문구/서대문형무소역사관,local,서대문형무소역사관,서울 서대문구,museum,37.5744,126.9563,https://www.sdm.go.kr/culture/attraction.do,True,municipal,,,,,,,0
+la:서울 노원구/불암산,local,불암산,서울 노원구,mountain,37.6414,127.1,https://nowon.kr/www/info/info1/info1_03.jsp,False,tourapi,,,,2763827,1.5,,0
+la:서울 은평구/진관사,local,진관사,서울 은평구,temple,37.6409,126.923,https://www.ep.go.kr/iframe/selectBbsNttView.do?key=51&bbsNo=42&nttNo=113760,False,tourapi+wikidata,,Q22975011,진관사,127558,2.07,media/p/f7dc4da1aa0d.webp,2
+la:서울 은평구/은평역사한옥박물관,local,은평역사한옥박물관,서울 은평구,museum,37.635,126.919,https://www.ep.go.kr/iframe/selectBbsNttView.do?key=51&bbsNo=42&nttNo=113760,False,tourapi,,,,2764323,1.77,,0
+la:서울 서대문구/서대문형무소역사관,local,서대문형무소역사관,서울 서대문구,museum,37.5744,126.9563,https://www.sdm.go.kr/culture/attraction.do,True,municipal+tourapi,,,,130152,0.07,media/p/63633ac82691.webp,1
 la:서울 서대문구/안산,local,안산,서울 서대문구,mountain,37.5738,126.942,https://www.sdm.go.kr/culture/attraction/sub2010.do,True,municipal+wikidata,,Q12605668,안산_(서울),,,media/p/b2e7c9014489.webp,1
-la:서울 서대문구/서대문자연사박물관,local,서대문자연사박물관,서울 서대문구,museum,37.5716,126.937,https://www.sdm.go.kr/culture/attraction/sub2040.do,True,municipal+wikidata,,Q7451507,서대문자연사박물관,,,,0
-la:서울 마포구/하늘공원,local,하늘공원,서울 마포구,park,37.57,126.886,https://www.mapo.go.kr/site/culture/tour/culture_onstop_tour_list,False,,,,,,,,0
-la:서울 마포구/경의선숲길,local,경의선숲길,서울 마포구,park,37.559,126.925,https://www.mapo.go.kr/site/culture/content/culture010206,False,municipal+wikidata,,Q24861751,경의선숲길,,,media/p/5bd6ca4f2a96.webp,1
+la:서울 서대문구/서대문자연사박물관,local,서대문자연사박물관,서울 서대문구,museum,37.5716,126.937,https://www.sdm.go.kr/culture/attraction/sub2040.do,True,municipal+tourapi+wikidata,,Q7451507,서대문자연사박물관,130448,0.57,media/p/7041c539ecb8.webp,1
+la:서울 마포구/하늘공원,local,하늘공원,서울 마포구,park,37.57,126.886,https://www.mapo.go.kr/site/culture/tour/culture_onstop_tour_list,False,tourapi,,,,2654607,0.1,media/p/16574c18652c.webp,1
+la:서울 마포구/경의선숲길,local,경의선숲길,서울 마포구,park,37.559,126.925,https://www.mapo.go.kr/site/culture/content/culture010206,False,municipal+tourapi+wikidata,,Q24861751,경의선숲길,2553819,0.34,media/p/bceebcb07ded.webp,2
 la:서울 마포구/홍대 걷고싶은거리,local,홍대 걷고싶은거리,서울 마포구,street,37.556,126.923,https://www.mapo.go.kr/site/culture/tour/culture_onstop_tour_list,False,municipal,,,,,,,0
 la:서울 강서구/허가바위,local,허가바위,서울 강서구,heritage,37.562,126.84,https://www.gangseo.seoul.kr/eng/en020210,True,,,,,,,,0
-la:서울 강서구/개화산,local,개화산,서울 강서구,mountain,37.5775,126.804,https://www.gangseo.seoul.kr/eng/en020401,True,wikidata,,Q16179575,개화산,,,media/p/98e15706b4d6.webp,1
-la:서울 강서구/서울식물원,local,서울식물원,서울 강서구,park,37.569,126.835,https://www.gangseo.seoul.kr/munhwa/index,False,municipal+wikidata,,Q47524353,서울식물원,,0.37,,0
-la:서울 구로구/푸른수목원,local,푸른수목원,서울 구로구,park,37.487,126.823,https://www.guro.go.kr/www/contents.do?key=2956,True,,,,,,,,0
+la:서울 강서구/개화산,local,개화산,서울 강서구,mountain,37.5775,126.804,https://www.gangseo.seoul.kr/eng/en020401,True,tourapi+wikidata,,Q16179575,개화산,2849647,0.41,media/p/32ef5dbb7d0c.webp,2
+la:서울 강서구/서울식물원,local,서울식물원,서울 강서구,park,37.569,126.835,https://www.gangseo.seoul.kr/munhwa/index,False,municipal+tourapi+wikidata,,Q47524353,서울식물원,2589349,0.09,media/p/de0cf84fb03a.webp,1
+la:서울 구로구/푸른수목원,local,푸른수목원,서울 구로구,park,37.487,126.823,https://www.guro.go.kr/www/contents.do?key=2956,True,tourapi,,,,2675098,0.56,media/p/eafb40fdda14.webp,1
 la:서울 구로구/개웅산,local,개웅산,서울 구로구,mountain,37.4915,126.84,https://www.guro.go.kr/www/contents.do?key=2982,True,wikidata,,Q16179418,개웅산,,,,0
 la:서울 금천구/호암산성터,local,호암산성터,서울 금천구,fortress,37.445,126.956,https://www.geumcheon.go.kr/portal/contents.do?key=953,True,municipal,,,,,,,0
 la:서울 금천구/한우물,local,한우물,서울 금천구,heritage,37.446,126.958,https://www.geumcheon.go.kr/portal/contents.do?key=954,True,municipal,,,,,,,0
-la:서울 영등포구/여의도한강공원,local,여의도한강공원,서울 영등포구,lake,37.528,126.933,https://www.ydp.go.kr/tour/viewTnTursmResrceU.do?resrceNo=14&cpn=7,True,municipal,,,,,,,0
-la:서울 영등포구/영등포공원,local,영등포공원,서울 영등포구,park,37.518,126.904,https://www.ydp.go.kr/tour/viewTnTursmResrceU.do?resrceNo=15&cpn=7,True,municipal+wikidata,,Q65273774,영등포공원,,0.65,,0
-la:서울 영등포구/선유도공원,local,선유도공원,서울 영등포구,park,37.543,126.902,https://www.ydp.go.kr/tour/selectTnTursmResrceSelectnListU.do?key=4007,False,wikidata,,Q12601738,선유도공원,,,media/p/89e4a155bdda.webp,1
-la:서울 동작구/국립서울현충원,local,국립서울현충원,서울 동작구,heritage,37.502,126.974,https://www.dongjak.go.kr/portal/main/contents.do?menuNo=201109,True,municipal+wikidata,,Q488897,국립서울현충원,,0.2,media/p/76a49a2f73ff.webp,1
-la:서울 동작구/사육신공원,local,사육신공원,서울 동작구,heritage,37.513,126.944,https://dongjak.go.kr/portal/main/contents.do?menuNo=201107,False,wikidata,,Q12599807,사육신공원,,0.42,media/p/e86a250ae514.webp,1
-la:서울 관악구/낙성대,local,낙성대,서울 관악구,heritage,37.477,126.958,https://www.gwanak.go.kr/site/gwanak/06/10603020400002016082209.jsp,True,municipal+wikidata,,Q486172,낙성대,,,,0
-la:서울 관악구/관악산,local,관악산,서울 관악구,mountain,37.444,126.964,https://www.gwanak.go.kr/site/gwanak/07/10704110000002022090805.jsp,False,municipal+wikidata,,Q626275,관악산,,,media/p/bd299f05ead9.webp,1
-la:서울 서초구/예술의전당,local,예술의전당,서울 서초구,museum,37.479,127.012,https://www.seocho.go.kr/site/seocho/04/10404050800002016070409.jsp,True,municipal+wikidata,,Q490606,예술의전당,,,media/p/7b7a4ef5cd0a.webp,1
-la:서울 서초구/서리풀공원,local,서리풀공원,서울 서초구,park,37.489,127.007,https://www.seocho.go.kr/site/seocho/ex/reservation/re00403.do?riIdx=04020505&pageIndex=1&sort=R&listType=image&searchCondition=title,True,municipal,,,,,,,0
+la:서울 영등포구/여의도한강공원,local,여의도한강공원,서울 영등포구,lake,37.528,126.933,https://www.ydp.go.kr/tour/viewTnTursmResrceU.do?resrceNo=14&cpn=7,True,municipal+tourapi,,,,2760268,0.13,media/p/e24eac35822f.webp,1
+la:서울 영등포구/영등포공원,local,영등포공원,서울 영등포구,park,37.518,126.904,https://www.ydp.go.kr/tour/viewTnTursmResrceU.do?resrceNo=15&cpn=7,True,municipal+tourapi+wikidata,,Q65273774,영등포공원,1603237,0.68,media/p/adb69edce217.webp,1
+la:서울 영등포구/선유도공원,local,선유도공원,서울 영등포구,park,37.543,126.902,https://www.ydp.go.kr/tour/selectTnTursmResrceSelectnListU.do?key=4007,False,tourapi+wikidata,,Q12601738,선유도공원,2661405,0.09,media/p/a03c1b27e34d.webp,2
+la:서울 동작구/국립서울현충원,local,국립서울현충원,서울 동작구,heritage,37.502,126.974,https://www.dongjak.go.kr/portal/main/contents.do?menuNo=201109,True,municipal+tourapi+wikidata,,Q488897,국립서울현충원,126521,0.1,media/p/76a49a2f73ff.webp,1
+la:서울 동작구/사육신공원,local,사육신공원,서울 동작구,heritage,37.513,126.944,https://dongjak.go.kr/portal/main/contents.do?menuNo=201107,False,tourapi+wikidata,,Q12599807,사육신공원,126523,0.47,media/p/407d393f65b5.webp,2
+la:서울 관악구/낙성대,local,낙성대,서울 관악구,heritage,37.477,126.958,https://www.gwanak.go.kr/site/gwanak/06/10603020400002016082209.jsp,True,municipal+tourapi+wikidata,,Q486172,낙성대,4026786,0.29,,0
+la:서울 관악구/관악산,local,관악산,서울 관악구,mountain,37.444,126.964,https://www.gwanak.go.kr/site/gwanak/07/10704110000002022090805.jsp,False,municipal+tourapi+wikidata,,Q626275,관악산,126480,1.0,media/p/7a34a507e4a4.webp,2
+la:서울 서초구/예술의전당,local,예술의전당,서울 서초구,museum,37.479,127.012,https://www.seocho.go.kr/site/seocho/04/10404050800002016070409.jsp,True,municipal+tourapi+wikidata,,Q490606,예술의전당,129747,0.2,media/p/7b7a4ef5cd0a.webp,1
+la:서울 서초구/서리풀공원,local,서리풀공원,서울 서초구,park,37.489,127.007,https://www.seocho.go.kr/site/seocho/ex/reservation/re00403.do?riIdx=04020505&pageIndex=1&sort=R&listType=image&searchCondition=title,True,municipal+tourapi,,,,2773409,0.67,media/p/cf81200c68bd.webp,1
 la:서울 강남구/한류스타거리,local,한류스타거리,서울 강남구,street,37.523,127.024,https://gangnam.go.kr/board/B_000733/1061733/view.do?mid=FM010407,True,,,,,,,,0
-la:서울 강남구/봉은사,local,봉은사,서울 강남구,temple,37.515,127.057,https://www.gangnam.go.kr/board/B_000733/list.do?mid=ID02_010407,False,wikidata,,Q135709,봉은사,,0.07,media/p/cc7463e28aa7.webp,1
-la:서울 강남구/선릉과 정릉,local,선릉과 정릉,서울 강남구,heritage,37.509,127.049,https://www.gangnam.go.kr/board/B_000733/list.do?mid=ID02_010407,False,khs+wikidata,13-0001990000000-11,Q108762154,,,,media/p/07dbf1d4b6f9.webp,2
-la:서울 송파구/석촌호수,local,석촌호수,서울 송파구,lake,37.5107,127.1027,https://www.songpa.go.kr/culture/tourPhotoMain.do?key=3822&resrceClssCd=TR0147,True,municipal,,,,,,,0
-la:서울 송파구/몽촌토성,local,몽촌토성,서울 송파구,fortress,37.5199,127.1128,https://www.songpa.go.kr/culture/tourPhotoMain.do?key=3822&resrceClssCd=TR0147,True,municipal+khs+wikidata,13-0002970000000-11,Q6899474,몽촌토성,,0.9,media/p/c53140e8b383.webp,2
-la:서울 송파구/올림픽공원,local,올림픽공원,서울 송파구,park,37.5206,127.1215,https://www.songpa.go.kr/culture/tourPhotoMain.do?key=3822&resrceClssCd=TR0147,True,municipal+wikidata,,Q486694,올림픽공원_(서울),,0.09,media/p/ac8486cfe8db.webp,1
+la:서울 강남구/봉은사,local,봉은사,서울 강남구,temple,37.515,127.057,https://www.gangnam.go.kr/board/B_000733/list.do?mid=ID02_010407,False,tourapi+wikidata,,Q135709,봉은사,126504,0.03,media/p/e86fe72b15e9.webp,2
+la:서울 강남구/선릉과 정릉,local,선릉과 정릉,서울 강남구,heritage,37.509,127.049,https://www.gangnam.go.kr/board/B_000733/list.do?mid=ID02_010407,False,tourapi+khs+wikidata,13-0001990000000-11,Q108762154,,126525,0.04,media/p/180a2fe980b2.webp,3
+la:서울 송파구/석촌호수,local,석촌호수,서울 송파구,lake,37.5107,127.1027,https://www.songpa.go.kr/culture/tourPhotoMain.do?key=3822&resrceClssCd=TR0147,True,municipal+tourapi,,,,754052,0.45,media/p/1729749ef2d9.webp,1
+la:서울 송파구/몽촌토성,local,몽촌토성,서울 송파구,fortress,37.5199,127.1128,https://www.songpa.go.kr/culture/tourPhotoMain.do?key=3822&resrceClssCd=TR0147,True,municipal+tourapi+khs+wikidata,13-0002970000000-11,Q6899474,몽촌토성,127525,0.9,media/p/86fec254480c.webp,3
+la:서울 송파구/올림픽공원,local,올림픽공원,서울 송파구,park,37.5206,127.1215,https://www.songpa.go.kr/culture/tourPhotoMain.do?key=3822&resrceClssCd=TR0147,True,municipal+tourapi+wikidata,,Q486694,올림픽공원_(서울),126532,0.06,media/p/4d57d538fbc8.webp,2
 la:서울 강동구/암사동 선사유적지,local,암사동 선사유적지,서울 강동구,heritage,37.5503,127.1313,https://www.gangdong.go.kr/web/newportal/contents/gdp_005_001_006_004_001,True,,,,,,,,0
-la:서울 강동구/길동생태공원,local,길동생태공원,서울 강동구,wetland,37.5388,127.1548,https://www.gangdong.go.kr/web/newportal/contents/gdp_005_001_006_004_001,True,,,,,,,,0
-la:서울 강동구/광나루한강공원,local,광나루한강공원,서울 강동구,park,37.55,127.123,https://www.gangdong.go.kr/web/newportal/contents/gdp_005_001_006_004_001,True,wikidata,,Q16219754,광나루한강공원,,0.15,,0
-la:부산 중구/국제시장,local,국제시장,부산 중구,market,35.0987,129.0268,https://www.bsjunggu.go.kr/tour/index.junggu?menuCd=DOM_000000201002000000,True,municipal+wikidata,,Q12585885,국제시장,,,media/p/6f347fe20eee.webp,1
+la:서울 강동구/길동생태공원,local,길동생태공원,서울 강동구,wetland,37.5388,127.1548,https://www.gangdong.go.kr/web/newportal/contents/gdp_005_001_006_004_001,True,tourapi,,,,127375,0.33,media/p/8c31ec65db07.webp,1
+la:서울 강동구/광나루한강공원,local,광나루한강공원,서울 강동구,park,37.55,127.123,https://www.gangdong.go.kr/web/newportal/contents/gdp_005_001_006_004_001,True,tourapi+wikidata,,Q16219754,광나루한강공원,250252,0.07,,0
+la:부산 중구/국제시장,local,국제시장,부산 중구,market,35.0987,129.0268,https://www.bsjunggu.go.kr/tour/index.junggu?menuCd=DOM_000000201002000000,True,municipal+tourapi+wikidata,,Q12585885,국제시장,2930639,0.07,media/p/6f347fe20eee.webp,1
 la:부산 중구/보수동 책방골목,local,보수동 책방골목,부산 중구,street,35.1052,129.0224,https://www.bsjunggu.go.kr/tour/index.junggu?menuCd=DOM_000000201002000000,True,municipal+wikidata,,Q16219903,보수동_책방골목,,,media/p/ec57ddddf608.webp,1
-la:부산 중구/40계단 문화관광테마거리,local,40계단 문화관광테마거리,부산 중구,street,35.103,129.037,https://www.bsjunggu.go.kr/tour/index.junggu?menuCd=DOM_000000201002000000,True,,,,,,,,0
-la:부산 서구/송도해수욕장,local,송도해수욕장,부산 서구,beach,35.0763,129.0172,https://www.bsseogu.go.kr/tour/index.bsseogu?menuCd=DOM_000000304001000000,True,municipal+wikidata,,Q16178122,송도해수욕장_(부산),,0.09,media/p/48c3d6fbbdd3.webp,1
-la:부산 서구/송도해상케이블카,local,송도해상케이블카,부산 서구,skybridge,35.0753,129.021,https://www.bsseogu.go.kr/tour/index.bsseogu?menuCd=DOM_000000304001000000,True,municipal,,,,,,,0
-la:부산 서구/암남공원,local,암남공원,부산 서구,park,35.0515,129.0222,https://www.bsseogu.go.kr/tour/index.bsseogu?menuCd=DOM_000000304001000000,True,municipal+wikidata,,Q12605947,암남공원,,,,0
+la:부산 중구/40계단 문화관광테마거리,local,40계단 문화관광테마거리,부산 중구,street,35.103,129.037,https://www.bsjunggu.go.kr/tour/index.junggu?menuCd=DOM_000000201002000000,True,tourapi,,,,128698,0.24,,0
+la:부산 서구/송도해수욕장,local,송도해수욕장,부산 서구,beach,35.0763,129.0172,https://www.bsseogu.go.kr/tour/index.bsseogu?menuCd=DOM_000000304001000000,True,municipal+tourapi+wikidata,,Q16178122,송도해수욕장_(부산),126122,0.28,media/p/48c3d6fbbdd3.webp,1
+la:부산 서구/송도해상케이블카,local,송도해상케이블카,부산 서구,skybridge,35.0753,129.021,https://www.bsseogu.go.kr/tour/index.bsseogu?menuCd=DOM_000000304001000000,True,municipal+tourapi,,,,2504464,0.26,,0
+la:부산 서구/암남공원,local,암남공원,부산 서구,park,35.0515,129.0222,https://www.bsseogu.go.kr/tour/index.bsseogu?menuCd=DOM_000000304001000000,True,municipal+tourapi+wikidata,,Q12605947,암남공원,128829,1.01,media/p/5d41374d8be2.webp,1
 la:부산 동구/초량이바구길,local,초량이바구길,부산 동구,street,35.114,129.038,https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000301002000000,True,municipal,,,,,,,0
 la:부산 동구/자성대공원,local,자성대공원,부산 동구,fortress,35.127,129.054,https://www.bsdonggu.go.kr/tour/index.donggu?menuCd=DOM_000000301002000000,True,,,,,,,,0
-la:부산 영도구/태종대,local,태종대,부산 영도구,park,35.0512,129.087,https://www.yeongdo.go.kr/tour/01462/01464.web,True,municipal+wikidata,,Q490572,태종대,,0.29,media/p/ad67dd4aff50.webp,1
-la:부산 영도구/흰여울문화마을,local,흰여울문화마을,부산 영도구,street,35.078,129.043,https://www.yeongdo.go.kr/tour/01462/01464.web,True,,,,,,,,0
-la:부산 영도구/국립해양박물관,local,국립해양박물관,부산 영도구,museum,35.0795,129.079,https://www.yeongdo.go.kr/tour/01462/01464.web,True,municipal+wikidata,,Q130628,국립해양박물관,,,media/p/db2ef459f6fa.webp,1
-la:부산 부산진구/부산시민공원,local,부산시민공원,부산 부산진구,park,35.1668,129.057,https://www.busanjin.go.kr/index.busanjin?menuCd=DOM_000001001004001000,True,municipal+wikidata,,Q15206062,부산시민공원,,,,0
-la:부산 부산진구/삼광사,local,삼광사,부산 부산진구,temple,35.175,129.04,https://www.busanjin.go.kr/index.busanjin?menuCd=DOM_000001001004001000,True,municipal,,,,,,,0
+la:부산 영도구/태종대,local,태종대,부산 영도구,park,35.0512,129.087,https://www.yeongdo.go.kr/tour/01462/01464.web,True,municipal+tourapi+wikidata,,Q490572,태종대,126658,1.15,media/p/8706904ca435.webp,2
+la:부산 영도구/흰여울문화마을,local,흰여울문화마을,부산 영도구,street,35.078,129.043,https://www.yeongdo.go.kr/tour/01462/01464.web,True,tourapi,,,,2684712,0.22,media/p/a368c8a9ec7b.webp,1
+la:부산 영도구/국립해양박물관,local,국립해양박물관,부산 영도구,museum,35.0795,129.079,https://www.yeongdo.go.kr/tour/01462/01464.web,True,municipal+tourapi+wikidata,,Q130628,국립해양박물관,1825843,0.16,media/p/27831864e452.webp,2
+la:부산 부산진구/부산시민공원,local,부산시민공원,부산 부산진구,park,35.1668,129.057,https://www.busanjin.go.kr/index.busanjin?menuCd=DOM_000001001004001000,True,municipal+tourapi+wikidata,,Q15206062,부산시민공원,2663341,0.17,media/p/4c6595e651f4.webp,1
+la:부산 부산진구/삼광사,local,삼광사,부산 부산진구,temple,35.175,129.04,https://www.busanjin.go.kr/index.busanjin?menuCd=DOM_000001001004001000,True,municipal+tourapi,,,,127150,0.33,,0
 la:부산 부산진구/부산어린이대공원,local,부산어린이대공원,부산 부산진구,park,35.177,129.027,https://www.busanjin.go.kr/index.busanjin?menuCd=DOM_000001001004001000,True,wikidata,,Q18387312,어린이대공원_(부산),,1.91,,0
-la:부산 동래구/충렬사,local,충렬사,부산 동래구,heritage,35.198,129.093,https://www.dongnae.go.kr/index.dongnae?menuCd=DOM_000000401001003000,True,municipal+wikidata,,Q5116389,부산_충렬사,,0.42,media/p/ab7028e438d7.webp,1
-la:부산 동래구/금강공원,local,금강공원,부산 동래구,park,35.223,129.058,https://www.dongnae.go.kr/index.dongnae?menuCd=DOM_000000401001003000,True,municipal,,,,,,,0
-la:부산 남구/오륙도 스카이워크,local,오륙도 스카이워크,부산 남구,skybridge,35.1003,129.1245,https://www.bsnamgu.go.kr/index.namgu?menuCd=DOM_000000601001003000,True,municipal,,,,,,,0
+la:부산 동래구/충렬사,local,충렬사,부산 동래구,heritage,35.198,129.093,https://www.dongnae.go.kr/index.dongnae?menuCd=DOM_000000401001003000,True,municipal+tourapi+wikidata,,Q5116389,부산_충렬사,126194,0.46,media/p/ab7028e438d7.webp,1
+la:부산 동래구/금강공원,local,금강공원,부산 동래구,park,35.223,129.058,https://www.dongnae.go.kr/index.dongnae?menuCd=DOM_000000401001003000,True,municipal+tourapi,,,,127445,1.68,media/p/07812d68415e.webp,1
+la:부산 남구/오륙도 스카이워크,local,오륙도 스카이워크,부산 남구,skybridge,35.1003,129.1245,https://www.bsnamgu.go.kr/index.namgu?menuCd=DOM_000000601001003000,True,municipal+tourapi,,,,1940208,0.03,,0
 la:부산 남구/이기대 도시자연공원,local,이기대 도시자연공원,부산 남구,park,35.123,129.12,https://www.bsnamgu.go.kr/index.namgu?menuCd=DOM_000000601001003000,True,,,,,,,,0
-la:부산 남구/유엔기념공원,local,유엔기념공원,부산 남구,park,35.1278,129.0958,https://www.bsnamgu.go.kr/index.namgu?menuCd=DOM_000000601001003000,True,municipal+wikidata,,Q15465499,재한유엔기념공원,,0.05,media/p/9cd609bb0afe.webp,1
-la:부산 북구/화명생태공원,local,화명생태공원,부산 북구,wetland,35.23,128.999,https://www.bsbukgu.go.kr/tour/index.bsbukgu?menuCd=DOM_000000404001000000,True,municipal+wikidata,,Q131383881,화명생태공원,,,,0
-la:부산 북구/구포시장,local,구포시장,부산 북구,market,35.207,129.002,https://www.bsbukgu.go.kr/tour/index.bsbukgu?menuCd=DOM_000000404001000000,True,,,,,,,,0
-la:부산 해운대구/해운대해수욕장,local,해운대해수욕장,부산 해운대구,beach,35.1587,129.1604,https://www.haeundae.go.kr/tour/index.do?menuCd=DOM_000000301001000000,True,municipal+wikidata,,Q491203,해운대해수욕장,,0.4,media/p/e732543ae7b1.webp,1
-la:부산 해운대구/동백섬,local,동백섬,부산 해운대구,park,35.153,129.152,https://www.haeundae.go.kr/tour/index.do?menuCd=DOM_000000301001000000,True,municipal+wikidata,,Q18999434,동백섬,,0.14,media/p/8f6a1075465b.webp,1
-la:부산 해운대구/청사포 다릿돌전망대,local,청사포 다릿돌전망대,부산 해운대구,lookout,35.1621,129.1913,https://www.haeundae.go.kr/tour/index.do?menuCd=DOM_000000301001000000,True,municipal,,,,,,,0
-la:부산 사하구/감천문화마을,local,감천문화마을,부산 사하구,street,35.0975,129.0105,https://www.saha.go.kr/tour/main.do,True,municipal+wikidata,,Q18641306,감천문화마을,,,media/p/30174d1b7a05.webp,1
-la:부산 사하구/다대포해수욕장,local,다대포해수욕장,부산 사하구,beach,35.0465,128.966,https://www.saha.go.kr/tour/main.do,True,municipal,,,,,,,0
-la:부산 사하구/을숙도,local,을숙도,부산 사하구,wetland,35.106,128.946,https://www.saha.go.kr/tour/main.do,True,municipal+wikidata,,Q16173806,을숙도,,,,0
-la:부산 금정구/범어사,local,범어사,부산 금정구,temple,35.2823,129.069,https://www.geumjeong.go.kr/tour/index.geumj?menuCd=DOM_000000412001001002,True,municipal+wikidata,,Q487662,범어사,,0.2,media/p/4430b1f397cd.webp,1
+la:부산 남구/유엔기념공원,local,유엔기념공원,부산 남구,park,35.1278,129.0958,https://www.bsnamgu.go.kr/index.namgu?menuCd=DOM_000000601001003000,True,municipal+tourapi+wikidata,,Q15465499,재한유엔기념공원,126195,0.05,media/p/4d5e75554647.webp,2
+la:부산 북구/화명생태공원,local,화명생태공원,부산 북구,wetland,35.23,128.999,https://www.bsbukgu.go.kr/tour/index.bsbukgu?menuCd=DOM_000000404001000000,True,municipal+tourapi+wikidata,,Q131383881,화명생태공원,2487931,0.62,media/p/7a3279c3f186.webp,1
+la:부산 북구/구포시장,local,구포시장,부산 북구,market,35.207,129.002,https://www.bsbukgu.go.kr/tour/index.bsbukgu?menuCd=DOM_000000404001000000,True,tourapi,,,,1250885,0.25,,0
+la:부산 해운대구/해운대해수욕장,local,해운대해수욕장,부산 해운대구,beach,35.1587,129.1604,https://www.haeundae.go.kr/tour/index.do?menuCd=DOM_000000301001000000,True,municipal+tourapi+wikidata,,Q491203,해운대해수욕장,126081,0.04,media/p/87f7f1aca0f4.webp,2
+la:부산 해운대구/동백섬,local,동백섬,부산 해운대구,park,35.153,129.152,https://www.haeundae.go.kr/tour/index.do?menuCd=DOM_000000301001000000,True,municipal+tourapi+wikidata,,Q18999434,동백섬,987810,0.11,media/p/ee51dddbc92a.webp,2
+la:부산 해운대구/청사포 다릿돌전망대,local,청사포 다릿돌전망대,부산 해운대구,lookout,35.1621,129.1913,https://www.haeundae.go.kr/tour/index.do?menuCd=DOM_000000301001000000,True,municipal+tourapi,,,,2607943,0.39,media/p/05e7ef50d0fd.webp,1
+la:부산 사하구/감천문화마을,local,감천문화마을,부산 사하구,street,35.0975,129.0105,https://www.saha.go.kr/tour/main.do,True,municipal+tourapi+wikidata,,Q18641306,감천문화마을,1997221,0.01,media/p/30174d1b7a05.webp,1
+la:부산 사하구/다대포해수욕장,local,다대포해수욕장,부산 사하구,beach,35.0465,128.966,https://www.saha.go.kr/tour/main.do,True,municipal+tourapi,,,,126079,0.26,media/p/e7bd3a2db6a8.webp,1
+la:부산 사하구/을숙도,local,을숙도,부산 사하구,wetland,35.106,128.946,https://www.saha.go.kr/tour/main.do,True,municipal+tourapi+wikidata,,Q16173806,을숙도,127974,0.17,media/p/065cbb88a8dd.webp,1
+la:부산 금정구/범어사,local,범어사,부산 금정구,temple,35.2823,129.069,https://www.geumjeong.go.kr/tour/index.geumj?menuCd=DOM_000000412001001002,True,municipal+tourapi+wikidata,,Q487662,범어사,126148,0.2,media/p/9d59d86de1c7.webp,2
 la:부산 금정구/금정산 고당봉,local,금정산 고당봉,부산 금정구,mountain,35.2808,129.0517,https://www.geumjeong.go.kr/tour/index.geumj?menuCd=DOM_000000412001001002,True,municipal,,,,,,,0
 la:부산 금정구/부산대 젊음의 거리,local,부산대 젊음의 거리,부산 금정구,street,35.2305,129.0845,https://www.geumjeong.go.kr/tour/index.geumj?menuCd=DOM_000000412001001002,True,municipal,,,,,,,0
 la:부산 연제구/배산성지,local,배산성지,부산 연제구,fortress,35.188,129.103,https://www.yeonje.go.kr/tour/contents.do?mId=0305020000,True,municipal,,,,,,,0
-la:부산 수영구/광안리해수욕장,local,광안리해수욕장,부산 수영구,beach,35.1532,129.1186,https://www.suyeong.go.kr/tour/index.suyeong,True,municipal+wikidata,,Q495370,광안리해수욕장,,0.21,media/p/3f0a5ed9c1de.webp,1
-la:부산 수영구/민락수변공원,local,민락수변공원,부산 수영구,park,35.1535,129.1315,https://www.suyeong.go.kr/tour/index.suyeong,True,municipal,,,,,,,0
-la:부산 수영구/수영사적공원,local,수영사적공원,부산 수영구,heritage,35.164,129.1165,https://www.suyeong.go.kr/tour/index.suyeong,True,municipal+wikidata,,Q5472744,경상좌수영성지,,0.79,media/p/7ee6b4344713.webp,1
-la:부산 사상구/삼락생태공원,local,삼락생태공원,부산 사상구,wetland,35.17,128.977,https://www.sasang.go.kr/tour/index.sasang?menuCd=DOM_000000602001002000,True,municipal+wikidata,,Q131541982,삼락생태공원,,,,0
-la:부산 기장군/해동용궁사,local,해동용궁사,부산 기장군,temple,35.1883,129.2231,https://www.gijang.go.kr/tour/index.gijang?menuCd=DOM_000000301001000000,True,wikidata,,Q2494268,해동용궁사,,,media/p/5b3c8c65a123.webp,1
-la:부산 기장군/국립부산과학관,local,국립부산과학관,부산 기장군,museum,35.1985,129.2085,https://www.gijang.go.kr/tour/index.gijang?menuCd=DOM_000000301001000000,True,municipal+wikidata,,Q21400278,국립부산과학관,,,,0
+la:부산 수영구/광안리해수욕장,local,광안리해수욕장,부산 수영구,beach,35.1532,129.1186,https://www.suyeong.go.kr/tour/index.suyeong,True,municipal+tourapi+wikidata,,Q495370,광안리해수욕장,126078,0.03,media/p/5361548be5b6.webp,2
+la:부산 수영구/민락수변공원,local,민락수변공원,부산 수영구,park,35.1535,129.1315,https://www.suyeong.go.kr/tour/index.suyeong,True,municipal+tourapi,,,,126799,0.18,media/p/b827e89b5a32.webp,1
+la:부산 수영구/수영사적공원,local,수영사적공원,부산 수영구,heritage,35.164,129.1165,https://www.suyeong.go.kr/tour/index.suyeong,True,municipal+tourapi+wikidata,,Q5472744,경상좌수영성지,127771,0.76,media/p/7ee6b4344713.webp,1
+la:부산 사상구/삼락생태공원,local,삼락생태공원,부산 사상구,wetland,35.17,128.977,https://www.sasang.go.kr/tour/index.sasang?menuCd=DOM_000000602001002000,True,municipal+tourapi+wikidata,,Q131541982,삼락생태공원,1338947,0.36,media/p/da599d69b9aa.webp,1
+la:부산 기장군/해동용궁사,local,해동용궁사,부산 기장군,temple,35.1883,129.2231,https://www.gijang.go.kr/tour/index.gijang?menuCd=DOM_000000301001000000,True,tourapi+wikidata,,Q2494268,해동용궁사,126848,0.04,media/p/5b3c8c65a123.webp,1
+la:부산 기장군/국립부산과학관,local,국립부산과학관,부산 기장군,museum,35.1985,129.2085,https://www.gijang.go.kr/tour/index.gijang?menuCd=DOM_000000301001000000,True,municipal+tourapi+wikidata,,Q21400278,국립부산과학관,2385666,0.77,media/p/c6daa81b3f5f.webp,1
 la:부산 기장군/오랑대공원,local,오랑대공원,부산 기장군,park,35.2013,129.2275,https://www.gijang.go.kr/tour/index.gijang?menuCd=DOM_000000301001000000,True,,,,,,,,0
-la:부산 기장군/일광해수욕장,local,일광해수욕장,부산 기장군,beach,35.2625,129.232,https://www.gijang.go.kr/tour/index.gijang?menuCd=DOM_000000301001000000,True,municipal+wikidata,,Q12613619,일광해수욕장,,28.47,media/p/4f3e2d54c0cb.webp,1
+la:부산 기장군/일광해수욕장,local,일광해수욕장,부산 기장군,beach,35.2625,129.232,https://www.gijang.go.kr/tour/index.gijang?menuCd=DOM_000000301001000000,True,municipal+tourapi+wikidata,,Q12613619,일광해수욕장,126098,0.35,media/p/30336229ef93.webp,2
 la:울산 중구/태화강국가정원,local,태화강국가정원,울산 중구,park,35.5495,129.2985,https://www.junggu.ulsan.kr/tour/index.ulsan?menuCd=DOM_000002208008002000,True,municipal+wikidata,,Q109455705,태화강_국가정원,,,media/p/bab44312e802.webp,1
-la:울산 중구/태화루,local,태화루,울산 중구,heritage,35.5518,129.304,https://www.junggu.ulsan.kr/tour/index.ulsan?menuCd=DOM_000002208008002000,True,municipal+wikidata,,Q142153653,태화루,,,media/p/84fd254c8d98.webp,1
-la:울산 중구/학성공원,local,학성공원,울산 중구,fortress,35.541,129.3375,https://www.junggu.ulsan.kr/tour/index.ulsan?menuCd=DOM_000002208008002000,True,municipal,,,,,,,0
+la:울산 중구/태화루,local,태화루,울산 중구,heritage,35.5518,129.304,https://www.junggu.ulsan.kr/tour/index.ulsan?menuCd=DOM_000002208008002000,True,municipal+tourapi+wikidata,,Q142153653,태화루,2502631,0.37,media/p/84fd254c8d98.webp,1
+la:울산 중구/학성공원,local,학성공원,울산 중구,fortress,35.541,129.3375,https://www.junggu.ulsan.kr/tour/index.ulsan?menuCd=DOM_000002208008002000,True,municipal+tourapi,,,,128211,1.5,media/p/73f890a239d2.webp,1
 la:울산 남구/장생포고래문화마을,local,장생포고래문화마을,울산 남구,themepark,35.504,129.379,https://www.ulsannamgu.go.kr/tour/contents/travelGuide/tourSights.do,True,municipal,,,,,,,0
-la:울산 남구/울산대공원,local,울산대공원,울산 남구,park,35.527,129.296,https://www.ulsannamgu.go.kr/tour/contents/travelGuide/tourSights.do,True,municipal+wikidata,,Q13468172,울산대공원,,0.49,,0
-la:울산 동구/대왕암공원,local,대왕암공원,울산 동구,park,35.491,129.441,https://www.donggu.ulsan.kr/tour/,True,municipal+wikidata,,Q61100314,대왕암공원,,,media/p/273537abf1d1.webp,1
-la:울산 동구/일산해수욕장,local,일산해수욕장,울산 동구,beach,35.498,129.43,https://www.donggu.ulsan.kr/tour/,True,municipal,,,,,,,0
-la:울산 동구/슬도,local,슬도,울산 동구,island,35.479,129.437,https://www.donggu.ulsan.kr/tour/,True,municipal,,,,,,,0
+la:울산 남구/울산대공원,local,울산대공원,울산 남구,park,35.527,129.296,https://www.ulsannamgu.go.kr/tour/contents/travelGuide/tourSights.do,True,municipal+tourapi+wikidata,,Q13468172,울산대공원,2002486,0.45,media/p/bfbbb980cb45.webp,1
+la:울산 동구/대왕암공원,local,대왕암공원,울산 동구,park,35.491,129.441,https://www.donggu.ulsan.kr/tour/,True,municipal+tourapi+wikidata,,Q61100314,대왕암공원,2728918,0.35,media/p/273537abf1d1.webp,1
+la:울산 동구/일산해수욕장,local,일산해수욕장,울산 동구,beach,35.498,129.43,https://www.donggu.ulsan.kr/tour/,True,municipal+tourapi,,,,126091,0.35,media/p/1cc7854455d0.webp,1
+la:울산 동구/슬도,local,슬도,울산 동구,island,35.479,129.437,https://www.donggu.ulsan.kr/tour/,True,municipal+tourapi,,,,3343016,0.44,,0
 la:울산 북구/화암주상절리,local,화암주상절리,울산 북구,beach,35.604,129.454,https://www.bukgu.ulsan.kr/lay1/S1T199C1978/contents.do,True,municipal,,,,,,,0
-la:울산 울주군/간절곶,local,간절곶,울산 울주군,lighthouse,35.3607,129.3607,https://www.ulju.ulsan.kr/tour/dashboard,True,wikidata,,Q10855091,간절곶,,0.14,media/p/ee7fc977c09b.webp,1
-la:울산 울주군/반구대 암각화,local,반구대 암각화,울산 울주군,heritage,35.605,129.178,https://www.ulju.ulsan.kr/tour/dashboard,True,,,,,,,,0
-la:울산 울주군/진하해수욕장,local,진하해수욕장,울산 울주군,beach,35.3897,129.348,https://www.ulju.ulsan.kr/tour/dashboard,True,,,,,,,,0
-la:부산 강서구/가덕도 등대,local,가덕도 등대,부산 강서구,lighthouse,35.0006,128.8296,https://www.ktriptips.com/kor/tourspot/129156,False,municipal,,,,,,,0
-la:부산 강서구/가덕도,local,가덕도,부산 강서구,island,35.0399,128.8284,https://www.ktriptips.com/kor/tourspot/2715601,False,municipal+wikidata,,Q12612282,가덕도,,,,0
-la:부산 연제구/마하사,local,마하사,부산 연제구,temple,35.1639,129.0877,https://www.yeonje.go.kr/tour/contents.do?mId=0310000000,True,municipal,,,,,,,0
-la:부산 사상구/운수사,local,운수사,부산 사상구,temple,35.1835,129.0134,https://www.sasang.go.kr/tour/index.sasang?menuCd=DOM_000000603002001000,True,municipal,,,,,,,0
-la:울산 북구/달천철장유적공원,local,달천철장유적공원,울산 북구,heritage,35.6342,129.329,https://www.bukgu.ulsan.kr/lay1/S1T199C203/sublink.do,True,,,,,,,,0
-la:제주시/한라산,local,한라산,제주시,mountain,33.3617,126.5292,https://www.jeju.go.kr/jejuwnh/heritage/hallasan.htm,True,municipal+wikidata,,Q494645,한라산,,0.0,media/p/e9a698516b36.webp,1
-la:제주시/만장굴,local,만장굴,제주시,cave,33.5284,126.7714,https://www.jeju.go.kr/jejuwnh/heritage/lavatube/manjanggul.htm,True,municipal,,,,,,,0
-la:제주시/협재해수욕장,local,협재해수욕장,제주시,beach,33.394,126.2398,https://www.jeju.go.kr/vill/hyeopjae/intro/about.htm,True,municipal+wikidata,,Q12625130,협재해수욕장,,,,0
-la:서귀포시/정방폭포,local,정방폭포,서귀포시,falls,33.2447,126.5719,https://eticket.seogwipo.go.kr/contents?bmcode=jeongbang,True,municipal+wikidata,,Q625993,정방폭포,,0.22,media/p/54222a9482d4.webp,1
-la:서귀포시/천지연폭포,local,천지연폭포,서귀포시,falls,33.2469,126.5547,https://eticket.seogwipo.go.kr/contents?bmcode=cheonjiyeon,True,municipal+wikidata,,Q626162,천지연폭포,,0.03,media/p/12e2b32b09ae.webp,1
+la:울산 울주군/간절곶,local,간절곶,울산 울주군,lighthouse,35.3607,129.3607,https://www.ulju.ulsan.kr/tour/dashboard,True,tourapi+wikidata,,Q10855091,간절곶,128022,0.2,media/p/987ebe03b252.webp,2
+la:울산 울주군/반구대 암각화,local,반구대 암각화,울산 울주군,heritage,35.605,129.178,https://www.ulju.ulsan.kr/tour/dashboard,True,tourapi,,,,128184,0.13,media/p/66cebae1c050.webp,1
+la:울산 울주군/진하해수욕장,local,진하해수욕장,울산 울주군,beach,35.3897,129.348,https://www.ulju.ulsan.kr/tour/dashboard,True,tourapi,,,,126096,0.67,media/p/32c0dbe7341a.webp,1
+la:부산 강서구/가덕도 등대,local,가덕도 등대,부산 강서구,lighthouse,35.0006,128.8296,https://www.ktriptips.com/kor/tourspot/129156,False,municipal+tourapi,,,,129156,0.0,,0
+la:부산 강서구/가덕도,local,가덕도,부산 강서구,island,35.0399,128.8284,https://www.ktriptips.com/kor/tourspot/2715601,False,municipal+tourapi+wikidata,,Q12612282,가덕도,2715601,0.0,,0
+la:부산 연제구/마하사,local,마하사,부산 연제구,temple,35.1639,129.0877,https://www.yeonje.go.kr/tour/contents.do?mId=0310000000,True,municipal+tourapi,,,,304695,0.01,,0
+la:부산 사상구/운수사,local,운수사,부산 사상구,temple,35.1835,129.0134,https://www.sasang.go.kr/tour/index.sasang?menuCd=DOM_000000603002001000,True,municipal+tourapi,,,,346661,0.0,,0
+la:울산 북구/달천철장유적공원,local,달천철장유적공원,울산 북구,heritage,35.6342,129.329,https://www.bukgu.ulsan.kr/lay1/S1T199C203/sublink.do,True,tourapi,,,,2872004,0.0,,0
+la:제주시/한라산,local,한라산,제주시,mountain,33.3617,126.5292,https://www.jeju.go.kr/jejuwnh/heritage/hallasan.htm,True,municipal+tourapi+wikidata,,Q494645,한라산,127635,0.07,media/p/060e9f6786bb.webp,2
+la:제주시/만장굴,local,만장굴,제주시,cave,33.5284,126.7714,https://www.jeju.go.kr/jejuwnh/heritage/lavatube/manjanggul.htm,True,municipal+tourapi,,,,126452,0.08,,0
+la:제주시/협재해수욕장,local,협재해수욕장,제주시,beach,33.394,126.2398,https://www.jeju.go.kr/vill/hyeopjae/intro/about.htm,True,municipal+tourapi+wikidata,,Q12625130,협재해수욕장,127490,0.04,media/p/fa5f9ebb9660.webp,1
+la:서귀포시/정방폭포,local,정방폭포,서귀포시,falls,33.2447,126.5719,https://eticket.seogwipo.go.kr/contents?bmcode=jeongbang,True,municipal+tourapi+wikidata,,Q625993,정방폭포,126437,0.11,media/p/ad50fb699703.webp,2
+la:서귀포시/천지연폭포,local,천지연폭포,서귀포시,falls,33.2469,126.5547,https://eticket.seogwipo.go.kr/contents?bmcode=cheonjiyeon,True,municipal+tourapi+wikidata,,Q626162,천지연폭포,126438,0.51,media/p/b3099d0737a6.webp,2
 la:서귀포시/주상절리대,local,주상절리대,서귀포시,heritage,33.2376,126.4254,https://eticket.seogwipo.go.kr/contents?bmcode=joosang,True,municipal,,,,,,,0
-la:인천 미추홀구/수봉공원,local,수봉공원,인천 미추홀구,park,37.464,126.658,https://www.michuhol.go.kr/culture/content.do?sq=1198,True,municipal,,,,,,,0
-la:인천 미추홀구/문학산,local,문학산,인천 미추홀구,mountain,37.4375,126.6925,https://www.incheon.go.kr/tour/,False,,,,,,,,0
-la:대구 남구/앞산공원,local,앞산공원,대구 남구,park,35.83,128.58,https://nam.daegu.kr/tour/index.do?menu_id=00003181,True,municipal+wikidata,,Q4782147,앞산공원,,1.11,,0
-la:대구 남구/앞산 케이블카,local,앞산 케이블카,대구 남구,skybridge,35.83,128.585,https://nam.daegu.kr/tour/,False,municipal,,,,,,,0
+la:인천 미추홀구/수봉공원,local,수봉공원,인천 미추홀구,park,37.464,126.658,https://www.michuhol.go.kr/culture/content.do?sq=1198,True,municipal+tourapi,,,,127544,0.66,media/p/8bcbe9715dc1.webp,1
+la:인천 미추홀구/문학산,local,문학산,인천 미추홀구,mountain,37.4375,126.6925,https://www.incheon.go.kr/tour/,False,tourapi,,,,2767529,0.66,media/p/34ca79eeae5d.webp,1
+la:대구 남구/앞산공원,local,앞산공원,대구 남구,park,35.83,128.58,https://nam.daegu.kr/tour/index.do?menu_id=00003181,True,municipal+tourapi+wikidata,,Q4782147,앞산공원,126132,0.87,,0
+la:대구 남구/앞산 케이블카,local,앞산 케이블카,대구 남구,skybridge,35.83,128.585,https://nam.daegu.kr/tour/,False,municipal+tourapi,,,,2366916,0.66,media/p/97d73c5a0df0.webp,1
 la:대전 동구/소제동 카페거리,local,소제동 카페거리,대전 동구,street,36.333,127.437,https://www.donggu.go.kr/dg/tour/103/14/sights,True,municipal,,,,,,,0
-la:대전 동구/계족산,local,계족산,대전 동구,mountain,36.389,127.456,https://www.donggu.go.kr/dg/tour/130/20/sights,True,municipal+wikidata,,Q5624043,계족산_(대전),,,,0
-la:대전 동구/대전 중앙시장,local,대전 중앙시장,대전 동구,market,36.329,127.4275,https://www.donggu.go.kr/dg/tour,False,,,,,,,,0
+la:대전 동구/계족산,local,계족산,대전 동구,mountain,36.389,127.456,https://www.donggu.go.kr/dg/tour/130/20/sights,True,municipal+tourapi+wikidata,,Q5624043,계족산_(대전),1720749,0.66,media/p/04659bab1b81.webp,1
+la:대전 동구/대전 중앙시장,local,대전 중앙시장,대전 동구,market,36.329,127.4275,https://www.donggu.go.kr/dg/tour,False,tourapi,,,,1434477,0.51,media/p/9841bc25290b.webp,1
 la:대전 중구/보문산 전망대,local,보문산 전망대,대전 중구,lookout,36.2764,127.4189,https://daejeon.go.kr/tou/TouTourView.do?tourSeq=1311&viewName=1&menuSeq=961,False,,,,,,,,0
-la:대전 중구/뿌리공원,local,뿌리공원,대전 중구,park,36.2955,127.3965,https://daejeon.go.kr/tou/TouTourView.do?tourSeq=1311&viewName=1&menuSeq=961,False,,,,,,,,0
+la:대전 중구/뿌리공원,local,뿌리공원,대전 중구,park,36.2955,127.3965,https://daejeon.go.kr/tou/TouTourView.do?tourSeq=1311&viewName=1&menuSeq=961,False,tourapi,,,,126838,1.42,,0
 la:대전 중구/으능정이 문화의거리,local,으능정이 문화의거리,대전 중구,street,36.3283,127.4263,https://www.daejeon.go.kr/drh/drhStoryDaejeonView.do?boardId=blog_0001&pageIndex=1&ntatcSeq=1031977,True,municipal,,,,,,,0
-la:대전 중구/대전오월드,local,대전오월드,대전 중구,themepark,36.289,127.3995,https://daejeon.go.kr/tou/TouTourView.do?tourSeq=1311&viewName=1&menuSeq=961,False,,,,,,,,0
-la:대전 서구/한밭수목원,local,한밭수목원,대전 서구,park,36.368,127.3885,https://www.seogu.go.kr/tour/main.do,False,municipal+wikidata,,Q16172014,대전광역시한밭수목원,,0.19,media/p/8b610fc08833.webp,1
-la:대전 서구/장태산자연휴양림,local,장태산자연휴양림,대전 서구,park,36.219,127.341,https://www.seogu.go.kr/tour/main.do,False,,,,,,,,0
-la:대전 서구/대전시립미술관,local,대전시립미술관,대전 서구,museum,36.3733,127.3829,https://www.seogu.go.kr/tour/main.do,False,wikidata,,Q5208225,대전광역시립미술관,,0.77,media/p/884a113fe68a.webp,1
-la:대전 유성구/국립중앙과학관,local,국립중앙과학관,대전 유성구,museum,36.377,127.375,https://www.yuseong.go.kr/prog/trrsrt/TRSE_01/tour/sub02_01/list.do,False,municipal+wikidata,,Q487077,국립중앙과학관,,0.09,media/p/bd534405ba20.webp,1
+la:대전 중구/대전오월드,local,대전오월드,대전 중구,themepark,36.289,127.3995,https://daejeon.go.kr/tou/TouTourView.do?tourSeq=1311&viewName=1&menuSeq=961,False,tourapi,,,,127641,0.2,,0
+la:대전 서구/한밭수목원,local,한밭수목원,대전 서구,park,36.368,127.3885,https://www.seogu.go.kr/tour/main.do,False,municipal+tourapi+wikidata,,Q16172014,대전광역시한밭수목원,741658,0.21,media/p/c00487f38a2e.webp,2
+la:대전 서구/장태산자연휴양림,local,장태산자연휴양림,대전 서구,park,36.219,127.341,https://www.seogu.go.kr/tour/main.do,False,tourapi,,,,129438,0.34,media/p/96a930613521.webp,1
+la:대전 서구/대전시립미술관,local,대전시립미술관,대전 서구,museum,36.3733,127.3829,https://www.seogu.go.kr/tour/main.do,False,tourapi+wikidata,,Q5208225,대전광역시립미술관,130551,0.74,media/p/884a113fe68a.webp,1
+la:대전 유성구/국립중앙과학관,local,국립중앙과학관,대전 유성구,museum,36.377,127.375,https://www.yuseong.go.kr/prog/trrsrt/TRSE_01/tour/sub02_01/list.do,False,municipal+tourapi+wikidata,,Q487077,국립중앙과학관,129785,0.38,media/p/b7a3d19eff4b.webp,2
 la:대전 유성구/유성온천 족욕체험장,local,유성온천 족욕체험장,대전 유성구,themepark,36.354,127.34,https://www.yuseong.go.kr/tour/sub01_02.do,True,municipal,,,,,,,0
-la:대전 유성구/수통골,local,수통골,대전 유성구,valley,36.359,127.297,https://www.yuseong.go.kr/prog/trrsrt/TRSE_01/tour/sub02_01/list.do,False,municipal,,,,,,,0
-la:대전 유성구/국립대전현충원,local,국립대전현충원,대전 유성구,park,36.359,127.319,https://www.yuseong.go.kr/prog/trrsrt/TRSE_01/tour/sub02_01/list.do,False,wikidata,,Q18149764,국립대전현충원,,2.26,media/p/0fad9ffda034.webp,1
-la:대전 대덕구/계족산 황톳길,local,계족산 황톳길,대전 대덕구,mountain,36.393,127.456,https://www.daedeok.go.kr/tour/tour05/TOUR0502_cmmGalleryList.do,False,municipal,,,,,,,0
-la:대전 대덕구/동춘당,local,동춘당,대전 대덕구,hanok,36.3583,127.4296,https://www.daedeok.go.kr/tour/tour05/TOUR0502_cmmGalleryList.do,False,municipal,,,,,,,0
+la:대전 유성구/수통골,local,수통골,대전 유성구,valley,36.359,127.297,https://www.yuseong.go.kr/prog/trrsrt/TRSE_01/tour/sub02_01/list.do,False,municipal+tourapi,,,,2914373,1.45,,0
+la:대전 유성구/국립대전현충원,local,국립대전현충원,대전 유성구,park,36.359,127.319,https://www.yuseong.go.kr/prog/trrsrt/TRSE_01/tour/sub02_01/list.do,False,tourapi+wikidata,,Q18149764,국립대전현충원,126003,1.86,media/p/0fad9ffda034.webp,1
+la:대전 대덕구/계족산 황톳길,local,계족산 황톳길,대전 대덕구,mountain,36.393,127.456,https://www.daedeok.go.kr/tour/tour05/TOUR0502_cmmGalleryList.do,False,municipal+tourapi,,,,1720749,0.27,media/p/4e6601d50d6c.webp,1
+la:대전 대덕구/동춘당,local,동춘당,대전 대덕구,hanok,36.3583,127.4296,https://www.daedeok.go.kr/tour/tour05/TOUR0502_cmmGalleryList.do,False,municipal+tourapi,,,,231937,1.27,,0
 la:대전 대덕구/대청댐,local,대청댐,대전 대덕구,lake,36.3786,127.4814,https://www.daedeok.go.kr/tour/tour05/TOUR0502_cmmGalleryList.do,False,municipal,,,,,,,0
-la:세종특별자치시/세종호수공원,local,세종호수공원,세종특별자치시,park,36.4977,127.265,https://www.sejong.go.kr/tour/index.do,False,municipal+wikidata,,Q64506499,세종호수공원,,,media/p/d29a159fd8bc.webp,1
+la:세종특별자치시/세종호수공원,local,세종호수공원,세종특별자치시,park,36.4977,127.265,https://www.sejong.go.kr/tour/index.do,False,municipal+tourapi+wikidata,,Q64506499,세종호수공원,3559214,0.48,media/p/d29a159fd8bc.webp,1
 la:세종특별자치시/정부세종청사 옥상정원,local,정부세종청사 옥상정원,세종특별자치시,park,36.504,127.265,https://www.sejong.go.kr/tour/index.do,False,municipal,,,,,,,0
-la:수원시/화성행궁,local,화성행궁,수원시,heritage,37.282,127.014,https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01.jsp,False,municipal+khs,13-0004780000000-31,,,,,media/p/d540bdc40398.webp,1
-la:수원시/장안문,local,장안문,수원시,fortress,37.287,127.01,https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01.jsp,False,municipal,,,,,,,0
-la:수원시/광교호수공원,local,광교호수공원,수원시,lake,37.285,127.064,https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01.jsp,False,municipal+wikidata,,Q21031047,광교호수공원,,,media/p/bab9d0db5af4.webp,1
-la:성남시/율동공원,local,율동공원,성남시,park,37.391,127.156,https://www.seongnam.go.kr/tour/index,False,wikidata,,Q8060899,율동공원,,,media/p/7e720cb96be3.webp,1
+la:수원시/화성행궁,local,화성행궁,수원시,heritage,37.282,127.014,https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01.jsp,False,municipal+tourapi+khs,13-0004780000000-31,,,129437,0.21,media/p/bfe140771e69.webp,2
+la:수원시/장안문,local,장안문,수원시,fortress,37.287,127.01,https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01.jsp,False,municipal+tourapi,,,,264390,0.44,media/p/c09b526b7136.webp,1
+la:수원시/광교호수공원,local,광교호수공원,수원시,lake,37.285,127.064,https://www.suwon.go.kr/sw-www/sw-visitsuwon/sw-visitsuwon-01.jsp,False,municipal+tourapi+wikidata,,Q21031047,광교호수공원,2662855,0.57,media/p/12b78d0f00ed.webp,2
+la:성남시/율동공원,local,율동공원,성남시,park,37.391,127.156,https://www.seongnam.go.kr/tour/index,False,tourapi+wikidata,,Q8060899,율동공원,128040,1.63,media/p/08fdc905df18.webp,2
 la:성남시/분당 중앙공원,local,분당 중앙공원,성남시,park,37.368,127.116,https://www.seongnam.go.kr/tour/index,False,wikidata,,Q4997505,성남중앙공원,,,media/p/fbec974d5599.webp,1
-la:성남시/모란민속5일장,local,모란민속5일장,성남시,market,37.432,127.129,https://www.seongnam.go.kr/tour/index,False,,,,,,,,0
-la:안양시/안양예술공원,local,안양예술공원,안양시,park,37.415,126.923,https://www.anyang.go.kr/tour/index.do,False,wikidata,,Q137541734,안양예술공원,,,,0
-la:안양시/삼막사,local,삼막사,안양시,temple,37.4332,126.9171,https://www.anyang.go.kr/tour/index.do,False,wikidata,,Q12600166,삼막사,,1.68,,0
-la:안양시/안양중앙시장,local,안양중앙시장,안양시,market,37.4003,126.9226,https://www.anyang.go.kr/tour/index.do,False,,,,,,,,0
+la:성남시/모란민속5일장,local,모란민속5일장,성남시,market,37.432,127.129,https://www.seongnam.go.kr/tour/index,False,tourapi,,,,132266,0.37,media/p/098d2ea8e7be.webp,1
+la:안양시/안양예술공원,local,안양예술공원,안양시,park,37.415,126.923,https://www.anyang.go.kr/tour/index.do,False,tourapi+wikidata,,Q137541734,안양예술공원,125514,0.54,media/p/e5459b408e25.webp,1
+la:안양시/삼막사,local,삼막사,안양시,temple,37.4332,126.9171,https://www.anyang.go.kr/tour/index.do,False,tourapi+wikidata,,Q12600166,삼막사,2738157,0.55,media/p/844e7a3600df.webp,1
+la:안양시/안양중앙시장,local,안양중앙시장,안양시,market,37.4003,126.9226,https://www.anyang.go.kr/tour/index.do,False,tourapi,,,,611917,0.37,media/p/0e0c3e0c1f99.webp,1
 la:부천시/한국만화박물관,local,한국만화박물관,부천시,museum,37.503,126.7807,https://bucheon.go.kr/site/main/index172,False,municipal,,,,,,,0
 la:부천시/중동호수공원,local,중동호수공원,부천시,lake,37.5035,126.765,https://bucheon.go.kr/site/main/index172,False,,,,,,,,0
 la:부천시/원미산 진달래동산,local,원미산 진달래동산,부천시,park,37.5045,126.789,https://bucheon.go.kr/site/main/index172,False,,,,,,,,0
-la:광명시/광명동굴,local,광명동굴,광명시,cave,37.427,126.866,https://www.gm.go.kr/pt/ct/PTMN851.jsp,True,municipal+wikidata,,Q39060665,광명동굴,,,,0
-la:광명시/광명전통시장,local,광명전통시장,광명시,market,37.477,126.865,https://www.gm.go.kr/tour/index.do,False,municipal,,,,,,,0
+la:광명시/광명동굴,local,광명동굴,광명시,cave,37.427,126.866,https://www.gm.go.kr/pt/ct/PTMN851.jsp,True,municipal+tourapi+wikidata,,Q39060665,광명동굴,2649975,0.32,media/p/f21a8efa2238.webp,1
+la:광명시/광명전통시장,local,광명전통시장,광명시,market,37.477,126.865,https://www.gm.go.kr/tour/index.do,False,municipal+tourapi,,,,1754696,0.84,,0
 la:평택시/평택호 관광단지,local,평택호 관광단지,평택시,lake,36.9533,126.9577,https://www.pyeongtaek.go.kr/tour/main.do,False,municipal,,,,,,,0
 la:평택시/평택 국제중앙시장,local,평택 국제중앙시장,평택시,market,36.9915,127.087,https://www.pyeongtaek.go.kr/tour/main.do,False,,,,,,,,0
-la:동두천시/소요산,local,소요산,동두천시,mountain,37.948,127.069,https://www.ddc.go.kr/tour/contents.do?key=571,True,municipal+wikidata,,Q623938,소요산,,,media/p/d838372a5d67.webp,1
-la:동두천시/자재암,local,자재암,동두천시,temple,37.947,127.07,https://www.ddc.go.kr/tour/index.do,False,municipal,,,,,,,0
+la:동두천시/소요산,local,소요산,동두천시,mountain,37.948,127.069,https://www.ddc.go.kr/tour/contents.do?key=571,True,municipal+tourapi+wikidata,,Q623938,소요산,1874922,0.17,media/p/d838372a5d67.webp,1
+la:동두천시/자재암,local,자재암,동두천시,temple,37.947,127.07,https://www.ddc.go.kr/tour/index.do,False,municipal+tourapi,,,,1624907,1.42,media/p/3c797aeb67b3.webp,1
 la:안산시/시화나래조력문화관,local,시화나래조력문화관,안산시,lookout,37.3125,126.612,https://www.ansan.go.kr/tourinfo/main/main.do,False,,,,,,,,0
 la:안산시/안산갈대습지공원,local,안산갈대습지공원,안산시,wetland,37.308,126.796,https://www.ansan.go.kr/tourinfo/main/main.do,False,wikidata,,Q19940341,안산갈대습지공원,,,media/p/ec35a080c257.webp,1
 la:안산시/화랑유원지,local,화랑유원지,안산시,park,37.301,126.833,https://www.ansan.go.kr/tourinfo/main/main.do,False,,,,,,,,0
-la:고양시/행주산성,local,행주산성,고양시,fortress,37.597,126.826,https://goyang.go.kr/visitgoyang/www/index.do,False,municipal+khs+wikidata,13-0000560000000-31,Q12624761,고양_행주산성,,0.52,media/p/e5e509bf608e.webp,2
-la:고양시/일산호수공원,local,일산호수공원,고양시,lake,37.659,126.769,https://goyang.go.kr/visitgoyang/www/index.do,False,municipal+wikidata,,Q6477301,일산_호수공원,,0.51,,0
-la:고양시/서오릉,local,서오릉,고양시,heritage,37.619,126.904,https://goyang.go.kr/visitgoyang/www/index.do,False,municipal+khs+wikidata,13-0001980000000-31,Q624623,서오릉,,1.49,media/p/8b7b83af9fe6.webp,2
-la:과천시/서울대공원,local,서울대공원,과천시,themepark,37.427,127.019,https://www.gccity.go.kr/tour/main.do,False,wikidata,,Q495391,서울대공원,,0.43,media/p/8eeddf2837b3.webp,1
+la:고양시/행주산성,local,행주산성,고양시,fortress,37.597,126.826,https://goyang.go.kr/visitgoyang/www/index.do,False,municipal+tourapi+khs+wikidata,13-0000560000000-31,Q12624761,고양_행주산성,615822,0.09,media/p/e5e509bf608e.webp,2
+la:고양시/일산호수공원,local,일산호수공원,고양시,lake,37.659,126.769,https://goyang.go.kr/visitgoyang/www/index.do,False,municipal+tourapi+wikidata,,Q6477301,일산_호수공원,127197,0.5,media/p/c98a1bd19f06.webp,1
+la:고양시/서오릉,local,서오릉,고양시,heritage,37.619,126.904,https://goyang.go.kr/visitgoyang/www/index.do,False,municipal+tourapi+khs+wikidata,13-0001980000000-31,Q624623,서오릉,2872541,0.15,media/p/8b7b83af9fe6.webp,2
+la:과천시/서울대공원,local,서울대공원,과천시,themepark,37.427,127.019,https://www.gccity.go.kr/tour/main.do,False,tourapi+wikidata,,Q495391,서울대공원,2748983,0.36,media/p/d865eeecfcee.webp,2
 la:과천시/국립현대미술관 과천관,local,국립현대미술관 과천관,과천시,museum,37.4342,127.0102,https://www.gccity.go.kr/tour/main.do,False,,,,,,,,0
-la:과천시/국립과천과학관,local,국립과천과학관,과천시,museum,37.4339,126.9975,https://www.gccity.go.kr/tour/main.do,False,wikidata,,Q625624,국립과천과학관,,0.88,media/p/ff6451074dde.webp,1
-la:구리시/동구릉,local,동구릉,구리시,heritage,37.6075,127.144,https://www.guri.go.kr/culture/index.do,False,municipal+khs+wikidata,13-0001930000000-31,Q483295,동구릉,,1.66,media/p/7db703fab472.webp,2
+la:과천시/국립과천과학관,local,국립과천과학관,과천시,museum,37.4339,126.9975,https://www.gccity.go.kr/tour/main.do,False,tourapi+wikidata,,Q625624,국립과천과학관,660722,0.87,media/p/70ee7340d0fb.webp,2
+la:구리시/동구릉,local,동구릉,구리시,heritage,37.6075,127.144,https://www.guri.go.kr/culture/index.do,False,municipal+tourapi+khs+wikidata,13-0001930000000-31,Q483295,동구릉,125545,1.16,media/p/97aeb68178ed.webp,3
 la:구리시/고구려대장간마을,local,고구려대장간마을,구리시,themepark,37.581,127.143,https://www.guri.go.kr/culture/index.do,False,municipal,,,,,,,0
-la:구리시/구리전통시장,local,구리전통시장,구리시,market,37.596,127.129,https://www.guri.go.kr/culture/index.do,False,municipal,,,,,,,0
+la:구리시/구리전통시장,local,구리전통시장,구리시,market,37.596,127.129,https://www.guri.go.kr/culture/index.do,False,municipal+tourapi,,,,3090931,1.04,,0
 la:남양주시/정약용 유적지,local,정약용 유적지,남양주시,heritage,37.536,127.304,https://www.nyj.go.kr/culture/index.do,False,municipal,,,,,,,0
-la:남양주시/광릉,local,광릉,남양주시,heritage,37.7536,127.1861,https://www.nyj.go.kr/culture/index.do,False,municipal+khs+wikidata,13-0001970000000-31,Q12584985,광릉_(조선),,0.79,media/p/911cf9889cdb.webp,2
+la:남양주시/광릉,local,광릉,남양주시,heritage,37.7536,127.1861,https://www.nyj.go.kr/culture/index.do,False,municipal+tourapi+khs+wikidata,13-0001970000000-31,Q12584985,광릉_(조선),2638583,0.65,media/p/6c1bd01dc59a.webp,3
 la:남양주시/물의정원,local,물의정원,남양주시,wetland,37.548,127.3,https://www.nyj.go.kr/culture/index.do,False,municipal,,,,,,,0
-la:오산시/독산성,local,독산성,오산시,fortress,37.193,127.017,https://www.osan.go.kr/osanCulture/contents.do?mId=0101020000,False,wikidata,,Q16094724,오산_독산성과_세마대지,,1.06,media/p/317e45e9aa76.webp,1
+la:오산시/독산성,local,독산성,오산시,fortress,37.193,127.017,https://www.osan.go.kr/osanCulture/contents.do?mId=0101020000,False,tourapi+wikidata,,Q16094724,오산_독산성과_세마대지,1835620,1.1,media/p/317e45e9aa76.webp,1
 la:오산시/오산천,local,오산천,오산시,lake,37.152,127.069,https://www.osan.go.kr/osanCulture/contents.do?mId=0101020000,False,,,,,,,,0
-la:시흥시/시흥 갯골생태공원,local,시흥 갯골생태공원,시흥시,wetland,37.386,126.79,https://www.siheung.go.kr/cultour/main.do,False,municipal,,,,,,,0
+la:시흥시/시흥 갯골생태공원,local,시흥 갯골생태공원,시흥시,wetland,37.386,126.79,https://www.siheung.go.kr/cultour/main.do,False,municipal+tourapi,,,,756625,0.88,,0
 la:시흥시/오이도 빨간등대,local,오이도 빨간등대,시흥시,lighthouse,37.346,126.687,https://www.siheung.go.kr/cultour/main.do,False,,,,,,,,0
-la:시흥시/월곶포구,local,월곶포구,시흥시,lake,37.39,126.736,http://www.siheung.go.kr/cultour/contents.do?mId=0401080000,True,municipal,,,,,,,0
-la:군포시/수리산,local,수리산,군포시,mountain,37.358,126.915,https://www.gunpo.go.kr/tour/index.do,False,municipal+wikidata,,Q16180387,수리산,,,media/p/4eabdd0168c8.webp,1
-la:군포시/반월호수,local,반월호수,군포시,lake,37.324,126.914,https://www.gunpo.go.kr/tour/index.do,False,municipal,,,,,,,0
-la:의왕시/왕송호수,local,왕송호수,의왕시,lake,37.307,126.968,https://www.uiwang.go.kr/culture/index,False,municipal,,,,,,,0
+la:시흥시/월곶포구,local,월곶포구,시흥시,lake,37.39,126.736,http://www.siheung.go.kr/cultour/contents.do?mId=0401080000,True,municipal+tourapi,,,,127614,0.48,media/p/7e77513b2626.webp,1
+la:군포시/수리산,local,수리산,군포시,mountain,37.358,126.915,https://www.gunpo.go.kr/tour/index.do,False,municipal+tourapi+wikidata,,Q16180387,수리산,125457,1.69,media/p/4eabdd0168c8.webp,1
+la:군포시/반월호수,local,반월호수,군포시,lake,37.324,126.914,https://www.gunpo.go.kr/tour/index.do,False,municipal+tourapi,,,,2703447,2.12,media/p/a6ffce3ea0c0.webp,1
+la:의왕시/왕송호수,local,왕송호수,의왕시,lake,37.307,126.968,https://www.uiwang.go.kr/culture/index,False,municipal+tourapi,,,,2546506,1.35,,0
 la:의왕시/한국철도박물관,local,한국철도박물관,의왕시,museum,37.32,126.954,https://www.uiwang.go.kr/culture/index,False,,,,,,,,0
-la:의왕시/백운호수,local,백운호수,의왕시,lake,37.386,126.969,https://www.uiwang.go.kr/culture/UWTOURSEE0213,True,municipal+wikidata,,Q12597864,백운호수,,27.69,media/p/fc4fa1d70a5a.webp,1
-la:하남시/이성산성,local,이성산성,하남시,fortress,37.519,127.201,https://www.hanam.go.kr/www/contents.do?key=3358,False,municipal+khs+wikidata,13-0004220000000-31,Q16094945,하남_이성산성,,,media/p/e45b21928170.webp,1
-la:하남시/검단산,local,검단산,하남시,mountain,37.53,127.275,https://www.hanam.go.kr/www/contents.do?key=3336,True,municipal+wikidata,,Q5535460,광주),,,,0
-la:하남시/스타필드 하남,local,스타필드 하남,하남시,themepark,37.5453,127.2231,https://www.hanam.go.kr/www/contents.do?key=3358,False,wikidata,,Q26831336,스타필드_하남,,,,0
-la:용인시/한국민속촌,local,한국민속촌,용인시,hanok,37.2594,127.1189,https://www.yongin.go.kr/tour/trrsrt/BD_selectTrrsrtMng.do?q_tsn=4,True,wikidata,,Q494649,한국민속촌,,,media/p/515d70bf49b2.webp,1
+la:의왕시/백운호수,local,백운호수,의왕시,lake,37.386,126.969,https://www.uiwang.go.kr/culture/UWTOURSEE0213,True,municipal+tourapi+wikidata,,Q12597864,백운호수,2742244,2.79,media/p/fc4fa1d70a5a.webp,1
+la:하남시/이성산성,local,이성산성,하남시,fortress,37.519,127.201,https://www.hanam.go.kr/www/contents.do?key=3358,False,municipal+tourapi+khs+wikidata,13-0004220000000-31,Q16094945,하남_이성산성,529248,1.55,media/p/9ea5c3997996.webp,2
+la:하남시/검단산,local,검단산,하남시,mountain,37.53,127.275,https://www.hanam.go.kr/www/contents.do?key=3336,True,municipal+tourapi+wikidata,,Q5535460,광주),750824,2.65,,0
+la:하남시/스타필드 하남,local,스타필드 하남,하남시,themepark,37.5453,127.2231,https://www.hanam.go.kr/www/contents.do?key=3358,False,tourapi+wikidata,,Q26831336,스타필드_하남,2928454,0.07,,0
+la:용인시/한국민속촌,local,한국민속촌,용인시,hanok,37.2594,127.1189,https://www.yongin.go.kr/tour/trrsrt/BD_selectTrrsrtMng.do?q_tsn=4,True,tourapi+wikidata,,Q494649,한국민속촌,2912454,0.32,media/p/515d70bf49b2.webp,1
 la:용인시/처인성,local,처인성,용인시,fortress,37.2133,127.2078,https://www.yongin.go.kr/tour/trrsrt/BD_selectTrrsrtMng.do?q_tsn=57,True,,,,,,,,0
-la:용인시/에버랜드,local,에버랜드,용인시,themepark,37.2939,127.202,https://www.yongin.go.kr/tour/trrsrt/BD_selectTrrsrtMngList.do?q_cd=1003,False,wikidata,,Q494673,에버랜드,,,media/p/ee570ce956e2.webp,1
+la:용인시/에버랜드,local,에버랜드,용인시,themepark,37.2939,127.202,https://www.yongin.go.kr/tour/trrsrt/BD_selectTrrsrtMngList.do?q_cd=1003,False,tourapi+wikidata,,Q494673,에버랜드,4054302,0.02,media/p/ee570ce956e2.webp,1
 la:파주시/임진각 평화누리,local,임진각 평화누리,파주시,park,37.8892,126.7433,https://tour.paju.go.kr/,False,,,,,,,,0
-la:파주시/헤이리예술마을,local,헤이리예술마을,파주시,street,37.7882,126.6989,https://tour.paju.go.kr/,False,municipal,,,,,,,0
+la:파주시/헤이리예술마을,local,헤이리예술마을,파주시,street,37.7882,126.6989,https://tour.paju.go.kr/,False,municipal+tourapi,,,,736105,0.35,,0
 la:파주시/파주출판도시,local,파주출판도시,파주시,street,37.7106,126.6862,https://tour.paju.go.kr/,False,municipal+wikidata,,Q17162770,파주출판도시,,,media/p/ddc0e9d2531d.webp,1
-la:이천시/설봉공원,local,설봉공원,이천시,park,37.2788,127.4398,https://www.icheon.go.kr/tour/index.do,False,municipal,,,,,,,0
+la:이천시/설봉공원,local,설봉공원,이천시,park,37.2788,127.4398,https://www.icheon.go.kr/tour/index.do,False,municipal+tourapi,,,,1624755,1.06,media/p/9cfd742e75a9.webp,1
 la:이천시/예스파크,local,예스파크,이천시,street,37.2755,127.503,https://www.icheon.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:안성시/칠장사,local,칠장사,안성시,temple,37.01,127.4517,https://www.anseong.go.kr/tour/contents.do?mId=0101000000,True,municipal,,,,,,,0
 la:안성시/죽주산성,local,죽주산성,안성시,fortress,37.005,127.429,https://www.anseong.go.kr/tour/themeTourist/view.do?mId=0104000000&idx=217,True,municipal,,,,,,,0
 la:김포시/애기봉 평화생태공원,local,애기봉 평화생태공원,김포시,lookout,37.778,126.675,https://www.gimpo.go.kr/culture/index.do,False,municipal,,,,,,,0
 la:김포시/김포 문수산성,local,김포 문수산성,김포시,fortress,37.72,126.569,https://www.gimpo.go.kr/culture/index.do,False,municipal+wikidata,,Q16092503,김포_문수산성,,3.17,,0
-la:화성시/융건릉,local,융건릉,화성시,heritage,37.2118,126.989,https://tour.hscity.go.kr/NEW/0index/index.jsp,False,wikidata,,Q626306,융건릉,,,,0
-la:화성시/제부도,local,제부도,화성시,island,37.1727,126.623,https://tour.hscity.go.kr/NEW/1tour/nature1.jsp,True,municipal+wikidata,,Q6761875,제부도,,,,0
-la:화성시/용주사,local,용주사,화성시,temple,37.209,126.986,https://tour.hscity.go.kr/NEW/0index/index.jsp,False,wikidata,,Q483113,용주사,,1.72,media/p/9d250d8b9439.webp,1
-la:광주시/남한산성,local,남한산성,광주시,fortress,37.479,127.184,https://www.gjcity.go.kr/tour/main.do,False,municipal+khs+wikidata,13-0000570000000-31,Q562529,남한산성,,0.11,media/p/a3d7492d465e.webp,2
+la:화성시/융건릉,local,융건릉,화성시,heritage,37.2118,126.989,https://tour.hscity.go.kr/NEW/0index/index.jsp,False,tourapi+wikidata,,Q626306,융건릉,3456908,0.41,media/p/7380ec94eb08.webp,1
+la:화성시/제부도,local,제부도,화성시,island,37.1727,126.623,https://tour.hscity.go.kr/NEW/1tour/nature1.jsp,True,municipal+tourapi+wikidata,,Q6761875,제부도,1942795,0.17,,0
+la:화성시/용주사,local,용주사,화성시,temple,37.209,126.986,https://tour.hscity.go.kr/NEW/0index/index.jsp,False,tourapi+wikidata,,Q483113,용주사,125531,1.76,media/p/f7cab850290c.webp,2
+la:광주시/남한산성,local,남한산성,광주시,fortress,37.479,127.184,https://www.gjcity.go.kr/tour/main.do,False,municipal+tourapi+khs+wikidata,13-0000570000000-31,Q562529,남한산성,3007368,0.1,media/p/0e5a06328f78.webp,3
 la:광주시/화담숲,local,화담숲,광주시,park,37.212,127.286,https://www.gjcity.go.kr/tour/main.do,False,,,,,,,,0
-la:양주시/마장호수 출렁다리,local,마장호수 출렁다리,양주시,skybridge,37.7728,126.9512,http://www.yangju.go.kr/tour/index.do,False,,,,,,,,0
-la:양주시/양주 회암사지,local,양주 회암사지,양주시,heritage,37.82,127.099,http://www.yangju.go.kr/tour/index.do,False,municipal+khs+wikidata,13-0001280000000-31,Q12625976,양주_회암사지,,2.83,media/p/6c6c10edbac4.webp,2
+la:양주시/마장호수 출렁다리,local,마장호수 출렁다리,양주시,skybridge,37.7728,126.9512,http://www.yangju.go.kr/tour/index.do,False,tourapi,,,,2633942,2.07,media/p/8920bedc5b88.webp,1
+la:양주시/양주 회암사지,local,양주 회암사지,양주시,heritage,37.82,127.099,http://www.yangju.go.kr/tour/index.do,False,municipal+tourapi+khs+wikidata,13-0001280000000-31,Q12625976,양주_회암사지,2508126,2.38,media/p/6c6c10edbac4.webp,2
 la:양주시/송암스페이스센터,local,송암스페이스센터,양주시,museum,37.853,127.133,http://www.yangju.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:포천시/산정호수,local,산정호수,포천시,lake,38.064,127.113,https://www.pocheon.go.kr/ktour/index.do,False,municipal,,,,,,,0
 la:포천시/한탄강 하늘다리,local,한탄강 하늘다리,포천시,skybridge,38.04,127.215,https://www.pocheon.go.kr/ktour/index.do,False,municipal,,,,,,,0
 la:포천시/명성산 억새밭,local,명성산 억새밭,포천시,mountain,38.09,127.13,https://www.pocheon.go.kr/ktour/index.do,False,,,,,,,,0
-la:여주시/신륵사,local,신륵사,여주시,temple,37.298,127.658,https://www.yeoju.go.kr/tour/index.do,False,municipal+wikidata,,Q7515366,신륵사,,0.3,media/p/32955784b033.webp,1
+la:여주시/신륵사,local,신륵사,여주시,temple,37.298,127.658,https://www.yeoju.go.kr/tour/index.do,False,municipal+tourapi+wikidata,,Q7515366,신륵사,128926,0.17,media/p/1151e8e5dd17.webp,2
 la:여주시/세종대왕릉,local,세종대왕릉,여주시,heritage,37.309,127.575,https://www.yeoju.go.kr/tour/index.do,False,,,,,,,,0
 la:여주시/이포보,local,이포보,여주시,lake,37.392,127.59,https://www.yeoju.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:연천군/재인폭포,local,재인폭포,연천군,falls,38.027,127.132,https://www.yeoncheon.go.kr/tour/contents.do?key=3931,False,municipal,,,,,,,0
 la:연천군/전곡리 선사유적,local,전곡리 선사유적,연천군,heritage,38.007,127.066,https://www.yeoncheon.go.kr/tour/contents.do?key=3931,False,,,,,,,,0
-la:연천군/숭의전,local,숭의전,연천군,heritage,38.012,127.0,https://www.yeoncheon.go.kr/tour/contents.do?key=3931,False,municipal+wikidata,,Q12603528,연천_숭의전지,,2.88,media/p/3beff86559dc.webp,1
-la:가평군/남이섬,local,남이섬,가평군,island,37.791,127.525,https://www.gp.go.kr/gapyeong/index.do,False,wikidata,,Q487536,남이섬,,,media/p/c0aab9d5701a.webp,1
-la:가평군/아침고요수목원,local,아침고요수목원,가평군,park,37.744,127.353,https://www.gp.go.kr/gapyeong/index.do,False,wikidata,,Q3162596,아침고요수목원,,,media/p/b9363014b7f2.webp,1
-la:가평군/자라섬,local,자라섬,가평군,island,37.814,127.52,https://www.gp.go.kr/gapyeong/index.do,False,municipal+wikidata,,Q12614116,자라섬,,,,0
-la:양평군/두물머리,local,두물머리,양평군,lake,37.534,127.325,https://tour.yp21.go.kr/www/index.do,False,municipal,,,,,,,0
-la:양평군/용문사,local,용문사,양평군,temple,37.574,127.587,https://tour.yp21.go.kr/www/index.do,False,municipal+wikidata,,Q12608684,용문사_(양평군),,3.0,media/p/f9e9d58c9311.webp,1
-la:양평군/세미원,local,세미원,양평군,park,37.543,127.319,https://tour.yp21.go.kr/www/index.do,False,municipal+wikidata,,Q21058620,세미원,,,media/p/0fd310fd5a43.webp,1
-la:청주시/상당산성,local,상당산성,청주시,fortress,36.683,127.547,https://cjyu.cheongju.go.kr/home/main.do,False,municipal+khs+wikidata,13-0002120000000-33,Q11249489,청주_상당산성,,2.7,media/p/e66b5421fdd2.webp,2
-la:청주시/청남대,local,청남대,청주시,park,36.466,127.485,https://cjyu.cheongju.go.kr/home/main.do,False,wikidata,,Q11273766,청남대,,,media/p/198450734c93.webp,1
-la:청주시/청주고인쇄박물관,local,청주고인쇄박물관,청주시,museum,36.646,127.464,https://cjyu.cheongju.go.kr/home/main.do,False,wikidata,,Q16094091,청주고인쇄박물관,,,media/p/94aa54995be2.webp,1
+la:연천군/숭의전,local,숭의전,연천군,heritage,38.012,127.0,https://www.yeoncheon.go.kr/tour/contents.do?key=3931,False,municipal+tourapi+wikidata,,Q12603528,연천_숭의전지,125540,2.69,media/p/3127de04927a.webp,2
+la:가평군/남이섬,local,남이섬,가평군,island,37.791,127.525,https://www.gp.go.kr/gapyeong/index.do,False,tourapi+wikidata,,Q487536,남이섬,4151544,0.14,media/p/c0aab9d5701a.webp,1
+la:가평군/아침고요수목원,local,아침고요수목원,가평군,park,37.744,127.353,https://www.gp.go.kr/gapyeong/index.do,False,tourapi+wikidata,,Q3162596,아침고요수목원,126668,0.04,media/p/faf528a6fb96.webp,2
+la:가평군/자라섬,local,자라섬,가평군,island,37.814,127.52,https://www.gp.go.kr/gapyeong/index.do,False,municipal+tourapi+wikidata,,Q12614116,자라섬,1060192,0.46,media/p/2948f6740384.webp,1
+la:양평군/두물머리,local,두물머리,양평군,lake,37.534,127.325,https://tour.yp21.go.kr/www/index.do,False,municipal+tourapi,,,,128918,0.66,media/p/ddae331a2b79.webp,1
+la:양평군/용문사,local,용문사,양평군,temple,37.574,127.587,https://tour.yp21.go.kr/www/index.do,False,municipal+tourapi+wikidata,,Q12608684,용문사_(양평군),3537762,2.96,media/p/af35bd00ef37.webp,2
+la:양평군/세미원,local,세미원,양평군,park,37.543,127.319,https://tour.yp21.go.kr/www/index.do,False,municipal+tourapi+wikidata,,Q21058620,세미원,4109448,0.49,media/p/0fd310fd5a43.webp,1
+la:청주시/상당산성,local,상당산성,청주시,fortress,36.683,127.547,https://cjyu.cheongju.go.kr/home/main.do,False,municipal+tourapi+khs+wikidata,13-0002120000000-33,Q11249489,청주_상당산성,3071086,0.14,media/p/e66b5421fdd2.webp,2
+la:청주시/청남대,local,청남대,청주시,park,36.466,127.485,https://cjyu.cheongju.go.kr/home/main.do,False,tourapi+wikidata,,Q11273766,청남대,720815,0.68,media/p/198450734c93.webp,1
+la:청주시/청주고인쇄박물관,local,청주고인쇄박물관,청주시,museum,36.646,127.464,https://cjyu.cheongju.go.kr/home/main.do,False,tourapi+wikidata,,Q16094091,청주고인쇄박물관,2804708,0.81,media/p/57afe48fa96f.webp,2
 la:충주시/충주호 유람선 선착장,local,충주호 유람선 선착장,충주시,lake,36.965,127.933,https://www.chungju.go.kr/tour/contents.do?key=1189,True,,,,,,,,0
-la:충주시/탄금대,local,탄금대,충주시,heritage,36.988,127.899,https://www.chungju.go.kr/tour/index.do,False,municipal+khs,15-0000420000000-33,,,,,media/p/593fd17b2cd2.webp,1
-la:충주시/중앙탑,local,중앙탑,충주시,heritage,37.016,127.865,https://www.chungju.go.kr/tour/index.do,False,municipal,,,,,,,0
-la:제천시/의림지,local,의림지,제천시,lake,37.17,128.2,https://tour.jecheon.go.kr/tour/base/tour/reco/list?sc4=tour&menuLevel=2&menuNo=53,False,municipal,,,,,,,0
+la:충주시/탄금대,local,탄금대,충주시,heritage,36.988,127.899,https://www.chungju.go.kr/tour/index.do,False,municipal+tourapi+khs,15-0000420000000-33,,,125870,0.07,media/p/20af93b65436.webp,2
+la:충주시/중앙탑,local,중앙탑,충주시,heritage,37.016,127.865,https://www.chungju.go.kr/tour/index.do,False,municipal+tourapi,,,,128623,0.15,media/p/0b5a209583d2.webp,1
+la:제천시/의림지,local,의림지,제천시,lake,37.17,128.2,https://tour.jecheon.go.kr/tour/base/tour/reco/list?sc4=tour&menuLevel=2&menuNo=53,False,municipal+tourapi,,,,127804,0.85,media/p/668b7cc4c5c0.webp,1
 la:제천시/청풍문화재단지,local,청풍문화재단지,제천시,museum,36.989,128.169,https://www.jecheon.go.kr/tour/base/tour/contents/view?clturCntntsNo=10&menuLevel=2&menuNo=67,True,wikidata,,Q5091662,청풍_문화재_단지,,,media/p/959e37ffff91.webp,1
 la:제천시/박달재,local,박달재,제천시,mountain,37.052,128.04,https://tour.jecheon.go.kr/tour/base/tour/reco/list?sc4=tour&menuLevel=2&menuNo=53,False,municipal,,,,,,,0
-la:보은군/법주사,local,법주사,보은군,temple,36.543,127.833,https://www.boeun.go.kr/tour/,False,khs+wikidata,13-0005030000000-33,Q484931,법주사,,0.1,media/p/9b89a9b0cd1f.webp,1
+la:보은군/법주사,local,법주사,보은군,temple,36.543,127.833,https://www.boeun.go.kr/tour/,False,tourapi+khs+wikidata,13-0005030000000-33,Q484931,법주사,125906,0.22,media/p/976175395dd8.webp,2
 la:보은군/속리산 문장대,local,속리산 문장대,보은군,mountain,36.55,128.0,https://www.boeun.go.kr/tour/,False,,,,,,,,0
-la:옥천군/정지용 생가,local,정지용 생가,옥천군,museum,36.305,127.574,https://www.oc.go.kr/tour/selectTnTursmResrceListU.do?key=2510&sa1=%EA%B4%80%EA%B4%91%EC%A7%80&sa2=%EA%B4%80%EA%B4%91%EB%AA%85%EC%86%8C&rcpp=9,False,municipal,,,,,,,0
+la:옥천군/정지용 생가,local,정지용 생가,옥천군,museum,36.305,127.574,https://www.oc.go.kr/tour/selectTnTursmResrceListU.do?key=2510&sa1=%EA%B4%80%EA%B4%91%EC%A7%80&sa2=%EA%B4%80%EA%B4%91%EB%AA%85%EC%86%8C&rcpp=9,False,municipal+tourapi,,,,127281,1.33,media/p/f7fa017e65eb.webp,1
 la:옥천군/부소담악,local,부소담악,옥천군,lake,36.365,127.61,https://www.oc.go.kr/tour/selectTnTursmResrceListU.do?key=2510&sa1=%EA%B4%80%EA%B4%91%EC%A7%80&sa2=%EA%B4%80%EA%B4%91%EB%AA%85%EC%86%8C&rcpp=9,False,municipal,,,,,,,0
-la:영동군/와인터널,local,와인터널,영동군,cave,36.169,127.786,https://www.yd21.go.kr/tour/html/sub02/0201.html,False,,,,,,,,0
+la:영동군/와인터널,local,와인터널,영동군,cave,36.169,127.786,https://www.yd21.go.kr/tour/html/sub02/0201.html,False,tourapi,,,,2633949,0.87,media/p/2e293cde1bd2.webp,1
 la:영동군/천태산 영국사,local,천태산 영국사,영동군,temple,36.18,127.913,https://www.yd21.go.kr/tour/html/sub02/0201.html,False,,,,,,,,0
 la:증평군/좌구산 휴양림,local,좌구산 휴양림,증평군,park,36.786,127.628,https://tour.jp.go.kr/tour/sub01_06_04.do,True,municipal,,,,,,,0
 la:증평군/보강천 미평 습지,local,보강천 미평 습지,증평군,wetland,36.78,127.58,https://www.jp.go.kr/tour/prog/tursmCn/sub01_07/list.do,False,,,,,,,,0
 la:진천군/농다리,local,농다리,진천군,heritage,36.851,127.438,https://www.jincheon.go.kr/site/tour/main.do,False,municipal,,,,,,,0
 la:진천군/배티성지,local,배티성지,진천군,heritage,36.803,127.359,https://www.jincheon.go.kr/site/tour/main.do,False,municipal,,,,,,,0
 la:괴산군/산막이옛길,local,산막이옛길,괴산군,lake,36.81,127.832,https://www.goesan.go.kr/tour/contents.do?key=863,True,municipal,,,,,,,0
-la:괴산군/화양구곡,local,화양구곡,괴산군,valley,36.67,127.82,https://www.goesan.go.kr/tour/index.do,False,municipal+khs,15-0001100000000-33,,,,,media/p/99bbd9f226ad.webp,1
+la:괴산군/화양구곡,local,화양구곡,괴산군,valley,36.67,127.82,https://www.goesan.go.kr/tour/index.do,False,municipal+tourapi+khs,15-0001100000000-33,,,127474,0.61,media/p/99bbd9f226ad.webp,1
 la:괴산군/쌍곡계곡,local,쌍곡계곡,괴산군,valley,36.78,127.93,https://www.goesan.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:음성군/꽃동네,local,꽃동네,음성군,themepark,36.993,127.615,https://www.eumseong.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:음성군/미타사,local,미타사,음성군,temple,36.94,127.69,https://www.eumseong.go.kr/tour/index.do,False,,,,,,,,0
 la:파주시/감악산 출렁다리,local,감악산 출렁다리,파주시,skybridge,37.944,126.981,https://tour.paju.go.kr/user/tour/place/BD_tourPlaceInfoList.do?menuCode=4,True,municipal,,,,,,,0
-la:파주시/심학산,local,심학산,파주시,mountain,37.723,126.728,https://tour.paju.go.kr/user/tour/place/BD_tourPlaceInfoList.do?menuCode=4,True,municipal,,,,,,,0
+la:파주시/심학산,local,심학산,파주시,mountain,37.723,126.728,https://tour.paju.go.kr/user/tour/place/BD_tourPlaceInfoList.do?menuCode=4,True,municipal+tourapi,,,,2854047,2.54,,0
 la:이천시/설봉산성,local,설봉산성,이천시,fortress,37.273,127.459,https://www.icheon.go.kr/tour/contents.do?mid=0101000000,True,municipal+wikidata,,Q17503649,이천_설봉산성,,,,0
 la:이천시/설봉호,local,설봉호,이천시,lake,37.278,127.438,https://www.icheon.go.kr/tour/contents.do?mid=0101000000,True,municipal,,,,,,,0
 la:김포시/문수산,local,문수산,김포시,mountain,37.723,126.574,https://www.gimpo.go.kr/culture/selectTourCntntsWebView.do?tourNo=374&pageUnit=8&pageIndex=1&searchCnd=all&key=6806&ctgry=2&sortTy=RECOMEND,True,municipal+wikidata,,Q16169141,문수산_(김포),,,,0
-la:화성시/궁평항,local,궁평항,화성시,lake,37.118,126.679,https://tour.hscity.go.kr/NEW/1tour/totalList1.jsp,True,municipal,,,,,,,0
-la:화성시/전곡항,local,전곡항,화성시,lake,37.196,126.659,https://tour.hscity.go.kr/NEW/1tour/nature4.jsp,True,municipal,,,,,,,0
+la:화성시/궁평항,local,궁평항,화성시,lake,37.118,126.679,https://tour.hscity.go.kr/NEW/1tour/totalList1.jsp,True,municipal+tourapi,,,,2514454,0.3,media/p/d80ee4449ec1.webp,1
+la:화성시/전곡항,local,전곡항,화성시,lake,37.196,126.659,https://tour.hscity.go.kr/NEW/1tour/nature4.jsp,True,municipal+tourapi,,,,2514428,1.19,media/p/134c6c77eeaf.webp,1
 la:포천시/포천아트밸리,local,포천아트밸리,포천시,park,37.969,127.22,https://www.pocheon.go.kr/ktour/selectTursmResrceListWeb.do?sc1=ktour&cpn=97&key=9675,True,municipal,,,,,,,0
 la:진천군/초평호 미르309 출렁다리,local,초평호 미르309 출렁다리,진천군,skybridge,36.856,127.515,https://www.jincheon.go.kr/site/tour/sub.do?menukey=4171,True,municipal,,,,,,,0
-la:단양군/도담삼봉,local,도담삼봉,단양군,island,36.976,128.3433,https://www.danyang.go.kr/tour/1916,False,khs+wikidata,15-0000440000000-33,Q277173,도담삼봉,,2.7,media/p/d2e6601eb5ab.webp,2
-la:단양군/고수동굴,local,고수동굴,단양군,cave,36.9779,128.3637,https://www.danyang.go.kr/tour,False,municipal+khs+wikidata,16-0002560000000-33,Q626117,단양_고수동굴,,1.95,media/p/52b484b6e353.webp,2
+la:단양군/도담삼봉,local,도담삼봉,단양군,island,36.976,128.3433,https://www.danyang.go.kr/tour/1916,False,tourapi+khs+wikidata,15-0000440000000-33,Q277173,도담삼봉,125913,2.7,media/p/690b9d73a7d6.webp,3
+la:단양군/고수동굴,local,고수동굴,단양군,cave,36.9779,128.3637,https://www.danyang.go.kr/tour,False,municipal+tourapi+khs+wikidata,16-0002560000000-33,Q626117,단양_고수동굴,125861,1.97,media/p/cba9485b6b4b.webp,3
 la:단양군/만천하스카이워크,local,만천하스카이워크,단양군,skybridge,36.9815,128.359,https://www.danyang.go.kr/tour,False,municipal,,,,,,,0
 la:단양군/구인사,local,구인사,단양군,temple,36.9859,128.4195,https://www.danyang.go.kr/tour,False,wikidata,,Q5616611,구인사,,,media/p/fce98afec852.webp,1
-la:천안시/천안삼거리공원,local,천안삼거리공원,천안시,park,36.8003,127.1637,https://www.cheonan.go.kr/tour.do,False,municipal,,,,,,,0
-la:천안시/광덕사,local,광덕사,천안시,temple,36.6836,127.03,https://www.cheonan.go.kr/tour.do,False,municipal,,,,,,,0
+la:천안시/천안삼거리공원,local,천안삼거리공원,천안시,park,36.8003,127.1637,https://www.cheonan.go.kr/tour.do,False,municipal+tourapi,,,,126922,1.85,media/p/60e74b0638bc.webp,1
+la:천안시/광덕사,local,광덕사,천안시,temple,36.6836,127.03,https://www.cheonan.go.kr/tour.do,False,municipal+tourapi,,,,127233,1.49,media/p/ddb409948feb.webp,1
 la:천안시/각원사,local,각원사,천안시,temple,36.7936,127.22,https://www.cheonan.go.kr/tour.do,False,municipal,,,,,,,0
-la:공주시/공산성,local,공산성,공주시,fortress,36.4627,127.1187,https://www.gongju.go.kr/tour/sub02_01_11.do,False,municipal+khs+wikidata,13-0000120000000-34,Q12584692,공주_공산성,,0.74,media/p/32f39fafb1ff.webp,2
-la:공주시/무령왕릉과 왕릉원,local,무령왕릉과 왕릉원,공주시,heritage,36.4616,127.1129,https://www.gongju.go.kr/tour/sub02_01_11.do,False,municipal+khs,13-0000130000000-34,,,,,media/p/7dc28b68e652.webp,1
-la:공주시/마곡사,local,마곡사,공주시,temple,36.5568,127.0187,https://www.gongju.go.kr/tour/sub02_01_11.do,False,municipal+wikidata,,Q624128,마곡사,,0.6,media/p/c06a3b6baf6b.webp,1
-la:보령시/대천해수욕장,local,대천해수욕장,보령시,beach,36.307,126.513,https://www.brcn.go.kr/tour.do,False,municipal+wikidata,,Q12591871,대천해수욕장,,,media/p/339ff0094dd2.webp,1
-la:보령시/무창포해수욕장,local,무창포해수욕장,보령시,beach,36.2371,126.5427,https://www.brcn.go.kr/tour.do,False,municipal+wikidata,,Q16168400,무창포해수욕장,,,,0
+la:공주시/공산성,local,공산성,공주시,fortress,36.4627,127.1187,https://www.gongju.go.kr/tour/sub02_01_11.do,False,municipal+tourapi+khs+wikidata,13-0000120000000-34,Q12584692,공주_공산성,2929481,0.34,media/p/32f39fafb1ff.webp,2
+la:공주시/무령왕릉과 왕릉원,local,무령왕릉과 왕릉원,공주시,heritage,36.4616,127.1129,https://www.gongju.go.kr/tour/sub02_01_11.do,False,municipal+tourapi+khs,13-0000130000000-34,,,126681,0.21,media/p/2086914a8989.webp,2
+la:공주시/마곡사,local,마곡사,공주시,temple,36.5568,127.0187,https://www.gongju.go.kr/tour/sub02_01_11.do,False,municipal+tourapi+wikidata,,Q624128,마곡사,3517959,0.11,media/p/c06a3b6baf6b.webp,1
+la:보령시/대천해수욕장,local,대천해수욕장,보령시,beach,36.307,126.513,https://www.brcn.go.kr/tour.do,False,municipal+tourapi+wikidata,,Q12591871,대천해수욕장,127866,0.37,media/p/9a2401d8314e.webp,2
+la:보령시/무창포해수욕장,local,무창포해수욕장,보령시,beach,36.2371,126.5427,https://www.brcn.go.kr/tour.do,False,municipal+tourapi+wikidata,,Q16168400,무창포해수욕장,125841,0.99,media/p/efb0abc3dd5d.webp,1
 la:보령시/보령 오천성,local,보령 오천성,보령시,fortress,36.416,126.503,https://www.brcn.go.kr/tour.do,False,,,,,,,,0
-la:아산시/현충사,local,현충사,아산시,heritage,36.804,127.03,https://www.asan.go.kr/main/,False,municipal+wikidata,,Q15249399,현충사,,,media/p/50d30d2721c8.webp,1
-la:아산시/공세리성당,local,공세리성당,아산시,heritage,36.894,126.917,https://www.asan.go.kr/main/,False,municipal,,,,,,,0
-la:서산시/해미읍성,local,해미읍성,서산시,fortress,36.7092,126.5534,https://www.seosan.go.kr/tour/contents.do?key=958,False,municipal+khs+wikidata,13-0001160000000-34,Q625268,서산_해미읍성,,0.58,media/p/e8c9b100dc8a.webp,2
+la:아산시/현충사,local,현충사,아산시,heritage,36.804,127.03,https://www.asan.go.kr/main/,False,municipal+tourapi+wikidata,,Q15249399,현충사,125945,0.3,media/p/19872d4ab542.webp,2
+la:아산시/공세리성당,local,공세리성당,아산시,heritage,36.894,126.917,https://www.asan.go.kr/main/,False,municipal+tourapi,,,,128127,1.23,media/p/6e391261e618.webp,1
+la:서산시/해미읍성,local,해미읍성,서산시,fortress,36.7092,126.5534,https://www.seosan.go.kr/tour/contents.do?key=958,False,municipal+tourapi+khs+wikidata,13-0001160000000-34,Q625268,서산_해미읍성,125990,0.53,media/p/4efd06a3569f.webp,3
 la:서산시/개심사,local,개심사,서산시,temple,36.7038,126.5898,https://www.seosan.go.kr/tour/contents.do?key=958,False,municipal+wikidata,,Q4896139,개심사_(서산시),,4.78,media/p/11c58a85d864.webp,1
 la:서산시/서산마애삼존불,local,서산마애삼존불,서산시,heritage,36.698,126.503,https://www.seosan.go.kr/tour/contents.do?key=958,False,,,,,,,,0
-la:논산시/관촉사,local,관촉사,논산시,temple,36.189,127.091,https://www.nonsan.go.kr/tour/html/sub02/020201.html,False,municipal+wikidata,,Q97009868,관촉사,,,media/p/72bd7c08ae8b.webp,1
-la:논산시/탑정호,local,탑정호,논산시,lake,36.16,127.15,https://www.nonsan.go.kr/tour/html/sub02/020201.html,False,municipal,,,,,,,0
+la:논산시/관촉사,local,관촉사,논산시,temple,36.189,127.091,https://www.nonsan.go.kr/tour/html/sub02/020201.html,False,municipal+tourapi+wikidata,,Q97009868,관촉사,125905,2.03,media/p/0d385693c8be.webp,2
+la:논산시/탑정호,local,탑정호,논산시,lake,36.16,127.15,https://www.nonsan.go.kr/tour/html/sub02/020201.html,False,municipal+tourapi,,,,2749755,1.77,,0
 la:당진시/삽교호관광지,local,삽교호관광지,당진시,lake,36.905,126.82,https://www.dangjin.go.kr/prog/tursmCn/tour/sub02_01_01/view.do?cntno=88,False,municipal,,,,,,,0
 la:당진시/왜목마을,local,왜목마을,당진시,beach,37.056,126.57,https://www.dangjin.go.kr/tour/sub03_01_04.do,False,municipal,,,,,,,0
-la:당진시/면천읍성,local,면천읍성,당진시,fortress,36.815,126.68,https://www.dangjin.go.kr/prog/tursmCn/tour/sub02_02_06/view.do?cntno=90,False,municipal,,,,,,,0
-la:금산군/금산인삼약령시장,local,금산인삼약령시장,금산군,market,36.109,127.488,https://www.geumsan.go.kr/tour/html/sub02/020607.html,False,municipal,,,,,,,0
-la:금산군/칠백의총,local,칠백의총,금산군,heritage,36.11,127.505,https://www.geumsan.go.kr/tour/html/sub02/020608.html,False,municipal+khs,13-0001050000000-34,,,,,media/p/cc3ceedacfb4.webp,1
-la:부여군/부소산성,local,부소산성,부여군,fortress,36.288,126.914,https://www.buyeo.go.kr/html/tour/info/info_010101.html,False,municipal+khs,13-0000050000000-34,,,,,media/p/82b128fa151f.webp,1
-la:부여군/궁남지,local,궁남지,부여군,park,36.2704,126.9132,https://www.buyeo.go.kr/html/tour/info/info_010103.html,False,municipal+khs+wikidata,13-0001350000000-34,Q16092393,궁남지,,0.15,media/p/6d80a4374060.webp,2
-la:부여군/정림사지,local,정림사지,부여군,heritage,36.2796,126.9137,https://www.buyeo.go.kr/html/tour/,False,municipal+khs+wikidata,13-0003010000000-34,Q16094566,부여_정림사지,,0.04,media/p/a92284154129.webp,2
+la:당진시/면천읍성,local,면천읍성,당진시,fortress,36.815,126.68,https://www.dangjin.go.kr/prog/tursmCn/tour/sub02_02_06/view.do?cntno=90,False,municipal+tourapi,,,,3543149,1.0,media/p/e6e86e864de0.webp,1
+la:금산군/금산인삼약령시장,local,금산인삼약령시장,금산군,market,36.109,127.488,https://www.geumsan.go.kr/tour/html/sub02/020607.html,False,municipal+tourapi,,,,273736,1.24,media/p/c93702f03bec.webp,1
+la:금산군/칠백의총,local,칠백의총,금산군,heritage,36.11,127.505,https://www.geumsan.go.kr/tour/html/sub02/020608.html,False,municipal+tourapi+khs,13-0001050000000-34,,,125957,2.49,media/p/cc3ceedacfb4.webp,1
+la:부여군/부소산성,local,부소산성,부여군,fortress,36.288,126.914,https://www.buyeo.go.kr/html/tour/info/info_010101.html,False,municipal+tourapi+khs,13-0000050000000-34,,,125988,0.29,media/p/82b128fa151f.webp,1
+la:부여군/궁남지,local,궁남지,부여군,park,36.2704,126.9132,https://www.buyeo.go.kr/html/tour/info/info_010103.html,False,municipal+tourapi+khs+wikidata,13-0001350000000-34,Q16092393,궁남지,125984,0.11,media/p/609810eae493.webp,3
+la:부여군/정림사지,local,정림사지,부여군,heritage,36.2796,126.9137,https://www.buyeo.go.kr/html/tour/,False,municipal+tourapi+khs+wikidata,13-0003010000000-34,Q16094566,부여_정림사지,126650,0.04,media/p/d3926653286a.webp,3
 la:서천군/마량리 동백나무숲,local,마량리 동백나무숲,서천군,park,36.129,126.496,https://tour.seocheon.go.kr/tour/sub01_01_01.do,False,khs,16-0001690000000-34,,,,,media/p/9627be92652e.webp,1
-la:서천군/국립생태원,local,국립생태원,서천군,wetland,36.023,126.731,https://www.seocheon.go.kr/tour.do,False,municipal+wikidata,,Q16094640,국립생태원,,1.1,media/p/fa0824458998.webp,1
+la:서천군/국립생태원,local,국립생태원,서천군,wetland,36.023,126.731,https://www.seocheon.go.kr/tour.do,False,municipal+tourapi+wikidata,,Q16094640,국립생태원,1922640,0.93,media/p/4f6f93bf2fc8.webp,2
 la:서천군/신성리 갈대밭,local,신성리 갈대밭,서천군,wetland,36.012,126.816,https://www.seocheon.go.kr/tour.do,False,,,,,,,,0
 la:청양군/천장호 출렁다리,local,천장호 출렁다리,청양군,skybridge,36.431,126.881,https://www.cheongyang.go.kr/tour/sub01_01.do,False,municipal,,,,,,,0
-la:청양군/칠갑산,local,칠갑산,청양군,mountain,36.395,126.887,https://www.cheongyang.go.kr/tour/sub01_01_01.do,False,municipal+wikidata,,Q5098908,칠갑산,,,,0
-la:홍성군/홍주성,local,홍주성,홍성군,fortress,36.601,126.661,https://www.hongseong.go.kr/tour/index.do,False,municipal,,,,,,,0
+la:청양군/칠갑산,local,칠갑산,청양군,mountain,36.395,126.887,https://www.cheongyang.go.kr/tour/sub01_01_01.do,False,municipal+tourapi+wikidata,,Q5098908,칠갑산,125819,0.59,,0
+la:홍성군/홍주성,local,홍주성,홍성군,fortress,36.601,126.661,https://www.hongseong.go.kr/tour/index.do,False,municipal+tourapi,,,,2551494,0.13,,0
 la:홍성군/용봉산,local,용봉산,홍성군,mountain,36.668,126.6,https://www.hongseong.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:홍성군/속동전망대,local,속동전망대,홍성군,lookout,36.547,126.477,https://www.hongseong.go.kr/prog/tursmCn/tour/sub01_0204/view.do?cntNo=15,False,municipal,,,,,,,0
-la:예산군/수덕사,local,수덕사,예산군,temple,36.6595,126.6293,https://www.yesan.go.kr/tour/sub02_01.do,False,municipal+wikidata,,Q491449,수덕사,,0.7,media/p/2aac808cd606.webp,1
-la:예산군/예산시장,local,예산시장,예산군,market,36.6808,126.8483,https://www.yesan.go.kr/tour/index.do,False,municipal,,,,,,,0
+la:예산군/수덕사,local,수덕사,예산군,temple,36.6595,126.6293,https://www.yesan.go.kr/tour/sub02_01.do,False,municipal+tourapi+wikidata,,Q491449,수덕사,125896,0.71,media/p/2aa0b0fa4af1.webp,2
+la:예산군/예산시장,local,예산시장,예산군,market,36.6808,126.8483,https://www.yesan.go.kr/tour/index.do,False,municipal+tourapi,,,,132260,0.44,media/p/e10d704989b6.webp,1
 la:예산군/가야산,local,가야산,예산군,mountain,36.688,126.671,https://yesan.go.kr/prog/trrsrt/tour/sub02_04_01/view.do?trrsrtNo=32,False,municipal,,,,,,,0
-la:태안군/꽃지해수욕장,local,꽃지해수욕장,태안군,beach,36.499,126.336,https://www.taean.go.kr/tour.do,False,municipal,,,,,,,0
-la:태안군/신두리 해안사구,local,신두리 해안사구,태안군,wetland,36.842,126.19,https://www.taean.go.kr/tour.do,False,municipal+khs,16-0004310000000-34,,,,,media/p/bbd5f0ca7b2d.webp,1
-la:태안군/천리포수목원,local,천리포수목원,태안군,park,36.796,126.15,https://www.taean.go.kr/tour.do,False,municipal+wikidata,,Q12618857,천리포수목원,,0.33,,0
-la:춘천시/소양강스카이워크,local,소양강스카이워크,춘천시,skybridge,37.894,127.726,https://www.chuncheon.go.kr/tour/destination/all-tour/,False,municipal,,,,,,,0
-la:춘천시/남이섬,local,남이섬,춘천시,island,37.791,127.526,https://www.chuncheon.go.kr/tour/destination/all-tour/,False,municipal+wikidata,,Q487536,남이섬,,,media/p/f7d2e619cc17.webp,1
-la:춘천시/김유정문학촌,local,김유정문학촌,춘천시,museum,37.8185,127.714,https://www.chuncheon.go.kr/tour/destination/all-tour/detail/?tourId=189,False,municipal,,,,,,,0
-la:춘천시/청평사,local,청평사,춘천시,temple,37.9663,127.8112,https://www.chuncheon.go.kr/tour/destination/all-tour/,False,municipal+wikidata,,Q16100158,청평사,,,media/p/237d85ef9727.webp,1
-la:원주시/강원감영,local,강원감영,원주시,heritage,37.35,127.947,https://www.wonju.go.kr/tour/index.do,False,municipal+khs,13-0004390000000-32,,,,,media/p/ba70bd12efc9.webp,1
+la:태안군/꽃지해수욕장,local,꽃지해수욕장,태안군,beach,36.499,126.336,https://www.taean.go.kr/tour.do,False,municipal+tourapi,,,,126695,0.28,media/p/6a0bf9244e30.webp,1
+la:태안군/신두리 해안사구,local,신두리 해안사구,태안군,wetland,36.842,126.19,https://www.taean.go.kr/tour.do,False,municipal+tourapi+khs,16-0004310000000-34,,,128013,0.69,media/p/b92321b3554d.webp,2
+la:태안군/천리포수목원,local,천리포수목원,태안군,park,36.796,126.15,https://www.taean.go.kr/tour.do,False,municipal+tourapi+wikidata,,Q12618857,천리포수목원,127820,0.27,media/p/fd6f30f44d23.webp,1
+la:춘천시/소양강스카이워크,local,소양강스카이워크,춘천시,skybridge,37.894,127.726,https://www.chuncheon.go.kr/tour/destination/all-tour/,False,municipal+tourapi,,,,2396037,0.22,media/p/be6b29d5aa26.webp,1
+la:춘천시/남이섬,local,남이섬,춘천시,island,37.791,127.526,https://www.chuncheon.go.kr/tour/destination/all-tour/,False,municipal+tourapi+wikidata,,Q487536,남이섬,4151544,0.1,media/p/f7d2e619cc17.webp,1
+la:춘천시/김유정문학촌,local,김유정문학촌,춘천시,museum,37.8185,127.714,https://www.chuncheon.go.kr/tour/destination/all-tour/detail/?tourId=189,False,municipal+tourapi,,,,127933,0.32,media/p/b08bb316f684.webp,1
+la:춘천시/청평사,local,청평사,춘천시,temple,37.9663,127.8112,https://www.chuncheon.go.kr/tour/destination/all-tour/,False,municipal+tourapi+wikidata,,Q16100158,청평사,125657,1.64,media/p/02892dc757d8.webp,2
+la:원주시/강원감영,local,강원감영,원주시,heritage,37.35,127.947,https://www.wonju.go.kr/tour/index.do,False,municipal+tourapi+khs,13-0004390000000-32,,,252557,0.39,media/p/c0136264620d.webp,2
 la:원주시/소금산 그랜드밸리,local,소금산 그랜드밸리,원주시,skybridge,37.439,127.816,https://www.wonju.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:원주시/치악산,local,치악산,원주시,mountain,37.369,128.053,https://www.wonju.go.kr/tour/index.do,False,municipal+wikidata,,Q5095160,치악산,,,media/p/d10ccc314b80.webp,1
-la:강릉시/오죽헌,local,오죽헌,강릉시,hanok,37.7787,128.8795,https://www.gn.go.kr/tour/prog/lod/Sights/S0202/sub02_03_03/list.do,False,wikidata,,Q12608061,오죽헌,,0.15,media/p/10b3ba8ff6a6.webp,1
-la:강릉시/경포호,local,경포호,강릉시,lake,37.794,128.903,https://www.gn.go.kr/tour/prog/lod/Sights/S02/sub02_03_01/list.do,False,wikidata,,Q12583924,경포호,,,media/p/2c3ba7199521.webp,1
-la:강릉시/정동진,local,정동진,강릉시,beach,37.6892,129.0343,https://www.gn.go.kr/tour/prog/lod/Sights/S02/sub02_03_01/list.do,False,wikidata,,Q6180305,정동진,,,media/p/05d91417d724.webp,1
+la:강릉시/오죽헌,local,오죽헌,강릉시,hanok,37.7787,128.8795,https://www.gn.go.kr/tour/prog/lod/Sights/S0202/sub02_03_03/list.do,False,tourapi+wikidata,,Q12608061,오죽헌,129784,0.05,media/p/7da45ae55066.webp,2
+la:강릉시/경포호,local,경포호,강릉시,lake,37.794,128.903,https://www.gn.go.kr/tour/prog/lod/Sights/S02/sub02_03_01/list.do,False,tourapi+wikidata,,Q12583924,경포호,127975,0.31,media/p/c98fa2fe0969.webp,2
+la:강릉시/정동진,local,정동진,강릉시,beach,37.6892,129.0343,https://www.gn.go.kr/tour/prog/lod/Sights/S02/sub02_03_01/list.do,False,tourapi+wikidata,,Q6180305,정동진,4152033,0.25,media/p/05d91417d724.webp,1
 la:강릉시/주문진등대,local,주문진등대,강릉시,lighthouse,37.897,128.834,https://www.gn.go.kr/tour/prog/lod/Sights/S02/sub02_03_01/list.do,False,,,,,,,,0
-la:동해시/추암 촛대바위,local,추암 촛대바위,동해시,beach,37.4776,129.1612,https://www.dh.go.kr/tour/index.do,False,wikidata,,Q124661549,,,,media/p/f19d735192f5.webp,1
-la:동해시/천곡황금박쥐동굴,local,천곡황금박쥐동굴,동해시,cave,37.512,129.109,https://www.dh.go.kr/tour/index.do,False,,,,,,,,0
-la:동해시/묵호등대,local,묵호등대,동해시,lighthouse,37.55,129.119,https://www.dh.go.kr/tour/index.do,False,,,,,,,,0
+la:동해시/추암 촛대바위,local,추암 촛대바위,동해시,beach,37.4776,129.1612,https://www.dh.go.kr/tour/index.do,False,tourapi+wikidata,,Q124661549,,129000,0.22,media/p/9f107fb82a11.webp,2
+la:동해시/천곡황금박쥐동굴,local,천곡황금박쥐동굴,동해시,cave,37.512,129.109,https://www.dh.go.kr/tour/index.do,False,tourapi,,,,126666,0.6,media/p/bc3f520945f5.webp,1
+la:동해시/묵호등대,local,묵호등대,동해시,lighthouse,37.55,129.119,https://www.dh.go.kr/tour/index.do,False,tourapi,,,,129176,0.54,media/p/135b1ea1f8d8.webp,1
 la:태백시/태백산,local,태백산,태백시,mountain,37.095,128.917,https://tour.taebaek.go.kr/tour/,False,municipal+wikidata,,Q625254,태백산,,,media/p/0075c9efa45a.webp,1
-la:태백시/황지연못,local,황지연못,태백시,lake,37.166,128.986,https://tour.taebaek.go.kr/tour/,False,municipal,,,,,,,0
+la:태백시/황지연못,local,황지연못,태백시,lake,37.166,128.986,https://tour.taebaek.go.kr/tour/,False,municipal+tourapi,,,,125740,0.87,media/p/55a301343789.webp,1
 la:태백시/태백석탄박물관,local,태백석탄박물관,태백시,museum,37.158,128.977,https://tour.taebaek.go.kr/tour/,False,municipal+wikidata,,Q124661990,,,,media/p/37597b098ab7.webp,1
-la:속초시/영랑호,local,영랑호,속초시,lake,38.219,128.593,https://www.sokcho.go.kr/ct/tour,False,wikidata,,Q49316331,,,,media/p/50c7a9d64119.webp,1
-la:속초시/속초등대전망대,local,속초등대전망대,속초시,lighthouse,38.2086,128.6011,https://www.sokcho.go.kr/ct/tour,False,,,,,,,,0
-la:속초시/아바이마을,local,아바이마을,속초시,street,38.202,128.595,https://www.sokcho.go.kr/ct/tour,False,wikidata,,Q12605227,아바이마을,,0.16,,0
-la:속초시/설악산 케이블카,local,설악산 케이블카,속초시,skybridge,38.169,128.489,https://www.sokcho.go.kr/ct/tour,False,,,,,,,,0
-la:삼척시/죽서루,local,죽서루,삼척시,heritage,37.4412,129.1666,https://www.samcheok.go.kr/tour/03563/03567/03568.web,False,municipal+wikidata,,Q12617508,삼척_죽서루,,0.56,media/p/815141f5f0fc.webp,1
-la:삼척시/환선굴,local,환선굴,삼척시,cave,37.311,129.009,https://www.samcheok.go.kr/tour/03563/03567/03568.web,False,municipal+wikidata,,Q10765372,환선굴,,,media/p/68d962e42091.webp,1
+la:속초시/영랑호,local,영랑호,속초시,lake,38.219,128.593,https://www.sokcho.go.kr/ct/tour,False,tourapi+wikidata,,Q49316331,,127565,1.1,media/p/72afeffdbf6f.webp,2
+la:속초시/속초등대전망대,local,속초등대전망대,속초시,lighthouse,38.2086,128.6011,https://www.sokcho.go.kr/ct/tour,False,tourapi,,,,128803,0.57,,0
+la:속초시/아바이마을,local,아바이마을,속초시,street,38.202,128.595,https://www.sokcho.go.kr/ct/tour,False,tourapi+wikidata,,Q12605227,아바이마을,251738,0.15,media/p/46210622bcf8.webp,1
+la:속초시/설악산 케이블카,local,설악산 케이블카,속초시,skybridge,38.169,128.489,https://www.sokcho.go.kr/ct/tour,False,tourapi,,,,128788,0.45,media/p/2554d90625fb.webp,1
+la:삼척시/죽서루,local,죽서루,삼척시,heritage,37.4412,129.1666,https://www.samcheok.go.kr/tour/03563/03567/03568.web,False,municipal+tourapi+wikidata,,Q12617508,삼척_죽서루,125799,0.48,media/p/bfc804b581d7.webp,2
+la:삼척시/환선굴,local,환선굴,삼척시,cave,37.311,129.009,https://www.samcheok.go.kr/tour/03563/03567/03568.web,False,municipal+tourapi+wikidata,,Q10765372,환선굴,126729,2.02,media/p/68d962e42091.webp,1
 la:삼척시/삼척해상케이블카,local,삼척해상케이블카,삼척시,skybridge,37.433,129.193,https://www.samcheok.go.kr/tour/03563/03567/03568.web,False,municipal,,,,,,,0
-la:평창군/월정사,local,월정사,평창군,temple,37.7217,128.5906,https://tour.pc.go.kr/Home/H20000/H20100/H20106/html,True,municipal+wikidata,,Q484158,월정사_(평창군),,1.12,media/p/5965c07bb2c4.webp,1
+la:평창군/월정사,local,월정사,평창군,temple,37.7217,128.5906,https://tour.pc.go.kr/Home/H20000/H20100/H20106/html,True,municipal+tourapi+wikidata,,Q484158,월정사_(평창군),2799143,1.06,media/p/66ddcbd9021b.webp,2
 la:평창군/발왕산 스카이워크,local,발왕산 스카이워크,평창군,lookout,37.635,128.715,https://tour.pc.go.kr/Home/H20000/H20100/H20102/html,True,municipal,,,,,,,0
 la:인제군/대암산 용늪,local,대암산 용늪,인제군,wetland,38.2,128.125,https://sum.inje.go.kr/br/portal/sub04_05,True,wikidata,,Q7739606,대암산_용늪,,,,0
-la:인제군/인제 자작나무숲,local,인제 자작나무숲,인제군,park,38.06,128.225,https://inje.go.kr/portal/inje-news/inje-pr/briefing?articleSeq=221188,True,,,,,,,,0
-la:양양군/낙산사 의상대,local,낙산사 의상대,양양군,temple,38.124,128.63,https://tour.yangyang.go.kr/pub/yy10view.do,True,municipal,,,,,,,0
-la:양양군/하조대,local,하조대,양양군,beach,38.0245,128.726,https://tour.yangyang.go.kr/pub/yy10view.do,True,municipal+khs,15-0000680000000-32,,,,,,0
-la:양양군/죽도정,local,죽도정,양양군,beach,37.972,128.759,https://tour.yangyang.go.kr/pub/yy10view.do,True,municipal,,,,,,,0
-la:남원시/광한루원,local,광한루원,남원시,park,35.402,127.379,https://www.namwon.go.kr/tour/index.do?menuCd=DOM_000001002001000000,True,municipal+khs,15-0000330000000-35,,,,,media/p/9e419d1bab92.webp,1
-la:남원시/실상사,local,실상사,남원시,temple,35.426,127.63,https://www.namwon.go.kr/tour/index.do?menuCd=DOM_000001002001001006,True,khs+wikidata,13-0003090000000-35,Q12618982,실상사,,1.16,media/p/826bc18091f7.webp,1
-la:고창군/고창읍성,local,고창읍성,고창군,fortress,35.4343,126.699,https://tour.gochang.go.kr/,False,municipal+khs+wikidata,13-0001450000000-35,Q12584448,고창읍성,,0.55,media/p/c058ef9e999b.webp,2
-la:고창군/선운사,local,선운사,고창군,temple,35.4742,126.5875,https://tour.gochang.go.kr/,False,municipal+wikidata,,Q625017,선운사,,2.66,media/p/e69fb9e37f11.webp,1
+la:인제군/인제 자작나무숲,local,인제 자작나무숲,인제군,park,38.06,128.225,https://inje.go.kr/portal/inje-news/inje-pr/briefing?articleSeq=221188,True,tourapi,,,,4109577,2.96,,0
+la:양양군/낙산사 의상대,local,낙산사 의상대,양양군,temple,38.124,128.63,https://tour.yangyang.go.kr/pub/yy10view.do,True,municipal+tourapi,,,,125795,0.16,media/p/6683e175d3e0.webp,1
+la:양양군/하조대,local,하조대,양양군,beach,38.0245,128.726,https://tour.yangyang.go.kr/pub/yy10view.do,True,municipal+tourapi+khs,15-0000680000000-32,,,125701,0.23,media/p/800d9d1dd67b.webp,1
+la:양양군/죽도정,local,죽도정,양양군,beach,37.972,128.759,https://tour.yangyang.go.kr/pub/yy10view.do,True,municipal+tourapi,,,,252567,0.4,media/p/f60a7017d48d.webp,1
+la:남원시/광한루원,local,광한루원,남원시,park,35.402,127.379,https://www.namwon.go.kr/tour/index.do?menuCd=DOM_000001002001000000,True,municipal+tourapi+khs,15-0000330000000-35,,,126397,0.15,media/p/bb6f80d3d4f8.webp,2
+la:남원시/실상사,local,실상사,남원시,temple,35.426,127.63,https://www.namwon.go.kr/tour/index.do?menuCd=DOM_000001002001001006,True,tourapi+khs+wikidata,13-0003090000000-35,Q12618982,실상사,1626285,1.11,media/p/55e83e2c0821.webp,2
+la:고창군/고창읍성,local,고창읍성,고창군,fortress,35.4343,126.699,https://tour.gochang.go.kr/,False,municipal+tourapi+khs+wikidata,13-0001450000000-35,Q12584448,고창읍성,3436858,0.6,media/p/148843f39c5f.webp,3
+la:고창군/선운사,local,선운사,고창군,temple,35.4742,126.5875,https://tour.gochang.go.kr/,False,municipal+tourapi+wikidata,,Q625017,선운사,1596506,2.65,media/p/e69fb9e37f11.webp,1
 la:고창군/고창 고인돌유적,local,고창 고인돌유적,고창군,heritage,35.439,126.714,https://tour.gochang.go.kr/,False,municipal,,,,,,,0
-la:부안군/채석강,local,채석강,부안군,beach,35.62,126.467,https://www.buan.go.kr/tour/index.buan,False,municipal,,,,,,,0
+la:부안군/채석강,local,채석강,부안군,beach,35.62,126.467,https://www.buan.go.kr/tour/index.buan,False,municipal+tourapi,,,,138675,0.88,media/p/99b9235b03da.webp,1
 la:부안군/내소사,local,내소사,부안군,temple,35.5894,126.54,https://www.buan.go.kr/tour/index.buan,False,municipal+wikidata,,Q10856109,내소사,,5.33,media/p/5b1444b70ea7.webp,1
 la:부안군/직소폭포,local,직소폭포,부안군,falls,35.6007,126.5912,https://www.buan.go.kr/tour/index.buan,False,municipal,,,,,,,0
-la:목포시/유달산,local,유달산,목포시,mountain,34.7918,126.3728,https://www.mokpo.go.kr/tour/attraction/park?mode=view&idx=7428,True,municipal+wikidata,,Q8060209,유달산,,,media/p/ad1439b4c092.webp,1
-la:목포시/목포근대역사관,local,목포근대역사관,목포시,museum,34.7872,126.3857,https://www.mokpo.go.kr/tour/attraction,False,,,,,,,,0
-la:목포시/갓바위,local,갓바위,목포시,heritage,34.7977,126.4258,https://www.mokpo.go.kr/tour/attraction,False,municipal,,,,,,,0
-la:여수시/오동도,local,오동도,여수시,island,34.7449,127.7637,https://yeosu.go.kr/tour/travel/10tour/odongdo,True,municipal,,,,,,,0
-la:여수시/향일암,local,향일암,여수시,temple,34.5933,127.787,https://www.yeosu.go.kr/tour/travel/10tour/hyangilam,True,municipal+wikidata,,Q16096104,향일암,,1.46,media/p/e2dfc761ec6f.webp,1
-la:여수시/돌산공원,local,돌산공원,여수시,lookout,34.733,127.734,https://www.yeosu.go.kr/tour/travel/10tour,False,wikidata,,Q96107398,돌산공원,,,media/p/fc037ad19663.webp,1
-la:순천시/순천만습지,local,순천만습지,순천시,wetland,34.8845,127.51,https://scbay.suncheon.go.kr/wetland/,True,municipal,,,,,,,0
-la:순천시/순천만국가정원,local,순천만국가정원,순천시,park,34.9298,127.4947,https://scbay.suncheon.go.kr/garden/0016/0005/,True,municipal+wikidata,,Q21257333,순천만국가정원,,,media/p/36e33ed3e8fe.webp,1
-la:순천시/선암사,local,선암사,순천시,temple,35.0006,127.3197,https://suncheon.go.kr/tour/guide/0005/?boardId=bbs_0000000000000050&category=&cntId=133&mode=view&pageIdx=,True,municipal+khs+wikidata,13-0005070000000-36,Q7451561,선암사,,,media/p/9031870c7045.webp,2
-la:나주시/나주 금성관,local,나주 금성관,나주시,heritage,35.0153,126.7118,https://www.naju.go.kr/tour/sights/tour10?mode=view&idx=622,True,municipal+wikidata,,Q18550394,나주_금성관,,,media/p/0b01cd029869.webp,1
+la:목포시/유달산,local,유달산,목포시,mountain,34.7918,126.3728,https://www.mokpo.go.kr/tour/attraction/park?mode=view&idx=7428,True,municipal+tourapi+wikidata,,Q8060209,유달산,127332,0.08,media/p/c7ddfe44ac1a.webp,2
+la:목포시/목포근대역사관,local,목포근대역사관,목포시,museum,34.7872,126.3857,https://www.mokpo.go.kr/tour/attraction,False,tourapi,,,,2607311,0.33,media/p/85ceb512ea4b.webp,1
+la:목포시/갓바위,local,갓바위,목포시,heritage,34.7977,126.4258,https://www.mokpo.go.kr/tour/attraction,False,municipal+tourapi,,,,1624356,0.61,media/p/5e1345abbb2f.webp,1
+la:여수시/오동도,local,오동도,여수시,island,34.7449,127.7637,https://yeosu.go.kr/tour/travel/10tour/odongdo,True,municipal+tourapi,,,,128025,0.07,media/p/6e1c949b0ecf.webp,1
+la:여수시/향일암,local,향일암,여수시,temple,34.5933,127.787,https://www.yeosu.go.kr/tour/travel/10tour/hyangilam,True,municipal+tourapi+wikidata,,Q16096104,향일암,1366960,1.31,media/p/e2dfc761ec6f.webp,1
+la:여수시/돌산공원,local,돌산공원,여수시,lookout,34.733,127.734,https://www.yeosu.go.kr/tour/travel/10tour,False,tourapi+wikidata,,Q96107398,돌산공원,128755,0.74,media/p/82d9962077d0.webp,2
+la:순천시/순천만습지,local,순천만습지,순천시,wetland,34.8845,127.51,https://scbay.suncheon.go.kr/wetland/,True,municipal+tourapi,,,,2795593,0.12,media/p/5b46c2543d3e.webp,1
+la:순천시/순천만국가정원,local,순천만국가정원,순천시,park,34.9298,127.4947,https://scbay.suncheon.go.kr/garden/0016/0005/,True,municipal+tourapi+wikidata,,Q21257333,순천만국가정원,1919548,0.47,media/p/f4bcb2b9a8be.webp,2
+la:순천시/선암사,local,선암사,순천시,temple,35.0006,127.3197,https://suncheon.go.kr/tour/guide/0005/?boardId=bbs_0000000000000050&category=&cntId=133&mode=view&pageIdx=,True,municipal+tourapi+khs+wikidata,13-0005070000000-36,Q7451561,선암사,126369,1.13,media/p/437879a8f511.webp,3
+la:나주시/나주 금성관,local,나주 금성관,나주시,heritage,35.0153,126.7118,https://www.naju.go.kr/tour/sights/tour10?mode=view&idx=622,True,municipal+tourapi+wikidata,,Q18550394,나주_금성관,126412,2.05,media/p/37ba00110f17.webp,2
 la:나주시/영산포 황포돛배,local,영산포 황포돛배,나주시,lake,34.9742,126.696,https://www.naju.go.kr/,False,,,,,,,,0
 la:광양시/광양 매화마을,local,광양 매화마을,광양시,park,35.0137,127.7398,https://gwangyang.go.kr/tour/gallery.es?mid=a30102000000&bid=0008&act=view&list_no=11030,True,municipal,,,,,,,0
 la:광양시/배알도 수변공원,local,배알도 수변공원,광양시,island,34.9097,127.6862,https://gwangyang.go.kr/tour/gallery.es?mid=a30102000000&bid=0008&act=view&list_no=11127,True,municipal,,,,,,,0
-la:광주 동구/증심사,local,증심사,광주 동구,temple,35.128,126.977,https://donggu.kr/tour/M0000078/tour/view.do?tourId=TO003148,True,municipal,,,,,,,0
-la:광주 동구/충장로,local,충장로,광주 동구,street,35.1467,126.917,https://donggu.kr/tour/M0000022/tour/view.do?tourId=TO000010,True,municipal,,,,,,,0
+la:광주 동구/증심사,local,증심사,광주 동구,temple,35.128,126.977,https://donggu.kr/tour/M0000078/tour/view.do?tourId=TO003148,True,municipal+tourapi,,,,126351,0.66,,0
+la:광주 동구/충장로,local,충장로,광주 동구,street,35.1467,126.917,https://donggu.kr/tour/M0000022/tour/view.do?tourId=TO000010,True,municipal+tourapi,,,,1330521,0.06,,0
 la:광주 동구/동명동 카페거리,local,동명동 카페거리,광주 동구,street,35.1473,126.93,https://donggu.kr/tour/,False,municipal,,,,,,,0
-la:광주 서구/양동시장,local,양동시장,광주 서구,market,35.1544,126.9042,https://www.seogu.gwangju.kr/menu.es?mid=a70801060000,True,municipal,,,,,,,0
+la:광주 서구/양동시장,local,양동시장,광주 서구,market,35.1544,126.9042,https://www.seogu.gwangju.kr/menu.es?mid=a70801060000,True,municipal+tourapi,,,,2488243,0.18,media/p/f3e1df201b70.webp,1
 la:광주 서구/풍암호수공원,local,풍암호수공원,광주 서구,lake,35.128,126.873,https://www.seogu.gwangju.kr/menu.es?mid=a70801030000,True,municipal,,,,,,,0
-la:광주 서구/상무시민공원,local,상무시민공원,광주 서구,park,35.153,126.848,https://www.seogu.gwangju.kr/menu.es?mid=a70801000000,False,municipal,,,,,,,0
+la:광주 서구/상무시민공원,local,상무시민공원,광주 서구,park,35.153,126.848,https://www.seogu.gwangju.kr/menu.es?mid=a70801000000,False,municipal+tourapi,,,,1622203,0.7,,0
 la:광주 남구/양림동 역사문화마을,local,양림동 역사문화마을,광주 남구,street,35.1385,126.914,https://namgu.gwangju.kr/board.es?act=view&bid=0258&list_no=19&mid=a70503000000&tag=,False,,,,,,,,0
-la:광주 남구/사직공원,local,사직공원,광주 남구,park,35.1387,126.9112,https://namgu.gwangju.kr/board.es?act=view&bid=0258&list_no=19&mid=a70503000000&tag=,False,,,,,,,,0
+la:광주 남구/사직공원,local,사직공원,광주 남구,park,35.1387,126.9112,https://namgu.gwangju.kr/board.es?act=view&bid=0258&list_no=19&mid=a70503000000&tag=,False,tourapi,,,,2752383,0.32,media/p/08513c1bfdeb.webp,1
 la:광주 남구/푸른길공원,local,푸른길공원,광주 남구,park,35.129,126.917,https://namgu.gwangju.kr/board.es?act=view&bid=0258&list_no=19&mid=a70503000000&tag=,False,,,,,,,,0
-la:광주 북구/우치공원,local,우치공원,광주 북구,themepark,35.224,126.892,https://bukgu.gwangju.kr/cultureContents.es?mid=a70304000000&course_cd=04&ecp_cd=CUTR005&ecp_seq=29&act=view,False,,,,,,,,0
+la:광주 북구/우치공원,local,우치공원,광주 북구,themepark,35.224,126.892,https://bukgu.gwangju.kr/cultureContents.es?mid=a70304000000&course_cd=04&ecp_cd=CUTR005&ecp_seq=29&act=view,False,tourapi,,,,2002480,0.29,media/p/1a856666261b.webp,1
 la:광주 북구/국립5·18민주묘지,local,국립5·18민주묘지,광주 북구,heritage,35.2133,126.986,https://bukgu.gwangju.kr/menu.es?mid=a40402000000,True,wikidata,,Q12585682,국립5·18민주묘지,,,media/p/94a69c839607.webp,1
-la:광주 북구/국립광주박물관,local,국립광주박물관,광주 북구,museum,35.1688,126.8847,https://www.bukgu.gwangju.kr/,False,wikidata,,Q4896461,국립광주박물관,,,media/p/52714ea8bba4.webp,1
-la:광주 광산구/1913송정역시장,local,1913송정역시장,광주 광산구,market,35.1394,126.791,https://www.gwangsan.go.kr/culture/clturTourView.do?pageId=culture145&directYn=Y&tourSn=41,True,municipal,,,,,,,0
-la:광주 광산구/어등산,local,어등산,광주 광산구,mountain,35.176,126.79,https://www.gwangsan.go.kr/culture/,False,municipal,,,,,,,0
+la:광주 북구/국립광주박물관,local,국립광주박물관,광주 북구,museum,35.1688,126.8847,https://www.bukgu.gwangju.kr/,False,tourapi+wikidata,,Q4896461,국립광주박물관,3587727,2.01,media/p/52714ea8bba4.webp,1
+la:광주 광산구/1913송정역시장,local,1913송정역시장,광주 광산구,market,35.1394,126.791,https://www.gwangsan.go.kr/culture/clturTourView.do?pageId=culture145&directYn=Y&tourSn=41,True,municipal+tourapi,,,,2488192,0.46,media/p/80da5ba822d9.webp,1
+la:광주 광산구/어등산,local,어등산,광주 광산구,mountain,35.176,126.79,https://www.gwangsan.go.kr/culture/,False,municipal+tourapi,,,,3029295,0.39,,0
 la:담양군/메타세쿼이아 가로수길,local,메타세쿼이아 가로수길,담양군,street,35.306,126.988,https://www.damyang.go.kr/board/getFile?boardId=BBS_0000217&fileSid=184756&isInline=true,True,,,,,,,,0
 la:담양군/소쇄원,local,소쇄원,담양군,park,35.2253,126.9908,https://www.damyang.go.kr/tour/index.damyang?menuCd=DOM_000000305002000000,False,wikidata,,Q493693,소쇄원,,4.9,media/p/e65af2fc2ac7.webp,1
-la:담양군/관방제림,local,관방제림,담양군,park,35.321,126.984,https://www.damyang.go.kr/tour/index.damyang?menuCd=DOM_000000305002000000,False,khs,16-0003660000000-36,,,,,,0
-la:곡성군/섬진강기차마을,local,섬진강기차마을,곡성군,themepark,35.284,127.286,https://www.gokseong.go.kr/tour/tourist/region?idx=53&mode=view,True,,,,,,,,0
+la:담양군/관방제림,local,관방제림,담양군,park,35.321,126.984,https://www.damyang.go.kr/tour/index.damyang?menuCd=DOM_000000305002000000,False,tourapi+khs,16-0003660000000-36,,,128981,0.36,media/p/be0733beccb4.webp,1
+la:곡성군/섬진강기차마을,local,섬진강기차마을,곡성군,themepark,35.284,127.286,https://www.gokseong.go.kr/tour/tourist/region?idx=53&mode=view,True,tourapi,,,,2784717,1.9,media/p/0423851a9092.webp,1
 la:곡성군/곡성 세계장미공원,local,곡성 세계장미공원,곡성군,park,35.284,127.287,https://www.gokseong.go.kr/tour/tourist,True,,,,,,,,0
 la:구례군/화엄사,local,화엄사,구례군,temple,35.2828,127.4872,https://www.gurye.go.kr/tour/detail.do;gurye.go.kr=9C25AC0B8451B8E7E5914F1AA7898A6F?tourId=TOUR_0000000046&menuNo=101001007000,True,wikidata,,Q491233,화엄사,,2.74,media/p/e919c7c7cba6.webp,1
 la:구례군/사성암,local,사성암,구례군,temple,35.1856,127.5176,https://www.gurye.go.kr/tour/detail.do?tourId=TOUR_0000000048&menuNo=101001009000,True,,,,,,,,0
 la:구례군/노고단,local,노고단,구례군,mountain,35.2893,127.5133,https://www.gurye.go.kr/tour/subPage.do?menuNo=101006000000,False,wikidata,,Q7047506,노고단,,1.78,media/p/8a3457790d4b.webp,1
 la:고흥군/나로우주센터 우주과학관,local,나로우주센터 우주과학관,고흥군,museum,34.431,127.536,https://tour.goheung.go.kr/front/M0000069/region/list.do,False,,,,,,,,0
-la:고흥군/소록도,local,소록도,고흥군,island,34.515,127.117,https://tour.goheung.go.kr/front/M0000069/region/list.do,False,municipal+wikidata,,Q489336,소록도,,,,0
+la:고흥군/소록도,local,소록도,고흥군,island,34.515,127.117,https://tour.goheung.go.kr/front/M0000069/region/list.do,False,municipal+tourapi+wikidata,,Q489336,소록도,126285,0.59,media/p/ef77e2f8b946.webp,1
 la:고흥군/팔영산,local,팔영산,고흥군,mountain,34.607,127.503,https://tour.goheung.go.kr/front/M0000069/region/list.do,False,municipal+wikidata,,Q8533837,팔영산,,,,0
 la:보성군/율포솔밭해변,local,율포솔밭해변,보성군,beach,34.639,127.084,https://www.boseong.go.kr/tour/tourist/beach?mode=view&idx=54,True,municipal,,,,,,,0
-la:보성군/태백산맥문학관,local,태백산맥문학관,보성군,museum,34.8392,127.344,https://www.boseong.go.kr/tbsm,True,municipal,,,,,,,0
+la:보성군/태백산맥문학관,local,태백산맥문학관,보성군,museum,34.8392,127.344,https://www.boseong.go.kr/tbsm,True,municipal+tourapi,,,,654770,1.34,media/p/6276c5e16e4a.webp,1
 la:강진군/다산초당,local,다산초당,강진군,hanok,34.5531,126.7585,https://www.gangjin.go.kr/culture/attractions/twelve_scenery/dasanchodang,True,municipal,,,,,,,0
 la:강진군/백련사,local,백련사,강진군,temple,34.559,126.762,https://www.gangjin.go.kr/culture/attractions/region?mode=view&idx=124,True,municipal+wikidata,,Q17964682,백련사_(전남_강진군),,3.53,media/p/b931e4ce0ec3.webp,1
 la:강진군/강진만 생태공원,local,강진만 생태공원,강진군,wetland,34.64,126.77,https://www.gangjin.go.kr/culture,False,municipal,,,,,,,0
-la:해남군/땅끝전망대,local,땅끝전망대,해남군,lookout,34.297,126.521,https://www.haenam.go.kr/index.9is?contentUid=18e3368f655bdbc60166192794d9237d,False,,,,,,,,0
-la:해남군/대흥사,local,대흥사,해남군,temple,34.476,126.615,https://www.haenam.go.kr/index.9is?contentUid=18e3368f655bdbc60166192794d9237d,False,municipal+khs+wikidata,13-0005080000000-36,Q623807,대흥사,,,media/p/f83928b31029.webp,2
-la:영암군/월출산,local,월출산,영암군,mountain,34.76,126.704,https://yeongam.go.kr/home/smartdogi/sightseeing/sightseeing_04/yeongam.go,True,municipal+wikidata,,Q482741,월출산,,,media/p/c8215cc37b1d.webp,1
+la:해남군/땅끝전망대,local,땅끝전망대,해남군,lookout,34.297,126.521,https://www.haenam.go.kr/index.9is?contentUid=18e3368f655bdbc60166192794d9237d,False,tourapi,,,,3452773,0.45,media/p/e28212213799.webp,1
+la:해남군/대흥사,local,대흥사,해남군,temple,34.476,126.615,https://www.haenam.go.kr/index.9is?contentUid=18e3368f655bdbc60166192794d9237d,False,municipal+tourapi+khs+wikidata,13-0005080000000-36,Q623807,대흥사,1886063,0.18,media/p/f83928b31029.webp,2
+la:영암군/월출산,local,월출산,영암군,mountain,34.76,126.704,https://yeongam.go.kr/home/smartdogi/sightseeing/sightseeing_04/yeongam.go,True,municipal+tourapi+wikidata,,Q482741,월출산,2747100,1.66,media/p/c8215cc37b1d.webp,1
 la:영암군/왕인박사유적지,local,왕인박사유적지,영암군,heritage,34.7993,126.645,https://www.yeongam.go.kr/home/historicalsite/wangin/yeongam.go,True,municipal,,,,,,,0
 la:무안군/회산백련지,local,회산백련지,무안군,wetland,34.974,126.476,https://tour.muan.go.kr/tour/travel/hoesan,True,municipal,,,,,,,0
-la:나주시/영산포 등대,local,영산포 등대,나주시,lighthouse,34.976,126.6965,https://www.naju.go.kr/tour/sights/culture/tv_site?mode=view&idx=558,True,municipal,,,,,,,0
+la:나주시/영산포 등대,local,영산포 등대,나주시,lighthouse,34.976,126.6965,https://www.naju.go.kr/tour/sights/culture/tv_site?mode=view&idx=558,True,municipal+tourapi,,,,129422,2.85,media/p/028d705053f3.webp,1
 la:나주시/영산포 역사갤러리,local,영산포 역사갤러리,나주시,museum,34.9745,126.695,https://naju.go.kr/tour/sights/tour10?mode=view&idx=300,True,municipal,,,,,,,0
 la:곡성군/태안사,local,태안사,곡성군,temple,35.216,127.268,https://www.gokseong.go.kr/tour/tourist/9tour/taeansa,True,,,,,,,,0
 la:장흥군/정남진전망대,local,정남진전망대,장흥군,lookout,34.5117,126.9746,https://www.jangheung.go.kr/tour/attractions/exhibit_hall?mode=view&idx=526,True,,,,,,,,0
 la:장흥군/천관산,local,천관산,장흥군,mountain,34.59,126.93,https://www.jangheung.go.kr/tour/attractions/main_areas/cheongwan_mountain,True,municipal+wikidata,,Q5091668,천관산,,,,0
-la:화순군/운주사,local,운주사,화순군,temple,34.937,126.88,https://www.hwasun.go.kr/culture/index.do?S=S05,False,municipal+wikidata,,Q493623,운주사,,,media/p/b77000fb870c.webp,1
-la:화순군/화순 고인돌유적,local,화순 고인돌유적,화순군,heritage,34.985,126.93,https://www.hwasun.go.kr/culture/index.do?S=S05,False,municipal,,,,,,,0
-la:영암군/도갑사,local,도갑사,영암군,temple,34.744,126.683,https://www.yeongam.go.kr/home/dogi/sightseeing/sightseeing_05/yeongam.go,True,municipal+wikidata,,Q12592927,도갑사,,2.08,media/p/27c760719b6c.webp,1
+la:화순군/운주사,local,운주사,화순군,temple,34.937,126.88,https://www.hwasun.go.kr/culture/index.do?S=S05,False,municipal+tourapi+wikidata,,Q493623,운주사,126359,1.27,media/p/ca92f720ce08.webp,2
+la:화순군/화순 고인돌유적,local,화순 고인돌유적,화순군,heritage,34.985,126.93,https://www.hwasun.go.kr/culture/index.do?S=S05,False,municipal+tourapi,,,,1886076,2.33,,0
+la:영암군/도갑사,local,도갑사,영암군,temple,34.744,126.683,https://www.yeongam.go.kr/home/dogi/sightseeing/sightseeing_05/yeongam.go,True,municipal+tourapi+wikidata,,Q12592927,도갑사,126361,2.09,media/p/27c760719b6c.webp,1
 la:무안군/무안 황토갯벌랜드,local,무안 황토갯벌랜드,무안군,themepark,34.89,126.39,https://www.muan.go.kr/getbol?main=true,True,municipal,,,,,,,0
 la:해남군/우항리 공룡화석지,local,우항리 공룡화석지,해남군,heritage,34.594,126.458,https://uhangridinopia.haenam.go.kr/bbs/page.php?hid=vision,True,,,,,,,,0
-la:장성군/백양사,local,백양사,장성군,temple,35.4378,126.882,https://www.jangseong.go.kr/,False,wikidata,,Q623574,백양사,,0.22,media/p/eea0761bab0c.webp,1
-la:장성군/장성호,local,장성호,장성군,lake,35.36,126.82,https://www.jangseong.go.kr/,False,wikidata,,Q12614536,장성호_(호수),,,,0
-la:완도군/청산도,local,청산도,완도군,island,34.17,126.85,https://www.wando.go.kr/,False,wikidata,,Q18815767,청산도,,,media/p/ee07064867f7.webp,1
-la:완도군/완도수목원,local,완도수목원,완도군,park,34.354,126.693,https://www.wando.go.kr/,False,wikidata,,Q30303776,완도수목원,,,,0
-la:진도군/운림산방,local,운림산방,진도군,hanok,34.477,126.307,https://www.jindo.go.kr/,False,khs,15-0000800000000-36,,,,,,0
-la:포항시/호미곶,local,호미곶,포항시,lighthouse,36.077,129.57,https://www.pohang.go.kr/,False,wikidata,,Q562991,호미곶,,0.14,media/p/7c19cdb50f64.webp,1
-la:포항시/영일대해수욕장,local,영일대해수욕장,포항시,beach,36.056,129.38,https://www.pohang.go.kr/,False,wikidata,,Q12599075,영일대해수욕장,,0.18,media/p/bce5dd8f7c05.webp,1
-la:포항시/죽도시장,local,죽도시장,포항시,market,36.0485,129.368,https://www.pohang.go.kr/,False,,,,,,,,0
-la:경주시/불국사,local,불국사,경주시,temple,35.79,129.332,https://www.gyeongju.go.kr/,False,khs+wikidata,13-0005020000000-37,Q408318,불국사,,0.03,media/p/3dca7fa165f6.webp,2
-la:경주시/석굴암,local,석굴암,경주시,temple,35.795,129.349,https://www.gyeongju.go.kr/,False,wikidata,,Q489820,석굴암,,0.06,media/p/b671c419084c.webp,1
-la:경주시/동궁과 월지,local,동궁과 월지,경주시,heritage,35.834,129.227,https://www.gyeongju.go.kr/,False,khs+wikidata,13-0000180000000-37,Q496454,동궁과_월지,,0.1,media/p/53964db6aea9.webp,2
-la:경주시/대릉원,local,대릉원,경주시,heritage,35.839,129.211,https://www.gyeongju.go.kr/,False,wikidata,,Q17278215,대릉원,,,media/p/b16bde238e83.webp,1
-la:완도군/완도타워,local,완도타워,완도군,lookout,34.319,126.764,https://www.wando.go.kr/tour/sub.cs?m=19,True,municipal+wikidata,,Q30303626,완도타워,,,,0
+la:장성군/백양사,local,백양사,장성군,temple,35.4378,126.882,https://www.jangseong.go.kr/,False,tourapi+wikidata,,Q623574,백양사,126341,0.26,media/p/550c57aa939b.webp,2
+la:장성군/장성호,local,장성호,장성군,lake,35.36,126.82,https://www.jangseong.go.kr/,False,tourapi+wikidata,,Q12614536,장성호_(호수),2778474,0.6,media/p/0dc157127fa4.webp,1
+la:완도군/청산도,local,청산도,완도군,island,34.17,126.85,https://www.wando.go.kr/,False,tourapi+wikidata,,Q18815767,청산도,1885638,0.76,media/p/ee07064867f7.webp,1
+la:완도군/완도수목원,local,완도수목원,완도군,park,34.354,126.693,https://www.wando.go.kr/,False,tourapi+wikidata,,Q30303776,완도수목원,127498,2.8,media/p/640fbf5c61cc.webp,1
+la:진도군/운림산방,local,운림산방,진도군,hanok,34.477,126.307,https://www.jindo.go.kr/,False,tourapi+khs,15-0000800000000-36,,,126375,1.18,media/p/206db819f719.webp,1
+la:포항시/호미곶,local,호미곶,포항시,lighthouse,36.077,129.57,https://www.pohang.go.kr/,False,tourapi+wikidata,,Q562991,호미곶,129168,0.06,media/p/7c19cdb50f64.webp,1
+la:포항시/영일대해수욕장,local,영일대해수욕장,포항시,beach,36.056,129.38,https://www.pohang.go.kr/,False,tourapi+wikidata,,Q12599075,영일대해수욕장,127698,0.22,media/p/3b4a30c19278.webp,2
+la:포항시/죽도시장,local,죽도시장,포항시,market,36.0485,129.368,https://www.pohang.go.kr/,False,tourapi,,,,132366,1.34,media/p/a691c46455fc.webp,1
+la:경주시/불국사,local,불국사,경주시,temple,35.79,129.332,https://www.gyeongju.go.kr/,False,tourapi+khs+wikidata,13-0005020000000-37,Q408318,불국사,126166,0.26,media/p/9c0458aba16a.webp,3
+la:경주시/석굴암,local,석굴암,경주시,temple,35.795,129.349,https://www.gyeongju.go.kr/,False,tourapi+wikidata,,Q489820,석굴암,126216,0.14,media/p/983951f15249.webp,2
+la:경주시/동궁과 월지,local,동궁과 월지,경주시,heritage,35.834,129.227,https://www.gyeongju.go.kr/,False,tourapi+khs+wikidata,13-0000180000000-37,Q496454,동궁과_월지,128526,0.18,media/p/06db04115f02.webp,3
+la:경주시/대릉원,local,대릉원,경주시,heritage,35.839,129.211,https://www.gyeongju.go.kr/,False,tourapi+wikidata,,Q17278215,대릉원,126214,0.06,media/p/2ee26d1b60b1.webp,2
+la:완도군/완도타워,local,완도타워,완도군,lookout,34.319,126.764,https://www.wando.go.kr/tour/sub.cs?m=19,True,municipal+tourapi+wikidata,,Q30303626,완도타워,3010637,0.49,,0
 la:포항시/상생의 손,local,상생의 손,포항시,heritage,36.077,129.568,http://phtour.pohang.go.kr/phtour/tourist_site/homigot/hand/,True,,,,,,,,0
-la:포항시/구룡포 일본인 가옥거리,local,구룡포 일본인 가옥거리,포항시,street,35.99,129.556,https://pohang.go.kr/phtour/wmap/tourInformation/view.do?tour_info_idx=347,True,municipal,,,,,,,0
-la:경주시/보문관광단지,local,보문관광단지,경주시,themepark,35.844,129.28,https://gyeongju.go.kr/tour/page.do?listType=&mnu_uid=2291&sortKwd=&code_uid=1011&srchKwd=&area_uid=43&cmd=2,True,wikidata,,Q4940911,보문관광단지,,,media/p/d355f89618ad.webp,1
-la:창원시/주남저수지,local,주남저수지,창원시,wetland,35.304,128.701,https://www.changwon.go.kr/cwportal/depart/11062/12459/12813.web,True,municipal+wikidata,,Q12617322,주남저수지,,,,0
-la:창원시/주남저수지 람사르문화관,local,주남저수지 람사르문화관,창원시,museum,35.306,128.702,http://culture.changwon.go.kr/index.changwon?contentId=130&bbsId=BBSMSTR_000000000082&nttId=723&menuNo=11010000&upperMenuId=11000000,True,,,,,,,,0
-la:서울 양천구/서서울호수공원,local,서서울호수공원,서울 양천구,lake,37.521,126.831,https://www.yangcheon.go.kr/site/yangcheon/05/10501141100002021111604.jsp,True,municipal+wikidata,,Q7986464,서서울호수공원,,0.74,,0
-la:서울 양천구/양천향교,local,양천향교,서울 양천구,heritage,37.546,126.859,https://www.yangcheon.go.kr/site/yangcheon/ex/bbs/List.do?cbIdx=353,False,,,,,,,,0
+la:포항시/구룡포 일본인 가옥거리,local,구룡포 일본인 가옥거리,포항시,street,35.99,129.556,https://pohang.go.kr/phtour/wmap/tourInformation/view.do?tour_info_idx=347,True,municipal+tourapi,,,,1909659,0.41,media/p/d0a30e5bd4f0.webp,1
+la:경주시/보문관광단지,local,보문관광단지,경주시,themepark,35.844,129.28,https://gyeongju.go.kr/tour/page.do?listType=&mnu_uid=2291&sortKwd=&code_uid=1011&srchKwd=&area_uid=43&cmd=2,True,tourapi+wikidata,,Q4940911,보문관광단지,126230,0.63,media/p/f9582aef444f.webp,2
+la:창원시/주남저수지,local,주남저수지,창원시,wetland,35.304,128.701,https://www.changwon.go.kr/cwportal/depart/11062/12459/12813.web,True,municipal+tourapi+wikidata,,Q12617322,주남저수지,662140,2.12,media/p/fae88e25f9c5.webp,1
+la:창원시/주남저수지 람사르문화관,local,주남저수지 람사르문화관,창원시,museum,35.306,128.702,http://culture.changwon.go.kr/index.changwon?contentId=130&bbsId=BBSMSTR_000000000082&nttId=723&menuNo=11010000&upperMenuId=11000000,True,tourapi,,,,662140,2.18,media/p/0188c81a1d28.webp,1
+la:서울 양천구/서서울호수공원,local,서서울호수공원,서울 양천구,lake,37.521,126.831,https://www.yangcheon.go.kr/site/yangcheon/05/10501141100002021111604.jsp,True,municipal+tourapi+wikidata,,Q7986464,서서울호수공원,1977713,0.67,,0
+la:서울 양천구/양천향교,local,양천향교,서울 양천구,heritage,37.546,126.859,https://www.yangcheon.go.kr/site/yangcheon/ex/bbs/List.do?cbIdx=353,False,tourapi,,,,2913813,2.97,,0
 la:인천 제물포구/인천 자유공원,local,인천 자유공원,인천 제물포구,park,37.4745,126.6165,https://icdonggu.go.kr/tour,False,wikidata,,Q11267359,자유공원_(인천),,0.5,,0
-la:인천 제물포구/신포국제시장,local,신포국제시장,인천 제물포구,market,37.4691,126.6221,https://icdonggu.go.kr/tour,False,,,,,,,,0
-la:인천 제물포구/월미공원,local,월미공원,인천 제물포구,park,37.4749,126.597,https://icdonggu.go.kr/tour,False,,,,,,,,0
-la:인천 영종구/을왕리해수욕장,local,을왕리해수욕장,인천 영종구,beach,37.447,126.37,https://isum.incheon.go.kr/spot/view.do?spotSn=2509010046&key=2407020020,True,municipal,,,,,,,0
+la:인천 제물포구/신포국제시장,local,신포국제시장,인천 제물포구,market,37.4691,126.6221,https://icdonggu.go.kr/tour,False,tourapi,,,,132381,0.51,media/p/f20010b3090c.webp,1
+la:인천 제물포구/월미공원,local,월미공원,인천 제물포구,park,37.4749,126.597,https://icdonggu.go.kr/tour,False,tourapi,,,,3003184,0.51,media/p/3d03e4d4c75f.webp,1
+la:인천 영종구/을왕리해수욕장,local,을왕리해수욕장,인천 영종구,beach,37.447,126.37,https://isum.incheon.go.kr/spot/view.do?spotSn=2509010046&key=2407020020,True,municipal+tourapi,,,,128767,0.27,media/p/d67b18994d7a.webp,1
 la:인천 영종구/선녀바위해수욕장,local,선녀바위해수욕장,인천 영종구,beach,37.4435,126.3665,https://isum.incheon.go.kr/spot/view.do?spotSn=2509010046&key=2407020020,False,,,,,,,,0
 la:인천 연수구/청량산,local,청량산,인천 연수구,mountain,37.4153,126.659,https://www.yeonsu.go.kr/tour/tourism/perimeter/mountain.asp,True,,,,,,,,0
-la:인천 연수구/송도 센트럴파크,local,송도 센트럴파크,인천 연수구,park,37.3921,126.6393,https://www.yeonsu.go.kr/tour/tourism/attraction/attraction.asp,False,municipal+wikidata,,Q7561251,송도_센트럴파크,,,media/p/1d19986453ea.webp,1
-la:인천 남동구/소래포구,local,소래포구,인천 남동구,lake,37.4005,126.7335,https://www.namdong.go.kr/soraefestival/sorae/origin.jsp,True,municipal,,,,,,,0
-la:인천 남동구/인천대공원,local,인천대공원,인천 남동구,park,37.45,126.734,https://www.namdong.go.kr/main/area/physical/park.jsp,False,municipal+wikidata,,Q12613499,인천대공원,,1.78,,0
-la:인천 남동구/소래습지생태공원,local,소래습지생태공원,인천 남동구,wetland,37.403,126.738,https://www.namdong.go.kr/main/area/physical/park.jsp,False,municipal+wikidata,,Q66175402,,,,media/p/98b779f205a8.webp,1
-la:인천 부평구/부평문화의거리,local,부평문화의거리,인천 부평구,street,37.489,126.724,https://www.icbp.go.kr/tour/info/street.jsp,True,municipal,,,,,,,0
+la:인천 연수구/송도 센트럴파크,local,송도 센트럴파크,인천 연수구,park,37.3921,126.6393,https://www.yeonsu.go.kr/tour/tourism/attraction/attraction.asp,False,municipal+tourapi+wikidata,,Q7561251,송도_센트럴파크,2465107,0.13,media/p/4e56256824bc.webp,2
+la:인천 남동구/소래포구,local,소래포구,인천 남동구,lake,37.4005,126.7335,https://www.namdong.go.kr/soraefestival/sorae/origin.jsp,True,municipal+tourapi,,,,3076761,0.25,,0
+la:인천 남동구/인천대공원,local,인천대공원,인천 남동구,park,37.45,126.734,https://www.namdong.go.kr/main/area/physical/park.jsp,False,municipal+tourapi+wikidata,,Q12613499,인천대공원,128027,1.59,media/p/69ddecf84fa6.webp,1
+la:인천 남동구/소래습지생태공원,local,소래습지생태공원,인천 남동구,wetland,37.403,126.738,https://www.namdong.go.kr/main/area/physical/park.jsp,False,municipal+tourapi+wikidata,,Q66175402,,1618031,0.88,media/p/98b779f205a8.webp,1
+la:인천 부평구/부평문화의거리,local,부평문화의거리,인천 부평구,street,37.489,126.724,https://www.icbp.go.kr/tour/info/street.jsp,True,municipal+tourapi,,,,2912402,0.49,,0
 la:인천 부평구/부평깡시장,local,부평깡시장,인천 부평구,market,37.4888,126.7215,https://www.icbp.go.kr/newsWebzine/newsWebzineNo/newsWebzineNoDetail.do?no_seq=6841&menudetail=07&pgno=17,True,,,,,,,,0
-la:인천 계양구/계양산,local,계양산,인천 계양구,mountain,37.5733,126.7276,https://www.gyeyang.go.kr/open_content/tour/mount/information.jsp,True,municipal+wikidata,,Q13847539,계양산,,,media/p/6d140baf322d.webp,1
-la:인천 계양구/계양산성,local,계양산성,인천 계양구,fortress,37.5679,126.7284,https://www.gyeyang.go.kr/open_content/tour/mount/information.jsp,False,municipal+khs+wikidata,13-0005560000000-23,Q16725534,인천_계양산성,,2.01,media/p/77be0e328948.webp,2
-la:인천 서해구/청라호수공원,local,청라호수공원,인천 서해구,lake,37.533,126.645,https://www.seo.incheon.kr/open_content/tour/attractions/lakepark/info.jsp,True,municipal,,,,,,,0
+la:인천 계양구/계양산,local,계양산,인천 계양구,mountain,37.5733,126.7276,https://www.gyeyang.go.kr/open_content/tour/mount/information.jsp,True,municipal+tourapi+wikidata,,Q13847539,계양산,1113230,2.59,media/p/6d140baf322d.webp,1
+la:인천 계양구/계양산성,local,계양산성,인천 계양구,fortress,37.5679,126.7284,https://www.gyeyang.go.kr/open_content/tour/mount/information.jsp,False,municipal+tourapi+khs+wikidata,13-0005560000000-23,Q16725534,인천_계양산성,2718558,2.21,media/p/3d4e4c54a5a1.webp,3
+la:인천 서해구/청라호수공원,local,청라호수공원,인천 서해구,lake,37.533,126.645,https://www.seo.incheon.kr/open_content/tour/attractions/lakepark/info.jsp,True,municipal+tourapi,,,,2465152,0.82,media/p/016a39c5ed64.webp,1
 la:인천 서해구/정서진 아라타워,local,정서진 아라타워,인천 서해구,lookout,37.578,126.603,https://www.seo.incheon.kr/open_content/theme/culture.do,False,,,,,,,,0
-la:창녕군/우포늪,local,우포늪,창녕군,wetland,35.556,128.415,https://www.cn.go.kr/cnpark/main/contents.do?menuNo=3300022,False,wikidata,,Q496402,우포늪,,0.45,media/p/e6597f0d7cbc.webp,1
-la:창녕군/화왕산,local,화왕산,창녕군,mountain,35.539,128.51,https://www.cn.go.kr/cnpark/main/contents.do?menuNo=3300022,False,wikidata,,Q5952091,화왕산,,,media/p/a380a8913a11.webp,1
+la:창녕군/우포늪,local,우포늪,창녕군,wetland,35.556,128.415,https://www.cn.go.kr/cnpark/main/contents.do?menuNo=3300022,False,tourapi+wikidata,,Q496402,우포늪,1966900,0.26,media/p/e6597f0d7cbc.webp,1
+la:창녕군/화왕산,local,화왕산,창녕군,mountain,35.539,128.51,https://www.cn.go.kr/cnpark/main/contents.do?menuNo=3300022,False,tourapi+wikidata,,Q5952091,화왕산,126038,2.42,media/p/a380a8913a11.webp,1
 la:고성군/고성공룡박물관,local,고성공룡박물관,고성군,museum,34.9735,128.3925,https://www.goseong.go.kr/tour/index.goseong?menuCd=DOM_000000201001002000,True,municipal,,,,,,,0
 la:고성군/당항포관광지,local,당항포관광지,고성군,themepark,34.9985,128.3585,https://www.goseong.go.kr/tour/board/view.goseong?boardId=BBS_0000168&menuCd=DOM_000000202006000000&categoryCode1=A006&dataSid=240936,True,municipal,,,,,,,0
 la:고성군/송학동고분군,local,송학동고분군,고성군,heritage,34.9773,128.3253,https://www.goseong.go.kr/tour/index.goseong,False,khs,13-0001190000000-38,,,,,media/p/b71fadfbec7f.webp,1
-la:남해군/보리암,local,보리암,남해군,temple,34.7637,127.9852,https://www.namhae.go.kr/tour/toursearch.web?type=TOUR&sstring=%EB%B3%B4%EB%A6%AC%EC%95%94,False,municipal+wikidata,,Q12598350,보리암_(남해군),,1.29,,0
+la:남해군/보리암,local,보리암,남해군,temple,34.7637,127.9852,https://www.namhae.go.kr/tour/toursearch.web?type=TOUR&sstring=%EB%B3%B4%EB%A6%AC%EC%95%94,False,municipal+tourapi+wikidata,,Q12598350,보리암_(남해군),126149,1.33,media/p/a4f068851386.webp,1
 la:남해군/가천 다랭이마을,local,가천 다랭이마을,남해군,themepark,34.724,127.892,https://www.namhae.go.kr/tour/00007/00023/00261.web?amode=view&idx=37,False,,,,,,,,0
-la:남해군/상주은모래비치,local,상주은모래비치,남해군,beach,34.734,127.993,https://www.namhae.go.kr/tour/toursearch.web?sstring=%EB%82%A8%ED%95%B4,False,,,,,,,,0
-la:하동군/하동송림,local,하동송림,하동군,park,35.0622,127.7498,https://www.hadong.go.kr/02639/02646/02700.web,True,municipal+khs+wikidata,16-0004450000000-38,Q16096002,하동_송림,,0.56,media/p/661b342d3445.webp,2
+la:남해군/상주은모래비치,local,상주은모래비치,남해군,beach,34.734,127.993,https://www.namhae.go.kr/tour/toursearch.web?sstring=%EB%82%A8%ED%95%B4,False,tourapi,,,,2728209,1.47,,0
+la:하동군/하동송림,local,하동송림,하동군,park,35.0622,127.7498,https://www.hadong.go.kr/02639/02646/02700.web,True,municipal+tourapi+khs+wikidata,16-0004450000000-38,Q16096002,하동_송림,126233,0.48,media/p/f7b66409f0e6.webp,3
 la:하동군/청학동 삼성궁,local,청학동 삼성궁,하동군,themepark,35.233,127.727,https://www.hadong.go.kr/02639/02646/02703.web,True,municipal,,,,,,,0
 la:산청군/남사예담촌,local,남사예담촌,산청군,hanok,35.25,127.996,https://www.sancheong.go.kr/tour/contents.do?key=547,False,municipal,,,,,,,0
 la:산청군/동의보감촌,local,동의보감촌,산청군,themepark,35.325,127.89,https://www.sancheong.go.kr/tour/contents.do?key=547,False,municipal,,,,,,,0
-la:함양군/상림공원,local,상림공원,함양군,park,35.5222,127.7255,https://www.hygn.go.kr/01235/01286.web,False,municipal,,,,,,,0
+la:함양군/상림공원,local,상림공원,함양군,park,35.5222,127.7255,https://www.hygn.go.kr/01235/01286.web,False,municipal+tourapi,,,,126861,0.85,media/p/7ce6ac8b9c08.webp,1
 la:함양군/용추계곡,local,용추계곡,함양군,valley,35.66,127.74,https://www.hygn.go.kr/01235/01286.web,False,municipal,,,,,,,0
 la:거창군/수승대,local,수승대,거창군,valley,35.7215,127.874,https://www.geochang.go.kr/00488/00494.web?amode=view&id=TL0000041,False,municipal,,,,,,,0
 la:거창군/거창창포원,local,거창창포원,거창군,wetland,35.69,127.935,https://www.geochang.go.kr/00488/00494.web?id=TL0000201&amode=view,False,municipal,,,,,,,0
-la:합천군/해인사,local,해인사,합천군,temple,35.801,128.098,http://www.hc.go.kr/06571/06780/06785.web,False,municipal+khs+wikidata,13-0005040000000-38,Q489795,해인사,,0.03,media/p/0515ebe9b174.webp,1
-la:합천군/황매산,local,황매산,합천군,mountain,35.478,127.994,https://www.hc.go.kr/06571/06780/06788.web?amode=view&idx=57,False,municipal+wikidata,,Q5952045,황매산,,,media/p/cf60d22f1779.webp,1
+la:합천군/해인사,local,해인사,합천군,temple,35.801,128.098,http://www.hc.go.kr/06571/06780/06785.web,False,municipal+tourapi+khs+wikidata,13-0005040000000-38,Q489795,해인사,1870766,0.09,media/p/0515ebe9b174.webp,1
+la:합천군/황매산,local,황매산,합천군,mountain,35.478,127.994,https://www.hc.go.kr/06571/06780/06788.web?amode=view&idx=57,False,municipal+tourapi+wikidata,,Q5952045,황매산,1622663,1.09,media/p/9856355c6053.webp,2
 la:인천 검단구/검단 센트럴파크,local,검단 센트럴파크,인천 검단구,park,37.593,126.699,https://www.seo.incheon.kr/open_content/bbs/bbsMsgDetail.do?msg_seq=879&bcd=pub_video,True,municipal,,,,,,,0
-la:인천 강화군/초지진,local,초지진,인천 강화군,fortress,37.6249,126.5121,https://www.ganghwa.go.kr/open_content/tour/tour/tourInfoDetail.do?tour_seq=92&amp=&tourdiv=eight&amp=&pgno=2,True,khs,13-0002250000000-23,,,,,media/p/3bf9e35c851d.webp,1
-la:인천 강화군/연미정,local,연미정,인천 강화군,heritage,37.7589,126.504,https://www.ganghwa.go.kr/open_content/tour/tour/tourInfoDetail.do?tour_seq=67&tourdiv=eight,True,,,,,,,,0
+la:인천 강화군/초지진,local,초지진,인천 강화군,fortress,37.6249,126.5121,https://www.ganghwa.go.kr/open_content/tour/tour/tourInfoDetail.do?tour_seq=92&amp=&tourdiv=eight&amp=&pgno=2,True,tourapi+khs,13-0002250000000-23,,,128030,1.96,media/p/88b4de9d1c80.webp,2
+la:인천 강화군/연미정,local,연미정,인천 강화군,heritage,37.7589,126.504,https://www.ganghwa.go.kr/open_content/tour/tour/tourInfoDetail.do?tour_seq=67&tourdiv=eight,True,tourapi,,,,129610,1.49,,0
 la:인천 옹진군/콩돌 해안,local,콩돌 해안,인천 옹진군,beach,37.91,124.63,https://www.ongjin.go.kr/open_content/tour/thema/seaside.jsp?act=detail&loc_seq=137&order=view,True,municipal,,,,,,,0
 la:인천 옹진군/굴업도 해변,local,굴업도 해변,인천 옹진군,beach,37.1867,125.9876,https://www.ongjin.go.kr/open_content/tour/locinfo/seaside.do?act=detail&loc_seq=116,True,municipal,,,,,,,0
 la:대구 중구/경상감영달성길,local,경상감영달성길,대구 중구,street,35.8688,128.595,https://www.jung.daegu.kr/new/culture/pages/tour/page.html?mc=0038,True,,,,,,,,0
-la:대구 중구/서문시장,local,서문시장,대구 중구,market,35.8715,128.581,https://thegoodnight.daegu.go.kr/en/community/community_01.asp?bcate=&board_id=1&gotoPage=138&idx=1493&menu=&mode=cont&snm=&srch_Flag=&srch_Word=&subchk=,True,municipal+wikidata,,Q624174,서문시장,,,media/p/ee11d03e4bfd.webp,1
-la:대구 동구/동화사,local,동화사,대구 동구,temple,35.9967,128.6963,https://dong.daegu.kr/tour/contents.do?mid=0101030100,False,municipal+wikidata,,Q623815,동화사,,0.81,media/p/a86ec2e1c44f.webp,1
+la:대구 중구/서문시장,local,서문시장,대구 중구,market,35.8715,128.581,https://thegoodnight.daegu.go.kr/en/community/community_01.asp?bcate=&board_id=1&gotoPage=138&idx=1493&menu=&mode=cont&snm=&srch_Flag=&srch_Word=&subchk=,True,municipal+tourapi+wikidata,,Q624174,서문시장,132532,0.29,media/p/ee11d03e4bfd.webp,1
+la:대구 동구/동화사,local,동화사,대구 동구,temple,35.9967,128.6963,https://dong.daegu.kr/tour/contents.do?mid=0101030100,False,municipal+tourapi+wikidata,,Q623815,동화사,127659,0.9,media/p/5ff25f23b34d.webp,2
 la:대구 동구/팔공산 케이블카,local,팔공산 케이블카,대구 동구,skybridge,35.9955,128.6925,https://dong.daegu.kr/tour/contents.do?mid=0101040000,False,,,,,,,,0
-la:대구 서구/이현공원,local,이현공원,대구 서구,park,35.8705,128.5545,http://dgs.go.kr/tour/main.do,False,municipal,,,,,,,0
+la:대구 서구/이현공원,local,이현공원,대구 서구,park,35.8705,128.5545,http://dgs.go.kr/tour/main.do,False,municipal+tourapi,,,,2744481,1.02,media/p/9e29212e936a.webp,1
 la:대구 북구/옻골문화공원,local,옻골문화공원,대구 북구,hanok,35.9498,128.6637,https://www.buk.daegu.kr/tour/index.do?menu_id=00000334,True,municipal,,,,,,,0
 la:대구 북구/운암지수변공원,local,운암지수변공원,대구 북구,lake,35.937,128.557,https://www.buk.daegu.kr/tour/index.do?menu_id=00000334,True,municipal,,,,,,,0
-la:대구 수성구/수성못,local,수성못,대구 수성구,lake,35.828,128.618,https://www.suseong.kr/tour/index.do?menu_id=00000994,True,municipal+wikidata,,Q55731190,수성못,,,,0
-la:대구 수성구/대구미술관,local,대구미술관,대구 수성구,museum,35.833,128.6642,https://www.suseong.kr/tour/index.do?menu_id=00001057,False,,,,,,,,0
-la:대구 달서구/이월드,local,이월드,대구 달서구,themepark,35.8533,128.566,https://dalseo.daegu.kr/tour/index.do?menu_id=00002882,True,municipal+wikidata,,Q12612274,이월드,,,,0
+la:대구 수성구/수성못,local,수성못,대구 수성구,lake,35.828,128.618,https://www.suseong.kr/tour/index.do?menu_id=00000994,True,municipal+tourapi+wikidata,,Q55731190,수성못,1115613,0.05,media/p/96d0575bb5e3.webp,1
+la:대구 수성구/대구미술관,local,대구미술관,대구 수성구,museum,35.833,128.6642,https://www.suseong.kr/tour/index.do?menu_id=00001057,False,tourapi,,,,1856967,1.13,media/p/e2c1591c40ff.webp,1
+la:대구 달서구/이월드,local,이월드,대구 달서구,themepark,35.8533,128.566,https://dalseo.daegu.kr/tour/index.do?menu_id=00002882,True,municipal+tourapi+wikidata,,Q12612274,이월드,128627,0.2,,0
 la:대구 달서구/진천동 선사유적공원,local,진천동 선사유적공원,대구 달서구,heritage,35.8147,128.5262,https://dalseo.daegu.kr/tour/index.do?menu_id=01002684,True,,,,,,,,0
-la:대구 달성군/비슬산,local,비슬산,대구 달성군,mountain,35.687,128.514,https://www.dalseong.daegu.kr/index.do?menu_id=00001917,True,municipal+wikidata,,Q4917297,비슬산,,,media/p/33e9963a0cda.webp,1
+la:대구 달성군/비슬산,local,비슬산,대구 달성군,mountain,35.687,128.514,https://www.dalseong.daegu.kr/index.do?menu_id=00001917,True,municipal+tourapi+wikidata,,Q4917297,비슬산,125406,0.35,media/p/33e9963a0cda.webp,1
 la:대구 달성군/사문진 주막촌,local,사문진 주막촌,대구 달성군,lake,35.8225,128.4425,https://www.dalseong.daegu.kr/culture/index.do?menu_id=00001956,False,municipal,,,,,,,0
 la:대구 군위군/군위 아미타여래삼존 석굴,local,군위 아미타여래삼존 석굴,대구 군위군,cave,36.1176,128.6437,https://www.gunwi.go.kr/tour/page.do?parmCcbaKdcd=0&sortKwd=&srchKwd=&listType=&mnu_uid=646&chaNo=341&cmd=2&pageNo=1,True,municipal+wikidata,,Q12585990,군위_아미타여래삼존_석굴,,7.76,media/p/f2d76cf9d795.webp,1
 la:대구 군위군/위천수변테마공원,local,위천수변테마공원,대구 군위군,park,36.2395,128.5715,https://wcpark.gunwi.go.kr/,True,,,,,,,,0
 la:의정부시/행복로,local,행복로,의정부시,street,37.7385,127.045,https://www.ui4u.go.kr/tour/contents.do?mId=0103000000,True,,,,,,,,0
-la:의정부시/망월사,local,망월사,의정부시,temple,37.7108,127.0528,https://ui4u.go.kr/tour/contents.do?mId=0104000000,True,wikidata,,Q12594891,망월사_(의정부시),,2.85,,0
+la:의정부시/망월사,local,망월사,의정부시,temple,37.7108,127.0528,https://ui4u.go.kr/tour/contents.do?mId=0104000000,True,tourapi+wikidata,,Q12594891,망월사_(의정부시),4011877,0.42,,0
 la:계룡시/계룡산 천황봉,local,계룡산 천황봉,계룡시,mountain,36.3417,127.2056,https://gyeryong.go.kr/tour/html/sub04/040201.html,True,municipal,,,,,,,0
 la:홍천군/용소계곡,local,용소계곡,홍천군,valley,37.8386,128.0889,https://www.hongcheon.go.kr/tour/contents.do;jsessionid=BA53CD1E488964F833ABD3F420505EEB?key=1817,True,municipal,,,,,,,0
 la:홍천군/가리산,local,가리산,홍천군,mountain,37.82,128.04,https://www.hongcheon.go.kr/tour/selectTourCntntsWebView.do?tourNo=2675&pageUnit=1000&pageIndex=2&searchCnd=all&key=2035&ctgry=6&searchShowAt=Y,True,municipal,,,,,,,0
@@ -594,39 +594,39 @@ la:홍천군/수타사,local,수타사,홍천군,temple,37.7667,127.9097,https:/
 la:횡성군/횡성호수길,local,횡성호수길,횡성군,lake,37.5,128.06,https://www.hsg.go.kr/tour/contents.do?key=1361,True,municipal,,,,,,,0
 la:횡성군/풍수원성당,local,풍수원성당,횡성군,heritage,37.3706,127.9606,https://www.hsg.go.kr/tour/index.do,False,municipal,,,,,,,0
 la:영월군/청령포,local,청령포,영월군,heritage,37.2292,128.4658,https://www.yw.go.kr/tour/contents.do?key=559&ctgry=5,False,municipal,,,,,,,0
-la:영월군/장릉,local,장릉,영월군,heritage,37.1823,128.4668,https://www.yw.go.kr/tour/contents.do?key=559&ctgry=5,False,municipal+khs+wikidata,13-0001960000000-32,Q6786247,장릉_(조선_단종),,1.88,media/p/052ae65f5902.webp,2
-la:정선군/병방치 스카이워크,local,병방치 스카이워크,정선군,lookout,37.375,128.6417,https://www.jeongseon.go.kr/tour/jeongseontour/travelstory/byungbangchi,True,municipal,,,,,,,0
-la:정선군/화암동굴,local,화암동굴,정선군,cave,37.35,128.78,https://www.jeongseon.go.kr/tour/jeongseontour/travelstory/oneday,False,municipal+khs,16-0005570000000-51,,,,,media/p/24aca3261b1d.webp,1
-la:정선군/정선 아리랑시장,local,정선 아리랑시장,정선군,market,37.3797,128.6606,https://www.jeongseon.go.kr/tour/jeongseontour/travelstory/oneday,False,,,,,,,,0
+la:영월군/장릉,local,장릉,영월군,heritage,37.1823,128.4668,https://www.yw.go.kr/tour/contents.do?key=559&ctgry=5,False,municipal+tourapi+khs+wikidata,13-0001960000000-32,Q6786247,장릉_(조선_단종),3442721,1.73,media/p/090456141ba3.webp,3
+la:정선군/병방치 스카이워크,local,병방치 스카이워크,정선군,lookout,37.375,128.6417,https://www.jeongseon.go.kr/tour/jeongseontour/travelstory/byungbangchi,True,municipal+tourapi,,,,1842210,1.53,media/p/cfb585583fae.webp,1
+la:정선군/화암동굴,local,화암동굴,정선군,cave,37.35,128.78,https://www.jeongseon.go.kr/tour/jeongseontour/travelstory/oneday,False,municipal+tourapi+khs,16-0005570000000-51,,,128661,0.93,media/p/b4e8f59e2951.webp,2
+la:정선군/정선 아리랑시장,local,정선 아리랑시장,정선군,market,37.3797,128.6606,https://www.jeongseon.go.kr/tour/jeongseontour/travelstory/oneday,False,tourapi,,,,132003,0.38,media/p/aa633ed56dfd.webp,1
 la:철원군/고석정,local,고석정,철원군,valley,38.0094,127.2815,https://www.cwg.go.kr/tour/contents.do?key=1817,True,,,,,,,,0
 la:철원군/직탕폭포,local,직탕폭포,철원군,falls,38.016,127.235,https://www.cwg.go.kr/tour/contents.do?key=1817,True,,,,,,,,0
 la:철원군/노동당사,local,노동당사,철원군,heritage,38.153,127.223,https://www.cwg.go.kr/tour/index.do,False,,,,,,,,0
 la:화천군/딴산,local,딴산,화천군,park,38.109,127.7,https://tour.ihc.go.kr/hb/portal/sub01_02?mode=readForm&cont=look01&articleSeq=600142,True,,,,,,,,0
 la:화천군/화천 산천어축제장,local,화천 산천어축제장,화천군,lake,38.1055,127.708,http://tour.ihc.go.kr/hb/portal,True,,,,,,,,0
-la:양구군/양구 박수근미술관,local,양구 박수근미술관,양구군,museum,38.1213,127.9905,https://www.yanggu.go.kr/,True,municipal+wikidata,,Q16096559,박수근미술관,,,,0
+la:양구군/양구 박수근미술관,local,양구 박수근미술관,양구군,museum,38.1213,127.9905,https://www.yanggu.go.kr/,True,municipal+tourapi+wikidata,,Q16096559,박수근미술관,130493,2.89,media/p/bff784975d48.webp,1
 la:양구군/제4땅굴,local,제4땅굴,양구군,heritage,38.27,128.13,https://www.yanggu.go.kr/,False,,,,,,,,0
-la:양구군/펀치볼,local,펀치볼,양구군,lookout,38.28,128.11,https://www.yanggu.go.kr/,False,,,,,,,,0
+la:양구군/펀치볼,local,펀치볼,양구군,lookout,38.28,128.11,https://www.yanggu.go.kr/,False,tourapi,,,,2742118,2.38,,0
 la:고성군/통일전망대,local,통일전망대,고성군,lookout,38.5504,128.3573,https://www.gwgs.go.kr/tour/index.do,True,,,,,,,,0
-la:고성군/화진포,local,화진포,고성군,lake,38.4707,128.4303,https://www.gwgs.go.kr/tour/index.do,True,,,,,,,,0
+la:고성군/화진포,local,화진포,고성군,lake,38.4707,128.4303,https://www.gwgs.go.kr/tour/index.do,True,tourapi,,,,4069125,0.12,media/p/bf5bac03c617.webp,1
 la:고성군/DMZ박물관,local,DMZ박물관,고성군,museum,38.5493,128.365,https://www.gwgs.go.kr/tour/index.do,True,,,,,,,,0
-la:전주시/오목대,local,오목대,전주시,heritage,35.8115,127.153,https://www.jeonju.go.kr/qrcode/107.jsp?landingurl=107,True,municipal,,,,,,,0
-la:전주시/전주 남부시장,local,전주 남부시장,전주시,market,35.812,127.145,https://jeonju.go.kr/index.9is?contentUid=9be517a74f72e96b014f82f9a7fb0e5a&subPath=,True,,,,,,,,0
-la:전주시/경기전,local,경기전,전주시,heritage,35.815,127.15,https://tour.jeonju.go.kr/index.jeonju?menuCd=DOM_000000112002012000,False,municipal+khs,13-0003390000000-35,,,,,media/p/a636cdad5229.webp,1
-la:군산시/군산 근대역사박물관,local,군산 근대역사박물관,군산시,museum,35.993,126.715,https://tour.gunsan.go.kr/tour/m2096/view/305395,True,municipal,,,,,,,0
-la:군산시/은파호수공원,local,은파호수공원,군산시,lake,35.956,126.67,https://www.gunsan.go.kr/tour/m2328,True,municipal,,,,,,,0
-la:군산시/경암동 철길마을,local,경암동 철길마을,군산시,street,35.983,126.72,https://tour.gunsan.go.kr/tour/m2237,False,municipal,,,,,,,0
+la:전주시/오목대,local,오목대,전주시,heritage,35.8115,127.153,https://www.jeonju.go.kr/qrcode/107.jsp?landingurl=107,True,municipal+tourapi,,,,126621,0.35,media/p/8a539e2addc5.webp,1
+la:전주시/전주 남부시장,local,전주 남부시장,전주시,market,35.812,127.145,https://jeonju.go.kr/index.9is?contentUid=9be517a74f72e96b014f82f9a7fb0e5a&subPath=,True,tourapi,,,,132326,0.24,,0
+la:전주시/경기전,local,경기전,전주시,heritage,35.815,127.15,https://tour.jeonju.go.kr/index.jeonju?menuCd=DOM_000000112002012000,False,municipal+tourapi+khs,13-0003390000000-35,,,147656,0.09,media/p/709493dedc5f.webp,2
+la:군산시/군산 근대역사박물관,local,군산 근대역사박물관,군산시,museum,35.993,126.715,https://tour.gunsan.go.kr/tour/m2096/view/305395,True,municipal+tourapi,,,,1684836,0.35,,0
+la:군산시/은파호수공원,local,은파호수공원,군산시,lake,35.956,126.67,https://www.gunsan.go.kr/tour/m2328,True,municipal+tourapi,,,,126322,1.71,media/p/7b9a942196ba.webp,1
+la:군산시/경암동 철길마을,local,경암동 철길마을,군산시,street,35.983,126.72,https://tour.gunsan.go.kr/tour/m2237,False,municipal+tourapi,,,,2605528,1.47,,0
 la:익산시/왕궁리 유적,local,왕궁리 유적,익산시,heritage,35.99,127.06,https://www.iksan.go.kr/tour/index.iksan?menuCd=DOM_000005905001004000,True,khs,13-0004080000000-35,,,,,media/p/eabe4fb942d7.webp,1
 la:익산시/익산 이상한교도소,local,익산 이상한교도소,익산시,themepark,36.08,127.09,https://www.iksan.go.kr/strange,True,municipal,,,,,,,0
-la:익산시/미륵사지,local,미륵사지,익산시,heritage,36.013,127.03,https://www.iksan.go.kr/tour,False,municipal+khs,13-0001500000000-35,,,,,media/p/897ba3a34952.webp,1
-la:정읍시/내장산,local,내장산,정읍시,mountain,35.489,126.889,https://www.jeongeup.go.kr/culture/index.jeongeup?menuCd=DOM_000000601009010000,True,municipal+wikidata,,Q626648,내장산,,,media/p/822d7f59f45a.webp,1
+la:익산시/미륵사지,local,미륵사지,익산시,heritage,36.013,127.03,https://www.iksan.go.kr/tour,False,municipal+tourapi+khs,13-0001500000000-35,,,127977,0.09,media/p/73c263edcab8.webp,2
+la:정읍시/내장산,local,내장산,정읍시,mountain,35.489,126.889,https://www.jeongeup.go.kr/culture/index.jeongeup?menuCd=DOM_000000601009010000,True,municipal+tourapi+wikidata,,Q626648,내장산,1626149,1.11,media/p/a6b7b05701f1.webp,2
 la:정읍시/정읍사 문화공원,local,정읍사 문화공원,정읍시,park,35.556,126.865,https://www.jeongeup.go.kr/culture/board/list.jeongeup?menuCd=DOM_000000601003000000&boardId=BBS_0000001&categoryCode2=&categoryCode3=AA03,False,,,,,,,,0
 la:김제시/벽골제,local,벽골제,김제시,heritage,35.744,126.8,https://www.gimje.go.kr/tour/index.gimje?menuCd=DOM_000000301001000000,True,municipal+wikidata,,Q12598151,벽골제,,5.04,,0
-la:김제시/금산사,local,금산사,김제시,temple,35.7172,127.0517,https://www.gimje.go.kr/tour/index.gimje,False,municipal+wikidata,,Q489528,금산사,,0.64,media/p/d3dc840fc2af.webp,1
+la:김제시/금산사,local,금산사,김제시,temple,35.7172,127.0517,https://www.gimje.go.kr/tour/index.gimje,False,municipal+tourapi+wikidata,,Q489528,금산사,126339,0.63,media/p/c88d86a26f10.webp,2
 la:완주군/위봉폭포,local,위봉폭포,완주군,falls,35.8826,127.2447,https://www.wanju.go.kr/planweb/board/view.9is?dataUid=3989feeb22d74d86a530cbc4f2e134ca&contentUid=ff8080818c5d9e6d018ca46554ef68a8&boardUid=ff8080818cc8d9ca018cc96363d8063b,True,municipal,,,,,,,0
-la:완주군/송광사,local,송광사,완주군,temple,35.865,127.229,https://www.wanju.go.kr/tour,False,municipal,,,,,,,0
+la:완주군/송광사,local,송광사,완주군,temple,35.865,127.229,https://www.wanju.go.kr/tour,False,municipal+tourapi,,,,126333,2.42,media/p/6538e7e7f90d.webp,1
 la:완주군/대아수목원,local,대아수목원,완주군,park,35.91,127.29,https://www.wanju.go.kr/tour,False,municipal,,,,,,,0
-la:진안군/마이산,local,마이산,진안군,mountain,35.7547,127.4245,https://tour.jinan.go.kr/sub_1/?p=5&n=1,True,khs+wikidata,15-0000120000000-35,Q562938,마이산,,,media/p/6a81e74579a3.webp,2
-la:진안군/마이산 탑사,local,마이산 탑사,진안군,temple,35.7525,127.4261,https://www.jinan.go.kr/index.jinan?menuCd=DOM_000000104006001000,False,wikidata,,Q7684827,,,,media/p/74e119f0cf57.webp,1
+la:진안군/마이산,local,마이산,진안군,mountain,35.7547,127.4245,https://tour.jinan.go.kr/sub_1/?p=5&n=1,True,tourapi+khs+wikidata,15-0000120000000-35,Q562938,마이산,128974,1.2,media/p/6a81e74579a3.webp,2
+la:진안군/마이산 탑사,local,마이산 탑사,진안군,temple,35.7525,127.4261,https://www.jinan.go.kr/index.jinan?menuCd=DOM_000000104006001000,False,tourapi+wikidata,,Q7684827,,128972,1.5,media/p/920b3806f09a.webp,2
 la:무주군/덕유산 향적봉,local,덕유산 향적봉,무주군,mountain,35.8597,127.7461,https://tour.muju.go.kr/tour/selectTourCntntsDetail.do?key=129&ctgryNo=8&tourNo=133,True,,,,,,,,0
 la:무주군/적상산,local,적상산,무주군,mountain,35.9363,127.7364,https://tour.muju.go.kr/tour/selectTourCntntsDetail.do?key=129&ctgryNo=8&tourNo=131,True,municipal+wikidata,,Q8533740,적상산,,,,0
 la:무주군/구천동 계곡,local,구천동 계곡,무주군,valley,35.89,127.78,https://tour.muju.go.kr/tour/contents.do?key=73,True,municipal,,,,,,,0
@@ -635,69 +635,69 @@ la:장수군/장안산,local,장안산,장수군,mountain,35.6114,127.6699,https
 la:장수군/방화동가족휴가촌,local,방화동가족휴가촌,장수군,park,35.59,127.685,https://www.jangsu.go.kr/tour/index.jangsu?menuCd=DOM_000000402000000000,True,municipal,,,,,,,0
 la:임실군/옥정호,local,옥정호,임실군,lake,35.67,127.095,https://tour.imsil.go.kr/?imsil=1O1O1O0,True,municipal,,,,,,,0
 la:임실군/임실치즈테마파크,local,임실치즈테마파크,임실군,themepark,35.6076,127.2864,https://tour.imsil.go.kr/?imsil=2O3O1O2,True,municipal+wikidata,,Q55733959,임실치즈테마파크,,,,0
-la:임실군/오수의견공원,local,오수의견공원,임실군,park,35.5455,127.327,https://tour.imsil.go.kr/?imsil=1O1O11O,True,,,,,,,,0
+la:임실군/오수의견공원,local,오수의견공원,임실군,park,35.5455,127.327,https://tour.imsil.go.kr/?imsil=1O1O11O,True,tourapi,,,,1590210,0.51,media/p/5cc2464bf77d.webp,1
 la:순창군/순창전통고추장민속마을,local,순창전통고추장민속마을,순창군,hanok,35.379,127.13,http://oldtour.sunchang.go.kr/board/view.sunchang?boardId=tour_beauty&menuCd=DOM_000001702001005000&startPage=1&dataSid=27007&mcode=01,True,,,,,,,,0
 la:순창군/강천산군립공원,local,강천산군립공원,순창군,valley,35.469,127.014,https://www.sunchang.go.kr/gangcheonsan/,True,municipal,,,,,,,0
-la:함평군/함평 엑스포공원,local,함평 엑스포공원,함평군,park,35.0396,126.5236,https://www.hampyeong.go.kr/pg/Hampyeong8List.do?tour_category=tourist&pageId=tour10,False,municipal,,,,,,,0
-la:함평군/함평천지전통시장,local,함평천지전통시장,함평군,market,35.0657,126.517,https://www.hampyeong.go.kr/pg/Hampyeong8List.do?tour_category=tourist&pageId=tour10,False,,,,,,,,0
+la:함평군/함평 엑스포공원,local,함평 엑스포공원,함평군,park,35.0396,126.5236,https://www.hampyeong.go.kr/pg/Hampyeong8List.do?tour_category=tourist&pageId=tour10,False,municipal+tourapi,,,,3014236,1.65,,0
+la:함평군/함평천지전통시장,local,함평천지전통시장,함평군,market,35.0657,126.517,https://www.hampyeong.go.kr/pg/Hampyeong8List.do?tour_category=tourist&pageId=tour10,False,tourapi,,,,132274,0.59,media/p/c274e1d41222.webp,1
 la:영광군/백수해안도로,local,백수해안도로,영광군,beach,35.3,126.4,https://www.yeonggwang.go.kr/subpage/?site=tour_2019&mn=7379,True,municipal,,,,,,,0
-la:영광군/법성포,local,법성포,영광군,lake,35.3715,126.4745,https://tour.yeonggwang.go.kr/,False,municipal+wikidata,,Q12598049,법성포,,,,0
+la:영광군/법성포,local,법성포,영광군,lake,35.3715,126.4745,https://tour.yeonggwang.go.kr/,False,municipal+tourapi+wikidata,,Q12598049,법성포,4058627,2.76,media/p/e752dd26a3b8.webp,1
 la:신안군/퍼플교,local,퍼플교,신안군,skybridge,34.959,126.013,https://www.shinan.go.kr/home/tour/island_tour/anjwa/place/place_02/,True,municipal,,,,,,,0
-la:신안군/홍도,local,홍도,신안군,island,34.683,125.206,https://www.shinan.go.kr/home/tour/theme_tour/healing/healing_02,True,municipal+wikidata,,Q490430,홍도,,,media/p/c78a08b3e356.webp,1
-la:신안군/흑산도,local,흑산도,신안군,island,34.685,125.435,https://www.shinan.go.kr/home/tour/island_tour/heuksan/page.wscms,True,municipal+wikidata,,Q478199,흑산도,,,media/p/6b2eab5a9dbd.webp,1
-la:김천시/직지사,local,직지사,김천시,temple,36.1263,128.0095,http://work.gc.go.kr/culture/page.htm?mnu_siteid=tour&mnu_uid=1136,False,wikidata,,Q625286,직지사,,1.19,media/p/ebc36e1da011.webp,1
-la:김천시/연화지,local,연화지,김천시,lake,36.1255,128.116,http://work.gc.go.kr/culture/page.htm?mnu_siteid=tour&mnu_uid=1136,False,,,,,,,,0
-la:안동시/하회마을,local,하회마을,안동시,hanok,36.539,128.5185,https://www.andong.go.kr/portal/contents.do?mId=0612040000,False,municipal+wikidata,,Q45865,안동_하회마을,,0.21,media/p/66ca0a65711b.webp,1
-la:안동시/월영교,local,월영교,안동시,lake,36.584,128.7766,https://www.andong.go.kr/portal/contents.do?mId=0612040000,False,wikidata,,Q12609478,월영교,,,media/p/33519c20bffc.webp,1
-la:안동시/봉정사,local,봉정사,안동시,temple,36.6562,128.6925,https://www.andong.go.kr/portal/contents.do?mId=0612040000,False,municipal+wikidata,,Q623978,봉정사,,,media/p/54cbde91dc49.webp,1
-la:구미시/금오산,local,금오산,구미시,mountain,36.11,128.318,https://www.gumi.go.kr/tour/main.do,False,municipal+wikidata,,Q5554878,금오산_(경북),,,media/p/46e9491dbdfc.webp,1
-la:영주시/부석사,local,부석사,영주시,temple,36.998,128.687,https://www.yeongju.go.kr/img/tour2017/ctn/guideMap_20250523.pdf,True,wikidata,,Q3540839,부석사,,0.1,media/p/c2b21076a513.webp,1
-la:영주시/소수서원,local,소수서원,영주시,heritage,36.9317,128.5792,https://www.yeongju.go.kr/img/tour2017/ctn/guideMap_20250523.pdf,True,khs+wikidata,13-0000550000000-37,Q625586,영주_소수서원,,0.69,media/p/14b90c4922eb.webp,2
+la:신안군/홍도,local,홍도,신안군,island,34.683,125.206,https://www.shinan.go.kr/home/tour/theme_tour/healing/healing_02,True,municipal+tourapi+wikidata,,Q490430,홍도,128703,1.41,media/p/eaf9988cb351.webp,2
+la:신안군/흑산도,local,흑산도,신안군,island,34.685,125.435,https://www.shinan.go.kr/home/tour/island_tour/heuksan/page.wscms,True,municipal+tourapi+wikidata,,Q478199,흑산도,126301,0.73,media/p/bae5e5539121.webp,2
+la:김천시/직지사,local,직지사,김천시,temple,36.1263,128.0095,http://work.gc.go.kr/culture/page.htm?mnu_siteid=tour&mnu_uid=1136,False,tourapi+wikidata,,Q625286,직지사,126155,1.38,media/p/c9ceb09c0ed6.webp,2
+la:김천시/연화지,local,연화지,김천시,lake,36.1255,128.116,http://work.gc.go.kr/culture/page.htm?mnu_siteid=tour&mnu_uid=1136,False,tourapi,,,,2709541,2.56,media/p/d63fa2759589.webp,1
+la:안동시/하회마을,local,하회마을,안동시,hanok,36.539,128.5185,https://www.andong.go.kr/portal/contents.do?mId=0612040000,False,municipal+tourapi+wikidata,,Q45865,안동_하회마을,1871081,0.1,media/p/66ca0a65711b.webp,1
+la:안동시/월영교,local,월영교,안동시,lake,36.584,128.7766,https://www.andong.go.kr/portal/contents.do?mId=0612040000,False,tourapi+wikidata,,Q12609478,월영교,988449,1.62,media/p/981c39ed4c43.webp,2
+la:안동시/봉정사,local,봉정사,안동시,temple,36.6562,128.6925,https://www.andong.go.kr/portal/contents.do?mId=0612040000,False,municipal+tourapi+wikidata,,Q623978,봉정사,126158,2.66,media/p/38f23eed56c6.webp,2
+la:구미시/금오산,local,금오산,구미시,mountain,36.11,128.318,https://www.gumi.go.kr/tour/main.do,False,municipal+tourapi+wikidata,,Q5554878,금오산_(경북),3549137,0.26,media/p/46e9491dbdfc.webp,1
+la:영주시/부석사,local,부석사,영주시,temple,36.998,128.687,https://www.yeongju.go.kr/img/tour2017/ctn/guideMap_20250523.pdf,True,tourapi+wikidata,,Q3540839,부석사,127669,0.05,media/p/5ff5323075f3.webp,2
+la:영주시/소수서원,local,소수서원,영주시,heritage,36.9317,128.5792,https://www.yeongju.go.kr/img/tour2017/ctn/guideMap_20250523.pdf,True,tourapi+khs+wikidata,13-0000550000000-37,Q625586,영주_소수서원,126201,0.72,media/p/a9ec4efa0c40.webp,3
 la:영주시/소백산 비로봉,local,소백산 비로봉,영주시,mountain,36.956,128.485,https://www.yeongju.go.kr/open_content/tour/index.do,False,,,,,,,,0
 la:영천시/보현산천문대,local,보현산천문대,영천시,lookout,36.1645,128.975,https://www.yc.go.kr/star/contents.do?mId=0401020000,False,wikidata,,Q20947988,보현산천문대,,,,0
 la:상주시/경천섬,local,경천섬,상주시,park,36.4249,128.2503,https://www.sangju.go.kr/tour/sights/detail.tc?mn=4001&pageSeq=2892&paramIdx=645,True,,,,,,,,0
 la:상주시/공검지,local,공검지,상주시,lake,36.4663,128.1718,https://www.sangju.go.kr/tour/main.tc,True,municipal,,,,,,,0
 la:문경시/문경새재 제1관문,local,문경새재 제1관문,문경시,fortress,36.766,128.099,https://www.gbmg.go.kr/tour/contents.do?mId=0502020100,True,,,,,,,,0
 la:문경시/새재계곡,local,새재계곡,문경시,valley,36.78,128.086,https://www.gbmg.go.kr/tour/contents.do?mId=0201010000,True,,,,,,,,0
-la:경산시/갓바위,local,갓바위,경산시,mountain,35.9976,128.7091,https://www.gbgs.go.kr/,False,wikidata,,Q5526956,경산_팔공산_관봉_석조여래좌상,,3.02,media/p/33434d405782.webp,1
+la:경산시/갓바위,local,갓바위,경산시,mountain,35.9976,128.7091,https://www.gbgs.go.kr/,False,tourapi+wikidata,,Q5526956,경산_팔공산_관봉_석조여래좌상,126019,2.94,media/p/d95186e35c69.webp,2
 la:경산시/반곡지,local,반곡지,경산시,lake,35.8186,128.8147,https://www.gbgs.go.kr/,False,,,,,,,,0
 la:의성군/문소루,local,문소루,의성군,fortress,36.3524,128.6965,https://www.usc.go.kr/tour/page.do?mnu_uid=2165&code_uid=1067&pageSize=12,True,municipal,,,,,,,0
-la:청송군/소헌공원,local,소헌공원,청송군,park,36.4358,129.0575,https://www.cs.go.kr/tour/00004558/00004581/00004692.web,True,municipal,,,,,,,0
-la:청송군/주왕산,local,주왕산,청송군,mountain,36.39,129.17,https://www.cs.go.kr/,False,municipal+wikidata,,Q494689,주왕산국립공원,,,media/p/d94b3c6a5aec.webp,1
+la:청송군/소헌공원,local,소헌공원,청송군,park,36.4358,129.0575,https://www.cs.go.kr/tour/00004558/00004581/00004692.web,True,municipal+tourapi,,,,2708741,0.33,media/p/ac14da072a27.webp,1
+la:청송군/주왕산,local,주왕산,청송군,mountain,36.39,129.17,https://www.cs.go.kr/,False,municipal+tourapi+wikidata,,Q494689,주왕산국립공원,1944365,2.38,media/p/d94b3c6a5aec.webp,1
 la:영양군/일월산,local,일월산,영양군,mountain,36.9,129.195,https://www.yyg.go.kr/toureng/tourist_attraction,True,,,,,,,,0
-la:영덕군/삼사해상공원,local,삼사해상공원,영덕군,park,36.362,129.398,https://tour.yd.go.kr/kor/sight/sightView.aspx?idx=254&MC=205000,True,,,,,,,,0
+la:영덕군/삼사해상공원,local,삼사해상공원,영덕군,park,36.362,129.398,https://tour.yd.go.kr/kor/sight/sightView.aspx?idx=254&MC=205000,True,tourapi,,,,126143,1.64,media/p/681d7bb5af5b.webp,1
 la:영덕군/경정해수욕장,local,경정해수욕장,영덕군,beach,36.529,129.431,https://tour.yd.go.kr/kor/sight/sightView.aspx?idx=246&MC=202004,True,,,,,,,,0
 la:청도군/운문댐,local,운문댐,청도군,lake,35.685,128.943,https://www.cheongdo.go.kr/open.content/english/attraction/eastern.part/unmun.dam/,True,,,,,,,,0
 la:청도군/운문사,local,운문사,청도군,temple,35.6575,128.9658,https://www.cheongdo.go.kr/open.content/ko/cheongdo/history/unmun/,False,municipal+wikidata,,Q7897126,운문사,,0.68,media/p/78574b1d15b6.webp,1
-la:고령군/지산동 고분군,local,지산동 고분군,고령군,heritage,35.734,128.263,http://tour.goryeong.go.kr/kor/heritage/page.html?mc=29&mode=view&c_idx=41&start=&key=c_theme&keyword=,True,municipal+khs,13-0000790000000-37,,,,,media/p/873ff83cb387.webp,1
-la:고령군/대가야박물관,local,대가야박물관,고령군,museum,35.7345,128.26,http://tour.goryeong.go.kr/kor/page.html?mc=7&mode=view&c_idx=62&start=&key=c_category&keyword=,True,municipal,,,,,,,0
-la:성주군/성산동 고분군,local,성산동 고분군,성주군,heritage,35.914,128.29,https://sj.go.kr/gumsu/page.do?cmd=2&code_uid=&code_uid=124&con_uid=2832&mnu_uid=2548&pageNo=&srchCode=0&srchKwd=,True,khs,13-0000860000000-37,,,,,media/p/3ac53b9f889a.webp,1
-la:성주군/성밖숲,local,성밖숲,성주군,park,35.919,128.283,https://sj.go.kr/tour/page.do?mnu_uid=3739,False,municipal,,,,,,,0
-la:칠곡군/칠곡호국평화기념관,local,칠곡호국평화기념관,칠곡군,museum,35.994,128.401,http://chppm.chilgok.go.kr/open_content/main_page/,True,,,,,,,,0
+la:고령군/지산동 고분군,local,지산동 고분군,고령군,heritage,35.734,128.263,http://tour.goryeong.go.kr/kor/heritage/page.html?mc=29&mode=view&c_idx=41&start=&key=c_theme&keyword=,True,municipal+tourapi+khs,13-0000790000000-37,,,128038,1.22,media/p/c6804a6a5e2f.webp,2
+la:고령군/대가야박물관,local,대가야박물관,고령군,museum,35.7345,128.26,http://tour.goryeong.go.kr/kor/page.html?mc=7&mode=view&c_idx=62&start=&key=c_category&keyword=,True,municipal+tourapi,,,,130099,1.28,media/p/c5e2d79786c9.webp,1
+la:성주군/성산동 고분군,local,성산동 고분군,성주군,heritage,35.914,128.29,https://sj.go.kr/gumsu/page.do?cmd=2&code_uid=&code_uid=124&con_uid=2832&mnu_uid=2548&pageNo=&srchCode=0&srchKwd=,True,tourapi+khs,13-0000860000000-37,,,3444817,1.11,media/p/3ac53b9f889a.webp,1
+la:성주군/성밖숲,local,성밖숲,성주군,park,35.919,128.283,https://sj.go.kr/tour/page.do?mnu_uid=3739,False,municipal+tourapi,,,,1621189,0.47,media/p/3526d2a21380.webp,1
+la:칠곡군/칠곡호국평화기념관,local,칠곡호국평화기념관,칠곡군,museum,35.994,128.401,http://chppm.chilgok.go.kr/open_content/main_page/,True,tourapi,,,,2357984,2.67,media/p/eacacf709282.webp,1
 la:칠곡군/다부동전적기념관,local,다부동전적기념관,칠곡군,museum,36.073,128.556,https://www.chilgok.go.kr,False,,,,,,,,0
 la:예천군/회룡포,local,회룡포,예천군,lake,36.6262,128.356,https://www.ycg.kr/open.content/tour/travel/yecheon/hoelyongpo/,True,municipal,,,,,,,0
 la:예천군/용문사,local,용문사,예천군,temple,36.729,128.26,https://ycg.kr/open.content/tour/travel/yecheon/yongmunsa/,True,municipal,,,,,,,0
 la:예천군/선몽대,local,선몽대,예천군,hanok,36.658,128.43,https://ycg.kr/open.content/tour/travel/yecheon/seonmongdae/,True,municipal,,,,,,,0
 la:봉화군/분천산타마을,local,분천산타마을,봉화군,themepark,36.944,128.964,https://www.bonghwa.go.kr/open.content/tour/tour.info/santa.town/,True,municipal,,,,,,,0
-la:봉화군/청량사,local,청량사,봉화군,temple,36.7984,128.9086,https://www.bonghwa.go.kr/open.content/tour/tour.info/theme.tour/,False,,,,,,,,0
-la:울진군/성류굴,local,성류굴,울진군,cave,36.9667,129.4083,https://www.uljin.go.kr/cyber/trip/html/theme_0201.html,True,municipal+khs+wikidata,16-0001550000000-37,Q12601947,성류굴,,,media/p/c311f43283f1.webp,2
+la:봉화군/청량사,local,청량사,봉화군,temple,36.7984,128.9086,https://www.bonghwa.go.kr/open.content/tour/tour.info/theme.tour/,False,tourapi,,,,126173,1.35,,0
+la:울진군/성류굴,local,성류굴,울진군,cave,36.9667,129.4083,https://www.uljin.go.kr/cyber/trip/html/theme_0201.html,True,municipal+tourapi+khs+wikidata,16-0001550000000-37,Q12601947,성류굴,126113,2.8,media/p/50f7670a1ad4.webp,3
 la:울진군/후포등대,local,후포등대,울진군,lighthouse,36.6789,129.4586,https://www.uljin.go.kr/cyber/trip/html/theme_0403.html,True,municipal,,,,,,,0
-la:울진군/죽변등대,local,죽변등대,울진군,lighthouse,37.0555,129.4235,https://www.uljin.go.kr/tour/index.uljin?menuCd=DOM_000000201001004000,False,,,,,,,,0
-la:울릉군/저동항,local,저동항,울릉군,lighthouse,37.4912,130.9122,http://ulnew.ulleung.go.kr/ko/page.htm?md=view&mnu_uid=1525&tcg_uid=104&tcg_uids=104&srchColumn=&srchKeyword=&pageno=4&tvl_uid=890,True,,,,,,,,0
+la:울진군/죽변등대,local,죽변등대,울진군,lighthouse,37.0555,129.4235,https://www.uljin.go.kr/tour/index.uljin?menuCd=DOM_000000201001004000,False,tourapi,,,,129173,0.54,media/p/fec719d680a2.webp,1
+la:울릉군/저동항,local,저동항,울릉군,lighthouse,37.4912,130.9122,http://ulnew.ulleung.go.kr/ko/page.htm?md=view&mnu_uid=1525&tcg_uid=104&tcg_uids=104&srchColumn=&srchKeyword=&pageno=4&tvl_uid=890,True,tourapi,,,,1506145,0.59,media/p/d138b081e03c.webp,1
 la:울릉군/독도전망대,local,독도전망대,울릉군,lookout,37.4895,130.913,http://ulnew.ulleung.go.kr/tour/page.htm?mnu_uid=1958,False,,,,,,,,0
-la:울릉군/관음도,local,관음도,울릉군,island,37.5228,130.9178,http://ulnew.ulleung.go.kr/tour/page.htm?mnu_uid=2055,False,wikidata,,Q10855441,관음도,,,media/p/891e5bcb5653.webp,1
-la:진주시/진주성,local,진주성,진주시,fortress,35.1894,128.0803,http://tour.jinju.go.kr/01tour/SIGHT001.jsp,True,khs+wikidata,13-0001180000000-38,Q12618350,진주성,,0.64,media/p/8dec628fd663.webp,2
-la:진주시/진양호,local,진양호,진주시,lake,35.159,128.044,https://www.jinju.go.kr/02232/02244.web?amode=view&idx=622,False,municipal+wikidata,,Q484071,진양호,,1.83,media/p/d9f2caffa708.webp,1
-la:통영시/통영케이블카,local,통영케이블카,통영시,skybridge,34.8205,128.418,https://www.tongyeong.go.kr/eng/02802/02833/02843.web?amode=view&idx=79,True,,,,,,,,0
+la:울릉군/관음도,local,관음도,울릉군,island,37.5228,130.9178,http://ulnew.ulleung.go.kr/tour/page.htm?mnu_uid=2055,False,tourapi+wikidata,,Q10855441,관음도,2616077,2.25,media/p/fde5c5f8e670.webp,2
+la:진주시/진주성,local,진주성,진주시,fortress,35.1894,128.0803,http://tour.jinju.go.kr/01tour/SIGHT001.jsp,True,tourapi+khs+wikidata,13-0001180000000-38,Q12618350,진주성,126833,0.03,media/p/0947258dee7f.webp,3
+la:진주시/진양호,local,진양호,진주시,lake,35.159,128.044,https://www.jinju.go.kr/02232/02244.web?amode=view&idx=622,False,municipal+tourapi+wikidata,,Q484071,진양호,128672,1.82,media/p/1fd66b6cdbe4.webp,2
+la:통영시/통영케이블카,local,통영케이블카,통영시,skybridge,34.8205,128.418,https://www.tongyeong.go.kr/eng/02802/02833/02843.web?amode=view&idx=79,True,tourapi,,,,533874,0.93,media/p/3e6ee75374e9.webp,1
 la:김해시/봉황동유적,local,봉황동유적,김해시,heritage,35.2262,128.8772,https://www.gimhae.go.kr/02597.web?amode=view&idx=285,True,municipal+khs,13-0000020000000-38,,,,,media/p/be395af94e36.webp,1
-la:밀양시/영남루,local,영남루,밀양시,heritage,35.4935,128.7455,https://www.miryang.go.kr/tur/EgovTourDetail.do?nmtIdx=46&amp=&mnNo=10302120000,True,municipal+wikidata,,Q8052469,영남루,,0.93,media/p/1cb213fd0122.webp,1
-la:밀양시/표충사,local,표충사,밀양시,temple,35.544,128.977,https://www.miryang.go.kr/tur/index.do?mnNo=10302010000,True,municipal+wikidata,,Q7263134,천황산_표충사_일원,,1.98,media/p/6163563fdb2b.webp,1
+la:밀양시/영남루,local,영남루,밀양시,heritage,35.4935,128.7455,https://www.miryang.go.kr/tur/EgovTourDetail.do?nmtIdx=46&amp=&mnNo=10302120000,True,municipal+tourapi+wikidata,,Q8052469,영남루,126206,0.89,media/p/038f10e549f4.webp,2
+la:밀양시/표충사,local,표충사,밀양시,temple,35.544,128.977,https://www.miryang.go.kr/tur/index.do?mnNo=10302010000,True,municipal+tourapi+wikidata,,Q7263134,천황산_표충사_일원,126174,1.96,media/p/45de7a2288af.webp,2
 la:밀양시/위양못,local,위양못,밀양시,lake,35.4393,128.8097,https://miryang.go.kr/tur/EgovTourDetail.do;jsessionid=1B4829D1A90492201CDB9F66EFFA65ED.was1?mnNo=10301140000&searchKeywordTo=&nmtIdx=25&searchCondition=&searchKeyword=&pageIndex=9&mnNo=10301140000&login=Y,True,municipal,,,,,,,0
 la:거제시/바람의 언덕과 신선대,local,바람의 언덕과 신선대,거제시,lookout,34.7283,128.6643,https://tour.geoje.go.kr/index.geoje?menuCd=DOM_000008502003011002,True,municipal,,,,,,,0
 la:함안군/함안 말이산고분군,local,함안 말이산고분군,함안군,heritage,35.261,128.41,https://www.haman.go.kr/04200/04433/04443.web,True,khs+wikidata,13-0005150000000-38,Q20445617,함안_말이산_고분군,,,media/p/6597644f7563.webp,2
-la:함안군/함안 무진정,local,함안 무진정,함안군,heritage,35.272,128.409,https://www.haman.go.kr/04200/04437/04460.web,True,wikidata,,Q18648606,함안_무진정,,,media/p/ea6af5db2e2a.webp,1
+la:함안군/함안 무진정,local,함안 무진정,함안군,heritage,35.272,128.409,https://www.haman.go.kr/04200/04437/04460.web,True,tourapi+wikidata,,Q18648606,함안_무진정,250417,2.22,media/p/32cc83729e74.webp,2
 la:사천시/사천바다케이블카,local,사천바다케이블카,사천시,skybridge,34.9248,128.079,https://www.sacheon.go.kr,False,municipal,,,,,,,0
-la:양산시/통도사,local,통도사,양산시,temple,35.4895,129.061,https://www.yangsan.go.kr,False,wikidata,,Q491454,통도사,,0.37,media/p/4284c5cc36b3.webp,1
+la:양산시/통도사,local,통도사,양산시,temple,35.4895,129.061,https://www.yangsan.go.kr,False,tourapi+wikidata,,Q491454,통도사,126186,0.36,media/p/4284c5cc36b3.webp,1
 khs:11-0000010000000-11,heritage,서울 숭례문,서울 중구,국보,37.55998,126.97531,,,khs+wikidata,11-0000010000000-11,Q465345,숭례문,,,media/p/eec4a403c62e.webp,2
 khs:11-0000020000000-11,heritage,서울 원각사지 십층석탑,서울 종로구,국보,37.57155,126.98821,,,khs+wikidata,11-0000020000000-11,Q625836,서울_원각사지_십층석탑,,,media/p/c09a0fc0ec6b.webp,2
 khs:11-0000030000000-11,heritage,서울 북한산 신라 진흥왕 순수비,서울 용산구,국보,37.52404,126.98035,,,khs+wikidata,11-0000030000000-11,Q625542,북한산_신라_진흥왕_순수비,,,media/p/92f89a412dab.webp,2
