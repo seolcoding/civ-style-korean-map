@@ -1635,7 +1635,25 @@ export async function main() {
   const toggleShareMenu = initMenu(shareMore, shareMenu, shareBtn);
   shareBtn.onclick = () => (shareMore.offsetParent ? sharePng().catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }) : toggleShareMenu(shareMenu.hidden));
   shareMore.onclick = () => toggleShareMenu(shareMenu.hidden);
+  // 카카오톡 공유 (kakao.js): only with site.json kakao_js_key; the card carries the view's own preview image
+  siteReady.then(() => {
+    if (!SITE.kakao_js_key || shareMenu.querySelector("[data-kakao]")) return;
+    shareMenu.querySelector("[data-link]").insertAdjacentHTML("afterend", `<button type="button" role="menuitem" data-kakao>${lucide("messages-square", "currentColor", 16)}카카오톡으로 보내기</button>`);
+  });
+  function kakaoCard() {
+    const url = shareUrl(), base = (SITE.base_url || location.origin).replace(/\/+$/, "");
+    const st = readState(), L = curLens(), r = state.selected || state.province;
+    const img = st.s && !st.v ? `${base}/og/s/${st.s}.png` : state.selected && !st.s ? `${base}/og/c/${state.selected.id}.png` : `${base}/og-image.png`;
+    const title = state.scene ? state.scene.title : r ? `${r.name} — ${SITE.name}` : SITE.name;
+    const description = state.scene ? state.scene.caption : r ? `${L.name} · 전국 순위와 통계를 지도에서` : (SITE.tagline || "");
+    return { title, description, imageUrl: img, url };
+  }
+  async function shareKakao() {
+    try { const { sendKakao } = await import("./kakao.js"); await sendKakao(SITE.kakao_js_key, kakaoCard()); }
+    catch (err) { console.warn(err); toast("카카오톡을 열지 못했어요. 링크 복사로 보내 주세요."); }
+  }
   shareMenu.onclick = (e) => {
+    if (e.target.closest("[data-kakao]")) { toggleShareMenu(false); shareKakao(); return; }
     if (e.target.closest("[data-link]")) { toggleShareMenu(false); copyLink(); return; }
     const b = e.target.closest("[data-format]");
     if (b) { toggleShareMenu(false); sharePng(b.dataset.format || null).catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }); }
