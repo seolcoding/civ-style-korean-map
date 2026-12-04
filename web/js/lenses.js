@@ -12,7 +12,7 @@ export const YIELDS = {
 };
 
 // ---- icons: one Lucide glyph per lens, a fallback per group, and a per-key table for lens_catalog.json entries ----
-export const GROUP_ICONS = { 지도: "map", 사람: "users", 산출: "coins", "문화와 신앙": "landmark", 땅: "mountain", 생활: "store", 주택: "house", "시간 여행": "clock", "오가는 길": "route", "지도 표시": "layers", 장면: "clapperboard" };
+export const GROUP_ICONS = { 지도: "map", 사람: "users", 산출: "coins", "문화와 신앙": "landmark", 땅: "mountain", 생활: "store", 주택: "house", "시간 여행": "clock", "오가는 길": "route", "지도 표시": "layers", 장면: "clapperboard", 교과서: "graduation-cap" };
 export const LENS_ICONS = {
   terrain: "mountain", political: "map", density: "users", median_age: "hourglass", old_share: "accessibility", young_share: "baby", extinction: "trending-down",
   pop_change: "arrow-right-left", food: "wheat", production: "hammer", gold: "coins", science: "flask-conical", culture: "drama", gdp_pc: "banknote", growth: "trending-up",

@@ -30,6 +30,9 @@ import { makeLife } from "./life.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
 import { makeSeabed, seaName } from "./seabed.js";
+import { initGrade } from "./grade.js";
+import { initChat } from "./chat.js";
+import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
 import { makeMarineParks } from "./marineparks.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
@@ -137,6 +140,17 @@ export async function main() {
   // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
   let SEA = null, MP = null; // MP: 해상·해안 국립공원의 바다 구역 (marineparks.js), once layers.json is in
   const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
+  // 뱃길: ferry routes and the ferries on them (searoutes.js, data/sea_routes.json)
+  let ROUTES = null, ferries = null;
+  const loadRoutes = () => loadOpt("sea_routes").then((d) => {
+    if (!d?.routes) return;
+    ROUTES = d;
+    const fc = document.createElement("canvas");
+    fc.id = "ferry-layer"; fc.setAttribute("aria-hidden", "true"); canvas.after(fc);
+    ferries = makeFerries({ canvas: fc, cam, doc: d, metrics: () => ({ vw, vh, dpr }), reducedMotion, getBoxes: () => placer?.boxes || [],
+      active: () => (state.lens === "terrain" || state.lens === "political") && cam.s / K >= 2.5 && !cityView.city && !document.hidden });
+    staticKey = ""; draw();
+  }); // (stage 4)
   let fitted = false, hash = null, almanac = null, hint = null;
 
   // per-cell fill colours for the active lens (recomputed on lens change)
@@ -388,7 +402,10 @@ export async function main() {
         ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.stroke();
       };
       if (MP && (state.lens === "terrain" || state.lens === "political")) MP.fill(ctx, s, { r0, r1, c0, c1 });
+      const seaMap = state.lens === "terrain" || state.lens === "political"; // 뱃길 and 물결무늬 (searoutes.js)
+      if (state.lens === "terrain") drawWaves(ctx, { W, G, r0, r1, c0, c1, s, zs });
       lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
+      if (seaMap && ROUTES) drawSeaRoutes(ctx, ROUTES, { s, zs });
       // Civ roads (고속도로) and railroads (간선철도)
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       if (state.showRoads && zs >= 3.5) {
@@ -469,7 +486,7 @@ export async function main() {
     paintChips();
     paintBanners();
     drawMinimapView();
-    life.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
+    life.wake(); ferries?.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
   }
 
   const sprites = makeSprites(W);
@@ -1024,6 +1041,25 @@ export async function main() {
   const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
     onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); }, onLandmarks: (on) => { state.showLandmarks = on; draw(); },
     onOpen: () => updateScrim() });
+  // ---- 학년별 지도 (grade.js) and the 지도 도우미 (chat.js) ----
+  const gradeUI = initGrade({ button: $("#btn-grade"), dock, lenses: () => lenses,
+    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(m), onAsk: (q) => chat.ask(q),
+    onChange: (p, S) => { if (booted && S && !S.allow.has(state.lens)) setLens("terrain"); } });
+  function chatContext() {
+    const L = curLens(), c = state.selected, out = [];
+    if (L) out.push(`주제: ${L.name}${L.note ? ` (${String(L.note).replace(/<[^>]+>/g, "").slice(0, 220)})` : ""}`);
+    if (c) {
+      out.push(`고른 곳: ${provById[c.province]?.name || ""} ${c.name}, 인구 ${fmt(c.population)}명`);
+      const v = L?.value && L.fmt ? L.value(c.centre) : null;
+      if (v != null && Number.isFinite(v)) out.push(`이 곳의 ${L.name}: ${L.fmt(v)}`);
+    }
+    const G = gradeUI.profile.grade;
+    for (const u of L ? gradeUI.unitsFor(L.id) : []) out.push(`${G}학년 단원 '${u.title}': ${u.summary}${(u.standards || []).map((k) => ` ${k} ${gradeUI.data?.standards?.[k]?.text || ""}`).join("")}`);
+    return out.join("\n");
+  }
+  const chat = initChat({ button: $("#btn-chat"), site: SITE, getContext: chatContext, getGrade: () => gradeUI.profile.grade,
+    suggestions: () => { const L = curLens(), u = L ? gradeUI.unitsFor(L.id) : []; const S = gradeUI.data?.grades?.[gradeUI.profile.grade]; return [...u, ...(S?.units || [])].flatMap((x) => x.ask || []).filter((q, i, a) => a.indexOf(q) === i); } });
+  gradeUI.refresh();
   function setFlow(m) { // one trade-route mode at a time, or none
     m = m && flows.MODES[m] ? m : null;
     dock.pressFlow(m);
@@ -1424,7 +1460,7 @@ export async function main() {
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
-  moreMenu.innerHTML = [["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
+  moreMenu.innerHTML = [["btn-grade", "graduation-cap", "학년별 지도 · 내 설정"], ["btn-chat", "messages-square", "지도 도우미"], ["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
     .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}">${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
   $("#btn-more").onclick = () => toggleMore(moreMenu.hidden);
   moreMenu.onclick = (e) => { const b = e.target.closest("[data-btn]"); if (b) { toggleMore(false); document.getElementById(b.dataset.btn).click(); } };
@@ -1461,7 +1497,7 @@ export async function main() {
     if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected });
     dock.el.querySelector(".dock-more")?.remove();
     document.querySelectorAll(".dlg-loading").forEach((n) => n.remove());
-    dock.build(); dock.filter();
+    dock.build(); dock.filter(); gradeUI.refresh();
     if (TL) timebar = mods.timeline.initTimebar(TL, { getLens: () => lenses.find((l) => l.id === state.lens), onChange: () => setLens(state.lens) });
     rebuildScenes();
     buildHelp(); buildAlmanac();
@@ -1515,7 +1551,7 @@ export async function main() {
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
   const initial = parseHash(location.hash);
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
-  later(); loadSurround(); loadSeabed();
+  later(); loadSurround(); loadRoutes(); loadSeabed();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
   const got = await (needsAll ? later() : Promise.race([later(), new Promise((r) => setTimeout(r, performance.now() < 2500 ? 150 : 0))]));
   if (got) upgrade(got); else later().then(upgrade).catch((err) => console.error(err));
@@ -1542,7 +1578,7 @@ export async function main() {
   }).observe(canvas);
   renderStrip();
   booted = true;
-  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, cityCard, flyToDong, loadDongs,
+  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get view() { return view; }, setUnit, viewOf,
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   if (upgraded) addLogoCss();
