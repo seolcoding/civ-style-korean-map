@@ -9,6 +9,7 @@ import { initAbout } from "./about.js";
 import { makeDongs, dongTableHtml } from "./dongs.js";
 import { makeTip, iconTipHtml, metroTipHtml, cellDetailHtml } from "./tips.js";
 import { placeBanners, MAJOR } from "./banners.js";
+import { locate, loadHome, saveHome, forgetHome } from "./locate.js";
 import { initDock } from "./dock.js";
 import { initYieldBar } from "./yieldbar.js";
 import { POWER, PRIO, makePlacer, indexFacilities, claimWonders, drawSurroundLabels, drawIcons } from "./overlays.js";
@@ -1455,7 +1456,33 @@ export async function main() {
   // ---- search ----
   const input = $("#search");
   initSearchBox({ input, list: $("#search-results"), cities, provinces, provById, cityByIdx, loadDongs, dongs: () => ({ DONGS: dongs.list, dongsOf: dongs.of }),
-    go: (t) => { hint?.dismiss(); if (t.province) openProvince(t.province, true); else if (t.dong != null) flyToDong(t.dong); else flyTo(t.city); } });
+    extras: () => { const h = loadHome(); return [...(h ? [{ home: h, icon: lucide("map-pin-house", UI.nacre, 14) }] : []), { locate: true, icon: lucide("locate-fixed", UI.nacre, 14) }]; },
+    go: (t) => { hint?.dismiss(); if (t.home) goHome(t.home); else if (t.locate) locateMe(); else if (t.province) openProvince(t.province, true); else if (t.dong != null) flyToDong(t.dong); else flyTo(t.city); } });
+
+  // ---- 내 위치로 / 우리 동네 (locate.js): the tile under the browser's position, its 동 if the tiles know it ----
+  const locBtn = $("#btn-locate");
+  locBtn.innerHTML = lucide("locate-fixed", "currentColor", 17);
+  async function goHome(h) {
+    const c = cityByIdx[h.city];
+    if (!c) { forgetHome(); toast("기억해 둔 동네를 이번 지도에서 찾지 못했어요. 다시 찾아 주세요."); return; }
+    if (h.dong) { await loadDongs(); const k = dongs.list?.findIndex((d) => d.code === h.dong); if (k >= 0 && dongs.tiles) { flyToDong(k); return; } }
+    flyTo(c);
+  }
+  async function locateMe() {
+    if (locBtn.getAttribute("aria-busy") === "true") return;
+    hint?.dismiss(); locBtn.setAttribute("aria-busy", "true");
+    const r = await locate(W, G);
+    locBtn.removeAttribute("aria-busy");
+    if (r.error) { toast(r.error); return; }
+    const c = cityOfOwner(W.owner[r.cell]);
+    if (!c) { toast("지도 안(대한민국 땅)이 아니라서 찾지 못했어요."); return; }
+    await loadDongs();
+    const d = dongs.at(r.cell), home = { city: c.id, dong: d?.code || null, name: d ? `${d.name}, ${cityShort(c)}` : c.name };
+    saveHome(home);
+    if (d) flyToDong(dongs.list.indexOf(d)); else flyTo(c);
+    toast(`${home.name}. 우리 동네로 기억해 둘게요 (이 기기에만).`);
+  }
+  locBtn.addEventListener("click", locateMe);
 
   // ---- shortcuts and help ----
   const stepLens = (d) => { const k = lenses.findIndex((l) => l.id === (pendingLens || state.lens)); setLens(lenses[(k + d + lenses.length) % lenses.length].id); dock.el.querySelector('.lens-btn[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" }); };
