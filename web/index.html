@@ -30,7 +30,12 @@
      core (data/tiles/core.bin, ~28 KB gz) and the city banners (cities_core.json), so those and the small first-paint
      modules are asked for first. boot.js then fetches what the interactive map needs and loads app.js; panels, time
      series, routes, logos and web fonts come after the map answers (font-display: swap; the system font stands in). -->
+<!-- ?embed (언론·지자체 페이지에 iframe 으로 넣을 때): the map alone, no top bar or menus, and a link to the full site.
+     Set before the first paint so the top bar never flashes. -->
+<script>if (/[?&]embed(=|&|$)/.test(location.search)) document.documentElement.classList.add("embed");</script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" href="data/tiles/manifest.json" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/tiles/core.bin" as="fetch" crossorigin fetchpriority="high">
 <link rel="preload" href="data/cities_core.json" as="fetch" crossorigin fetchpriority="high">
@@ -47,6 +52,7 @@
   <div id="nation-yields" class="yields"></div>
   <div class="search">
     <input id="search" type="search" placeholder="우리 동네 찾기 — 예: 강남구, 사직동" autocomplete="off" spellcheck="false" aria-label="우리 동네 찾기 (시·군·구, 동 이름. 비워 두면 시도부터 골라 들어간다)" title="이름을 치거나, 비워 둔 채 눌러 시도 → 시군구 → 동 순서로 고른다" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+    <button id="btn-locate" class="locate-btn" type="button" aria-label="내 위치로" title="내 위치로 (찾은 곳은 우리 동네로 기억)"></button>
     <ul id="search-results" role="listbox" aria-label="찾은 곳"></ul>
   </div>
   <nav class="top-actions" aria-label="도구">
@@ -60,6 +66,7 @@
     <button id="btn-explorer" class="tb-btn" type="button" title="모든 도시를 표와 산점도로"><span class="lbl">도시 목록</span></button>
     <button id="btn-quiz" class="tb-btn" type="button" title="두 도시 가운데 어느 쪽이 더 높을까 맞히는 게임"><span class="lbl">맞히기</span></button>
     <button id="btn-sources" class="tb-btn" type="button" title="자료 출처와 방법"><span class="lbl">연감</span></button>
+    <button id="btn-news" class="tb-btn" type="button" title="이달 새로 반영한 자료와 크게 바뀐 순위" hidden><span class="lbl">새 소식</span></button>
     <button id="btn-link" class="tb-btn" type="button" title="지금 화면으로 오는 링크 복사"></button>
     <div class="menu-wrap share-wrap">
       <button id="btn-share" class="tb-btn" type="button" title="지금 보이는 지도를 PNG로 저장"><span class="lbl">이미지 저장</span></button><button id="btn-share-more" class="tb-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="share-menu" aria-label="다른 비율로 저장" title="인스타·스토리·트위터 비율로 저장"></button>

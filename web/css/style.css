@@ -89,6 +89,13 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 #nation-yields .yield[aria-pressed="true"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; border-radius: 1px; background: var(--yc, var(--nacre)); }
 .search { position: relative; }
 .search input { width: 180px; }
+.search input { padding-right: 34px; }
+.locate-btn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-1); background: none; color: var(--pearl-dim); cursor: pointer; }
+.locate-btn:hover, .locate-btn:focus-visible { color: var(--nacre); background: var(--lacquer-3); }
+.locate-btn[aria-busy="true"] svg { animation: locate-pulse 1s ease-in-out infinite; }
+@keyframes locate-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .locate-btn[aria-busy="true"] svg { animation: none; } }
+#search-results li.sr-home span:first-child { display: flex; align-items: center; gap: 6px; }
 #search-results { position: absolute; top: calc(100% + 6px); right: 0; z-index: 7; width: 260px; max-height: 320px; overflow: auto; list-style: none; margin: 0; padding: var(--s-1);
   background: var(--lacquer-2); border: 1px solid var(--line-strong); border-radius: var(--r-2); display: none; }
 #search-results.open { display: block; }
@@ -279,6 +286,7 @@ body.panel-open #scene-strip { right: calc(var(--panel-w) + 180px + 3 * var(--ga
 .ss-head h3 { font-size: var(--t-ui); font-weight: 600; }
 .ss-head p { flex: 1; min-width: 0; font-size: var(--t-small); color: var(--pearl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-head .icon-btn { width: 28px; min-height: 28px; }
+.ss-more { display: none; align-items: center; min-height: 32px; padding: 0 var(--s-3); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--lacquer-2); color: var(--pearl); font-size: var(--t-small); }
 .ss-cards { display: flex; gap: var(--s-2); margin-top: var(--s-1); overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; padding-bottom: 2px; }
 .ss-card { flex: 0 0 176px; scroll-snap-align: start; display: block; min-height: 58px; padding: var(--s-2) 10px; background: var(--lacquer-2); border: 1px solid var(--line); border-radius: var(--r-1); text-align: left; }
 .ss-card:hover { border-color: var(--nacre); }
@@ -676,7 +684,7 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 @media (max-width: 1100px) {
   /* tablet: the named dialogs move into the "more" menu, the dock and panel slim down */
   :root { --dock-w: 188px; --panel-w: 360px; }
-  #btn-grade, #btn-chat, #btn-advisors, #btn-explorer, #btn-quiz, #btn-sources, #btn-link, #btn-help, #btn-share-more { display: none; }
+  #btn-grade, #btn-chat, #btn-advisors, #btn-explorer, #btn-quiz, #btn-sources, #btn-news, #btn-link, #btn-help, #btn-share-more { display: none; }
   .more-wrap { display: flex; }
   .search { flex: 1; min-width: 0; }
   /* tablet: the totals keep a compact strip that scrolls sideways, the search keeps at least 200px */
@@ -764,6 +772,13 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 
   #scene-strip { left: var(--gap); right: var(--gap); bottom: calc(var(--rail-h) + var(--legend-h, 0px) + 2 * var(--gap)); padding: var(--s-2); }
   .ss-card { flex-basis: 164px; }
+  /* first screen on a phone: the scene cards fold behind one row, the first-visit line is one line */
+  .locate-btn { width: 40px; height: 40px; right: 2px; }
+  .search input { padding-right: 44px; }
+  #scene-strip:not(.expanded) .ss-cards { display: none; }
+  #scene-strip .ss-head p { display: none; }
+  #scene-strip .ss-more { display: inline-flex; margin-left: auto; }
+  #hint p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ss-now p { grid-column: 1 / 3; }
   .ss-nav { grid-row: 1; }
 
@@ -974,3 +989,20 @@ dialog.chat .dlg-body { display: flex; flex-direction: column; gap: var(--s-3); 
 .ch-form textarea { flex: 1; min-width: 0; padding: var(--s-2); background: var(--lacquer-2); color: var(--pearl); border: 1px solid var(--line-strong); border-radius: var(--r-1); font: inherit; resize: none; }
 .ch-send { padding: 0 var(--s-3); }
 .ch-send:disabled { opacity: .5; }
+
+/* ---- ?embed: the map alone inside someone else's page (iframe). Search, menus, dock, scenes and the first-visit line
+   go; the legend stays (it says what the colours mean) and a link opens the same view on the full site ---- */
+html.embed body { grid-template-rows: minmax(0, 1fr); }
+html.embed #topbar, html.embed #lens-dock, html.embed #scene-strip, html.embed #hint, html.embed #minimap, html.embed #btn-about,
+html.embed .t3-btn, html.embed #compare-tray, html.embed .site-foot { display: none !important; }
+html.embed #stage { --dock-w: 0px; --rail-h: 0px; }
+#embed-open { position: absolute; right: var(--gap); top: var(--gap); z-index: 6; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-1);
+  background: var(--float); border: 1px solid var(--line-strong); color: var(--pearl); font-size: var(--t-small); text-decoration: none; }
+#embed-open:hover { border-color: var(--nacre); }
+html.embed #legend { bottom: var(--gap); }
+
+/* ---- 새 소식 (changes.js): a dot until opened once ---- */
+#btn-news.has-news, #btn-more.has-news { position: relative; }
+#btn-news.has-news::after, #btn-more.has-news::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--seal, #d15d4d); }
+.chg-list { margin: 4px 0 12px; padding-left: 18px; } .chg-list li { margin: 2px 0; }
+.chg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 16px; }

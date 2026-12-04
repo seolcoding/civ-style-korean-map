@@ -1,0 +1,82 @@
+# 매달 데이터 자동 갱신: 공공데이터를 다시 받아 web/data 를 새로 만들고, 바뀐 것을 changes.json(지도의 '새 소식')에
+# 정리해서 dev 로 PR 을 연다. 그 PR 의 CI(데이터 정합성 점검·Playwright)가 통과하면 평소처럼 병합해 배포한다.
+#
+# 준비 (human.md 참고):
+#   - 저장소 Secrets: KOSIS_API_KEY, PUBLIC_DATA_API_KEY, SGIS_CONSUMER_KEY, SGIS_CONSUMER_SECRET, ECOS_API_KEY
+#   - 데이터 파이프라인은 raw/ 원자료와 build/ 중간 산출물이 있는 곳에서만 돈다. 그래서 기본값은 사용자의 컴퓨터를
+#     self-hosted runner 로 등록해 쓰는 것이다: 저장소 Variables 에 DATA_RUNNER=self-hosted (또는 그 러너의 라벨)
+#   - DATA_REFRESH_CMD (Variables, 선택): 갱신 명령. 기본은 아래 STEPS (월 단위로 바뀌는 인구·실거래가·시계열)
+# 준비가 안 되어 있으면 아무것도 바꾸지 않고 이유를 남긴 채 끝난다.
+name: data-refresh
+
+on:
+  schedule:
+    - cron: "0 18 3 * *" # 매달 4일 03:00 KST (통계청 주민등록 인구가 보통 월초에 공개된다)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ${{ vars.DATA_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 180
+    env:
+      KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+      PUBLIC_DATA_API_KEY: ${{ secrets.PUBLIC_DATA_API_KEY }}
+      SGIS_CONSUMER_KEY: ${{ secrets.SGIS_CONSUMER_KEY }}
+      SGIS_CONSUMER_SECRET: ${{ secrets.SGIS_CONSUMER_SECRET }}
+      ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+      STEPS: ${{ vars.DATA_REFRESH_CMD || 'uv run python scripts/extra.py && uv run python scripts/extra2.py && uv run python scripts/build.py && uv run python scripts/timeline.py' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+      - name: 준비 확인
+        id: ready
+        run: |
+          missing=""
+          [ -z "$KOSIS_API_KEY" ] && missing="$missing KOSIS_API_KEY"
+          [ -d raw ] || missing="$missing raw/(원자료)"
+          if [ -n "$missing" ]; then
+            echo "::notice::데이터 갱신을 건너뜁니다. 없는 것:$missing (human.md 의 '데이터 자동 갱신' 참고)"
+            echo "go=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.go == '1'
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v6
+        if: steps.ready.outputs.go == '1'
+      - name: 파이프라인
+        if: steps.ready.outputs.go == '1'
+        run: |
+          uv sync
+          bash -c "$STEPS"
+      - name: 정합성 점검과 '이달 바뀐 것'
+        if: steps.ready.outputs.go == '1'
+        run: |
+          uv run python scripts/datacheck.py
+          node tools/data_changes.mjs --base origin/dev --date "$(date -u +%Y-%m-%d)"
+      - name: PR 열기 (dev 대상)
+        if: steps.ready.outputs.go == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- web/data; then echo "::notice::바뀐 데이터가 없습니다"; exit 0; fi
+          b="data/refresh-$(date -u +%Y%m)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$b"
+          git add web/data
+          git commit -m "데이터 월간 갱신 $(date -u +%Y-%m)"
+          git push -f origin "$b"
+          body="매달 자동 갱신(.github/workflows/data-refresh.yml). 바뀐 것은 web/data/changes.json 과 지도의 '새 소식'에서 볼 수 있습니다. CI 가 통과하면 병합해 주세요."
+          gh api repos/${{ github.repository }}/pulls -f title="데이터 월간 갱신 $(date -u +%Y-%m)" -f head="$b" -f base=dev -f body="$body" || echo "::notice::PR 이 이미 있습니다"
