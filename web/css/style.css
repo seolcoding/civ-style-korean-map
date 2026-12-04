@@ -75,6 +75,16 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 .yield { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .yield b { font-weight: 600; }
 .yield small { color: var(--pearl-dim); font-size: var(--t-meta); }
+/* the top bar's chips are buttons that open their lens (yieldbar.js); the open one is underlined */
+#nation-yields { gap: 2px; align-self: stretch; align-items: center; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  --fade: linear-gradient(90deg, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+#nation-yields::-webkit-scrollbar { display: none; }
+#nation-yields .yield { position: relative; flex: none; height: 40px; padding: 0 6px; background: none; border: 0; border-radius: var(--r-1); color: var(--pearl); font: inherit; cursor: pointer; }
+#nation-yields .yield.muted { color: var(--pearl-dim); }
+#nation-yields .yield:disabled { cursor: default; opacity: 1; }
+#nation-yields .yield:not(:disabled):hover { background: var(--lacquer-3); }
+#nation-yields .yield[aria-pressed="true"] { background: var(--lacquer-2); }
+#nation-yields .yield[aria-pressed="true"]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; border-radius: 1px; background: var(--yc, var(--nacre)); }
 .search { position: relative; }
 .search input { width: 180px; }
 #search-results { position: absolute; top: calc(100% + 6px); right: 0; z-index: 7; width: 260px; max-height: 320px; overflow: auto; list-style: none; margin: 0; padding: var(--s-1);
@@ -549,9 +559,9 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 #help-dialog h3:first-of-type { margin-top: var(--s-4); }
 
 /* ---- widths ---- */
-@media (max-width: 1500px) { #nation-yields .yield small { display: none; } .yields { gap: var(--s-3); } #btn-link .lbl { display: none; } }
+@media (max-width: 1500px) { #nation-yields .yield small, #nation-yields .yield.muted { display: none; } .yields { gap: var(--s-3); } #btn-link .lbl { display: none; } }
 @media (max-width: 1320px) { #btn-share .lbl { display: none; } #topbar { gap: var(--s-3); } }
-@media (max-width: 1180px) { #nation-yields { visibility: hidden; } }
+@media (max-width: 1180px) { #nation-yields .yield { padding: 0 5px; } }
 /* a laptop with the panel open has no room for the minimap beside a scene caption: the caption takes the width */
 @media (min-width: 1101px) and (max-width: 1500px) {
   body.panel-open #minimap { display: none; }
@@ -563,8 +573,9 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
   :root { --dock-w: 188px; --panel-w: 360px; }
   #btn-advisors, #btn-explorer, #btn-sources, #btn-link, #btn-help, #btn-share-more { display: none; }
   .more-wrap { display: flex; }
-  #nation-yields { display: none; }
   .search { flex: 1; min-width: 0; }
+  /* tablet: the totals keep a compact strip that scrolls sideways, the search keeps at least 200px */
+  #nation-yields { flex: 0 1 auto; font-size: var(--t-small); }
   .search input { width: 100%; }
   #search-results { left: 0; right: auto; width: min(320px, 90vw); }
   .ex-split { grid-template-columns: minmax(0, 1fr); }
@@ -593,6 +604,9 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 }
 
 /* ---- phones: map first; lenses in a bottom rail that opens into a sheet, legend above it, panel as a sheet ---- */
+/* phones: no room beside the search; the 산출 lenses in the dock carry the same numbers */
+@media (max-width: 600px) { #nation-yields { display: none; } }
+@media (min-width: 601px) and (max-width: 1100px) { .search { min-width: 200px; } }
 @media (max-width: 760px) {
   :root { --gap: 8px; --rail-h: calc(56px + var(--safe-b)); --t-display: 24px; }
   html, body { font-size: 15px; }
