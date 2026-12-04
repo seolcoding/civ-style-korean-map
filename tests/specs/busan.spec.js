@@ -58,8 +58,8 @@ test("부산 이름표에만 '해양수도' 작은 둘째 줄이 붙는다", asy
       metro: bannerTag({ isMetro: true, name: "부산" }, false), seoul: bannerTag({ isMetro: true, name: "서울" }, false),
       prov: bannerTag(provinces.find((p) => p.id === "26"), true), other: bannerTag(provinces.find((p) => p.id === "11"), true),
       gu: bannerTag(cities.find((c) => c.id === "26350"), false),
-      // a small second line under the name: a little taller, hardly wider
-      compact: tagged.w <= plain.w + 14 && tagged.h > plain.h && tagged.h <= plain.h + 9,
+      // a small second line under the name (not a tab beside it): the plate is as wide as the wider of the two lines
+      compact: tagged.w === Math.max(plain.w, plain.sizeW + 12 + tagged.tagW) && tagged.h === plain.h + 8 && tagged.tagW < 60,
     };
   });
   expect(r).toEqual({ metro: "해양수도", seoul: "", prov: "해양수도", other: "", gu: "", compact: true });
