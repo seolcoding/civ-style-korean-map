@@ -224,8 +224,10 @@
     const st = m ? JSON.parse(decodeURIComponent(m[1])) : { i: 0, out: [] };
     if (st.i >= origins.length) return 'done';
     const want = origins[st.i];
-    const list = KK.targets.filter((t) => t.src && new URL(t.src).origin === want);
-    // 이 탭에 열린 페이지가 첫 출처 페이지다(리다이렉트됐어도). 그려진 본문을 그대로 쓰고, 같은 사이트의 다른 페이지는 fetch.
+    if (!m) st.i = -1; // 처음 부를 땐 어느 페이지에 있든 확인 없이 첫 사이트로 출발
+    const list = st.i < 0 ? [] : KK.targets.filter((t) => t.src && new URL(t.src).origin === want);
+    if (list.length) {
+        // 이 탭에 열린 페이지가 첫 출처 페이지다(리다이렉트됐어도). 그려진 본문을 그대로 쓰고, 같은 사이트의 다른 페이지는 fetch.
     const first = list[0].src.split('#')[0];
     const shown = document.body ? document.body.innerText.replace(/\s+/g, ' ') : '';
     await KK.pages(want, { [list[0].src]: shown });
@@ -233,6 +235,7 @@
       const c = (KK.res[t.pid]?.checks || []).find((c) => c.source === 'municipal') || {};
       const moved = location.origin !== want && t.src.split('#')[0] !== first ? ' (redirected to ' + location.origin + ')' : '';
       st.out.push([t.pid, c.found ? 1 : 0, c.snippet || '', (c.error || (c.empty ? 'empty page' : '')) + moved]);
+    }
     }
     st.i++;
     // 다음 사이트가 아예 열리지 않으면(접속 거부, 인증서 오류) 탭이 오류 페이지에 갇히므로 미리 찔러 보고 건너뛴다
@@ -251,7 +254,7 @@
       }
       return KK.save('pages' + tag);
     };
-    if (st.i % 50 === 0 || st.i >= origins.length) dump(st.i >= origins.length ? '' : '_part' + st.i);
+    if ((st.i % 50 === 0 && st.i > 0) || st.i >= origins.length) dump(st.i >= origins.length ? '' : '_part' + st.i);
     if (st.i >= origins.length) return 'done ' + st.out.length;
     const next = KK.targets.find((t) => t.src && new URL(t.src).origin === origins[st.i]).src.split('#')[0].replace(/^http:/, 'https:');
     setTimeout(() => (location.href = next + '#KKS=' + encodeURIComponent(JSON.stringify(st))), 50);
