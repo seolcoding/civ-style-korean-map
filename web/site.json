@@ -21,6 +21,8 @@
   "contact_note": "제휴·협업·강연·데이터 활용 문의, 새 기능 제안을 받습니다.",
   "donate_url": "",
   "donate_note": "서버 없이 무료로 운영합니다. 후원은 데이터 갱신과 도메인 비용에 씁니다.",
+  "chat_endpoint": "",
+  "chat_note": "지도 도우미(/api/chat, functions/api/chat.js)를 켜려면 Pages 프로젝트에 ANTHROPIC_API_KEY 비밀값을 넣고 이 값을 \"/api/chat\" 으로 바꾼다. 비어 있으면 도우미 창은 탐구 질문만 보여 준다.",
   "studio_lock": "baa2fe7e7ff9fb2e1cc889fa6b99e0741adcf1226b795f42fad615df3165b145",
   "studio_note": "스튜디오(#studio=<열쇠>)를 여는 열쇠의 SHA-256. 바꾸려면: printf %s '새열쇠' | sha256sum"
 }
