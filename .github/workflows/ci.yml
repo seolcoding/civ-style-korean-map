@@ -64,6 +64,11 @@ jobs:
           for f in functions/api/*.js; do cp "$f" "$d/fn-$(basename "${f%.js}").mjs"; node --check "$d/fn-$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
       - name: Python 문법 검사
         run: python3 -m compileall -q scripts
+      - name: 데이터 정합성 점검 (DuckDB)
+        # web/data 를 DuckDB 표로 올려 SQL 로 점검한다 (scripts/datacheck.py). 순위·시도 합계·칸 번호·중심 칸 등
+        run: |
+          python3 -m pip install -q "duckdb>=1.1" numpy
+          python3 scripts/datacheck.py
 
   test:
     name: Playwright 테스트

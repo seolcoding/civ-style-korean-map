@@ -11,3 +11,8 @@ dependencies = [
     "openpyxl",
     "contourpy>=1.3.3",
 ]
+
+[dependency-groups]
+check = [
+    "duckdb>=1.1",
+]

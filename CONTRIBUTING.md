@@ -19,6 +19,14 @@ cd tests && npm ci && npx playwright install chromium && npx playwright test
 
 데이터를 다시 만들려면 [README](README.md#데이터-다시-만들기)를 보세요. API 키는 `.env.example` 에 발급 방법이 있습니다.
 
+만든 데이터는 DuckDB 로 점검하고, 분석용으로 내보낼 수 있습니다. 사이트는 이 결과를 쓰지 않습니다 (빌드 단계 전용).
+
+```bash
+uv run --group check python scripts/datacheck.py            # SQL 정합성 점검 (CI 에서도 돌아갑니다)
+uv run --group check python scripts/datacheck.py --export   # build/kankan.duckdb, build/parquet/*.parquet
+uv run --group check python scripts/datacheck.py --sql "select name, population from cities order by 2 desc limit 5"
+```
+
 ## PR 전에
 
 1. `cd tests && npx playwright test` 가 통과하는지 확인합니다. CI 도 같은 스위트를 돌립니다.
