@@ -5,6 +5,15 @@
 // position of a value on a lens's colour ramp (0–1, unclamped) and back
 import { NA_CSS } from "./palettes.js";
 import { bandOf } from "./lenses.js";
+import { lucide } from "./icons.js";
+
+// what this browser keeps of the legend: min — shrunk to a pill (name and colour bar); lb — the ranking left open
+const PREF_KEY = "civ.legend";
+const loadPrefs = () => { try { return { min: false, lb: false, ...JSON.parse(localStorage.getItem(PREF_KEY) || "{}") }; } catch { return { min: false, lb: false }; } };
+// a flat colour bar for the pill: the ramp of a graded lens, equal blocks for categories and the 3 × 3 diagonal
+const blocks = (cs) => `linear-gradient(90deg,${cs.map((c, k) => `${c} ${((k * 100) / cs.length).toFixed(1)}% ${(((k + 1) * 100) / cs.length).toFixed(1)}%`).join(",")})`;
+const barOf = (L) => (L.bivar ? blocks([0, 1, 2].map((k) => L.bivar.colors[k][k])) : L.stops ? `linear-gradient(90deg,${L.stops.join(",")})` : L.cats?.length ? blocks(L.cats.slice(0, 8).map((c) => c.color)) : "");
+const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
 
 export const lensT = (L, v) => (L.scale === "log" ? (Math.log(Math.max(v, L.min)) - Math.log(L.min)) / (Math.log(L.max) - Math.log(L.min)) : (v - L.min) / (L.max - L.min));
 export const lensInv = (L, t) => (L.scale === "log" ? Math.exp(Math.log(L.min) + t * (Math.log(L.max) - Math.log(L.min))) : L.min + t * (L.max - L.min));
@@ -20,6 +29,9 @@ export function initLegend(el, api) {
   let counts = null, unit = "곳", hoverV = null, hist = "";
   const uid = (r) => (r.isProv ? "p" + r.id : r.id); // provinces and cities share the leaderboard markup
   let dotRecs = new Map(); // uid → [unit, value] of each dot on the strip
+  const prefs = loadPrefs();
+  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* private mode */ } };
+  el.classList.toggle("min", prefs.min);
 
   // ---- histogram ----
   function histHtml(L) {
@@ -64,6 +76,7 @@ export function initLegend(el, api) {
     read.parentElement.classList.toggle("pinned", !!pinned);
     clear.hidden = !pinned;
     clear.title = pinned ? "범위를 지우고 모든 지역 다시 보기" : "";
+    const pf = el.querySelector(".pl-flt"); if (pf) pf.hidden = !pinned; // shrunk, the legend still says the map is filtered
     mark(".hm-hover", hoverV);
     mark(".hm-ref", refOf(L)?.v ?? null);
     const sel = api.getSelected();
@@ -179,7 +192,7 @@ export function initLegend(el, api) {
   }
 
   // ---- leaderboard: every 시도 in order, or the top and bottom five 시군구, and the selected unit's rank ----
-  let lbOpen = true, ranked = [], lbAll = false, lbUnit = "";
+  let lbOpen = prefs.lb, ranked = [], lbAll = false, lbUnit = "";
   const short = (r) => api.unitName(r);
   function boardHtml(L) {
     ranked = L.unit.recs.map((c) => [c, L.uval(c)]).filter((x) => x[1] != null && !Number.isNaN(x[1])).sort((a, b) => b[1] - a[1]);
@@ -198,7 +211,9 @@ export function initLegend(el, api) {
     const out = el.querySelector(".lb-rank");
     if (!out) return;
     const sel = api.getSelected(), k = sel ? ranked.findIndex((x) => x[0] === sel) : -1;
-    out.textContent = k >= 0 ? `${short(sel)} ${k + 1}위 / ${lbUnit} ${ranked.length}곳` : sel ? `${short(sel)} 값 없음` : lbAll ? `${lbUnit} ${ranked.length}곳 중` : `${lbUnit} ${ranked.length}곳 중 위·아래 5곳`;
+    // folded, the line still names the top place, so the closed ranking says something
+    const top = !lbOpen && ranked[0] ? ` · 1위 ${short(ranked[0][0])}` : "";
+    out.textContent = k >= 0 ? `${short(sel)} ${k + 1}위 / ${lbUnit} ${ranked.length}곳` : sel ? `${short(sel)} 값 없음` : (lbAll ? `${lbUnit} ${ranked.length}곳 중` : `${lbUnit} ${ranked.length}곳 중 위·아래 5곳`) + top;
     el.querySelectorAll(".lb [data-city]").forEach((b) => b.classList.toggle("on", !!sel && b.dataset.city === uid(sel)));
     const on = el.querySelector(".lb .on"), box = el.querySelector(".lb-list"); // keep the selected row in the visible part of the list
     if (on && box && box.scrollHeight > box.clientHeight) { const a = on.getBoundingClientRect(), b = box.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - (b.height - a.height) / 2; }
@@ -217,7 +232,47 @@ export function initLegend(el, api) {
   el.addEventListener("click", (e) => { const b = e.target.closest(".lg-limits"); if (b) api.onSource("note:" + b.dataset.note); });
   // phones show the title, ramp and ticks; this opens the note, histogram and ranking
   el.addEventListener("click", (e) => { const b = e.target.closest(".lg-more"); if (!b) return; const on = el.classList.toggle("open"); b.setAttribute("aria-expanded", String(on)); b.textContent = on ? "접기" : "자세히"; });
-  el.addEventListener("toggle", (e) => { if (e.target.classList?.contains("lb")) lbOpen = e.target.open; }, true);
+  el.addEventListener("toggle", (e) => { if (e.target.classList?.contains("lb")) { lbOpen = prefs.lb = e.target.open; savePrefs(); paintRank(); } }, true);
+
+  // ---- sizes: the full legend, or a pill with the lens name and its colour bar. On a phone the card has three
+  // heights — pill, card (title and ramp), opened (자세히) — and a swipe on its grip, title or pill steps between them.
+  function setMin(on, focus = true) {
+    if (on) { el.classList.remove("open"); const m = el.querySelector(".lg-more"); if (m) { m.setAttribute("aria-expanded", "false"); m.textContent = "자세히"; } }
+    el.classList.toggle("min", on); prefs.min = on; savePrefs();
+    if (focus) el.querySelector(on ? ".lg-pill" : ".lg-min")?.focus({ preventScroll: true });
+  }
+  const setOpened = (on) => { el.classList.toggle("open", on); const m = el.querySelector(".lg-more"); if (m) { m.setAttribute("aria-expanded", String(on)); m.textContent = on ? "접기" : "자세히"; } };
+  const size = () => (el.classList.contains("min") ? 0 : el.classList.contains("open") ? 2 : 1);
+  function step(d) { // +1 up (bigger), −1 down
+    const k = Math.max(0, Math.min(2, size() + d));
+    if (k === size()) return;
+    if (k === 0) setMin(true, false); else { if (size() === 0) setMin(false, false); setOpened(k === 2); }
+  }
+  let swipe = null, swallow = false;
+  el.addEventListener("pointerdown", (e) => {
+    if (!isPhone() || !e.target.closest(".lg-grip, .lg-pill, .title")) return;
+    swipe = { y: e.clientY, x: e.clientX };
+  });
+  // the finger may lift beyond the card (a swipe up ends over the map), so the end is heard on the window
+  window.addEventListener("pointerup", (e) => {
+    if (!swipe) return;
+    const dy = e.clientY - swipe.y, dx = e.clientX - swipe.x; swipe = null;
+    if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) { step(dy < 0 ? 1 : -1); swallow = true; setTimeout(() => (swallow = false), 350); }
+  }, true);
+  window.addEventListener("pointercancel", () => (swipe = null), true);
+  el.addEventListener("click", (e) => {
+    if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if (e.target.closest(".lg-min")) setMin(true);
+    else if (e.target.closest(".lg-pill")) setMin(false);
+    else if (e.target.closest(".lg-grip")) step(size() === 2 ? -1 : 1);
+  }, true);
+  // the shrunk legend: name, the colour bar between its ends, a note when a range is kept, and the way back
+  function pillHtml(L) {
+    const bar = barOf(L), ends = L.stops && !L.bivar && !L.cats;
+    return `<button type="button" class="lg-pill" aria-label="범례 펼치기 · ${L.name}" title="범례 펼치기">${lucide("chevron-up", "currentColor", 14)}<span class="pl-name">${L.name}</span>${bar ? `<span class="pl-bar">${ends ? `<small>${tick(L, L.min)}</small>` : ""}<i style="background:${bar}"></i>${ends ? `<small>${tick(L, L.max)}</small>` : ""}</span>` : ""}<span class="pl-flt" hidden>범위만</span></button>`;
+  }
+  const minBtn = `<button type="button" class="lg-min" title="범례 작게 접기" aria-label="범례 작게 접기">${lucide("minus", "currentColor", 14)}</button>`;
+  const grip = `<div class="lg-grip" aria-hidden="true"><i></i></div>`;
 
   function render() {
     const L = api.getLens();
@@ -226,7 +281,7 @@ export function initLegend(el, api) {
     const year = api.yearLabel(L), u = api.unitInfo();
     const chip = u && !u.fixed ? `<button type="button" class="lg-uchip" title="비교 단위 바꾸기 (자동 → 시도 → 시군구)" aria-label="비교 단위: ${u.name}${u.auto ? " (자동)" : ""}. 눌러서 바꾸기">${u.name}${u.auto ? "" : " 고정"}</button>` : "";
     const open = el.classList.contains("open");
-    let body = `<div class="title"><span class="lg-name">${L.name}${L.sub ? ` <small class="lg-sub">(${L.sub})</small>` : ""}${year ? ` <span class="lg-year">${year}</span>` : ""}</span>${chip}<button type="button" class="lg-more" aria-expanded="${open}">${open ? "접기" : "자세히"}</button><button type="button" class="lg-src" title="이 주제의 자료 출처 (연감)">출처</button></div>`;
+    let body = `<div class="title"><span class="lg-name">${L.name}${L.sub ? ` <small class="lg-sub">(${L.sub})</small>` : ""}${year ? ` <span class="lg-year">${year}</span>` : ""}</span>${chip}<button type="button" class="lg-more" aria-expanded="${open}">${open ? "접기" : "자세히"}</button><button type="button" class="lg-src" title="이 주제의 자료 출처 (연감)">출처</button>${minBtn}</div>`;
     if (L.formula) body += `<div class="lg-formula">${L.formula}</div>`;
     if (u?.fixed) body += `<div class="lg-now">${u.fixed}</div>`;
     else if (u) body += `<div class="lg-unit"><span class="lu-k">비교 단위</span><div class="seg" role="group" aria-label="비교 단위">${u.options.map(([k, t]) => `<button type="button" data-unit="${k}" aria-pressed="${u.pref === k}">${t}</button>`).join("")}</div></div><div class="lg-now">${u.now}</div>`;
@@ -247,13 +302,13 @@ export function initLegend(el, api) {
     const flow = api.flowNote();
     const fk = api.flowKey?.();
     if (flow) body += `<div class="flow-note">${flow}${fk ? `<ul class="flow-key">${fk.map(([n, c]) => `<li><i style="background:${c}"></i>${n}</li>`).join("")}</ul>` : ""}</div>`;
-    el.innerHTML = body; el.hidden = false;
+    el.innerHTML = grip + pillHtml(L) + body; el.hidden = false;
     paintHist(); paintRank();
   }
   // a lens whose tile arrays are still on their way: its name and what it measures, and a line that says so
   function loading(L) {
     sig = ""; pinned = null; active = null; brush = null; hoverV = null;
-    el.innerHTML = `<div class="title"><span class="lg-name">${L.name}${L.sub ? ` <small class="lg-sub">(${L.sub})</small>` : ""}</span></div>${L.formula ? `<div class="lg-formula">${L.formula}</div>` : ""}<p class="lg-loading" role="status">지표 불러오는 중…</p>`;
+    el.innerHTML = `${grip}${pillHtml(L)}<div class="title"><span class="lg-name">${L.name}${L.sub ? ` <small class="lg-sub">(${L.sub})</small>` : ""}</span>${minBtn}</div>${L.formula ? `<div class="lg-formula">${L.formula}</div>` : ""}<p class="lg-loading" role="status">지표 불러오는 중…</p>`;
     el.hidden = false;
   }
   return {

@@ -1017,3 +1017,43 @@ html.embed #legend { bottom: var(--gap); }
 .lm-card img.lm-photo { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; }
 .lm-credit { margin: 0 6px 2px; line-height: 1.35; }
 .lm-credit a { color: inherit; }
+
+/* ---- folding the dock and the legend (dock.js setMin, legend.js setMin) ---- */
+/* the panels are controls: a drag across them (a brush that slips off the histogram, a pan that starts on a panel)
+   must not paint the labels with a text selection. The note stays selectable for copying. */
+#legend, #lens-dock { -webkit-user-select: none; user-select: none; }
+#legend .note { -webkit-user-select: text; user-select: text; }
+.dh-cur, .dock-min, .lg-grip, .lg-pill { display: none; }
+.dock-min { flex: none; place-items: center; width: 28px; height: 28px; margin-right: -4px; padding: 0; background: none; border: 0; border-radius: var(--r-1); color: var(--pearl-dim); }
+.dock-min:hover, .lg-min:hover { color: var(--pearl); background: var(--lacquer-3); }
+.lg-min { position: relative; flex: none; display: inline-grid; place-items: center; align-self: center; width: 24px; height: 24px; margin-left: var(--s-2); padding: 0; background: none; border: 1px solid var(--line-strong); border-radius: var(--r-1); color: var(--pearl-dim); }
+.lg-min::after { content: ""; position: absolute; inset: -8px -6px; }
+#legend:not(:has(.lg-src)) .lg-min { margin-left: auto; } /* the loading line has no links before it */
+.lg-pill { align-items: center; gap: var(--s-2); width: 100%; min-height: 40px; padding: 0 var(--s-3); background: none; border: 0; text-align: left; font-size: var(--t-ui); font-weight: 600; color: var(--pearl); }
+.lg-pill > .ico { flex: none; color: var(--pearl-dim); }
+.pl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-bar { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: var(--t-meta); font-weight: 400; color: var(--pearl-dim); }
+.pl-bar i { display: block; width: 76px; height: 8px; border-radius: 2px; }
+.pl-flt { flex: none; padding: 1px 7px; border-radius: 9px; background: var(--nacre); color: var(--lacquer); font-size: var(--t-meta); font-weight: 600; }
+.pl-flt[hidden] { display: none; }
+#legend.min { width: auto; min-width: 220px; max-width: min(360px, calc(100% - 2 * var(--gap))); padding: 0; }
+#legend.min > :not(.lg-pill) { display: none !important; }
+#legend.min .lg-pill { display: flex; }
+@media (min-width: 761px) {
+  .dock-min { display: inline-grid; }
+  #lens-dock.min { width: auto; min-width: 180px; max-width: var(--dock-w); padding: 0; overflow: hidden; }
+  #lens-dock.min > :not(.dock-handle) { display: none; }
+  #lens-dock.min .dock-handle { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 40px; padding: 0 var(--s-3); background: none; border: 0; text-align: left; font-size: var(--t-ui); font-weight: 600; color: var(--pearl); }
+  #lens-dock.min .dock-handle > span:first-of-type { flex: none; color: var(--pearl-dim); font-weight: 400; }
+  #lens-dock.min .dh-cur { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #lens-dock.min .dock-handle::after { content: "▾"; margin-left: auto; padding-left: var(--s-2); color: var(--pearl-dim); }
+}
+@media (max-width: 760px) {
+  /* the legend is a small sheet: grip, then pill ↔ card ↔ opened by a swipe (or a press on the grip) */
+  #legend .lg-grip { display: flex; justify-content: center; align-items: center; height: 14px; margin: -6px 0 2px; touch-action: none; cursor: grab; }
+  #legend .lg-grip i { width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+  #legend .title, #legend .lg-pill { touch-action: none; }
+  #legend.min { right: auto; min-width: 0; }
+  #legend.min .lg-pill { min-height: 44px; }
+  .lg-min::after { inset: -10px -8px; }
+}
