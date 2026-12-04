@@ -21,6 +21,7 @@ import io
 import json
 import math
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -73,6 +74,62 @@ def write_csv(name, rows, cols):
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         for r in rows: w.writerow(r)
+
+
+LIC = {"KOGL-1": "공공누리 제1유형", "KOGL-0": "공공누리 제0유형", "KOGL Type 1": "공공누리 제1유형"}
+DESC_ORDER = ("khs", "tour", "kowiki")
+# names the site never prints (tests/specs/e2e/surround.spec.js); a description that uses one in another sense, like
+# 울주 목도's old name 죽도(竹島), loses the hanja in brackets, and anything else that still matches is left out
+BANNED = re.compile(r"일본해|Sea of Japan|Japan Sea|다케시마|竹島|Takeshima|Liancourt|리앙쿠르", re.I)
+
+
+def clean_web(t):
+    t = re.sub(r"\([^)]*?(?:竹島)[^)]*?\)", "", t or "")
+    return "" if BANNED.search(t) else t
+
+
+def write_web(places, photos, facts):
+    """web/data/media.json for the map (web/js/media.js): per place its primary photo with credit, a short description
+    with its source, and a few dated facts. Landmarks and attractions are keyed by name (as in landmarks.json), 국가유산
+    by "h:" + name (as in layers.json sites)."""
+    ph = {p["pid"]: p for p in photos if p["primary"]}
+    fx = {}
+    for f in facts: fx.setdefault(f["pid"], []).append(f)
+    out = {}
+    for pl in places:
+        m, p, fs = {}, ph.get(pl["pid"]), fx.get(pl["pid"], [])
+        if p:
+            lic = LIC.get(p["license"], p["license"])
+            who = p["author"] if p["author"] and p["author"] != p["source_name"] else ""
+            m["p"] = p["path"]; m["w"] = p["w"]; m["h"] = p["h"]
+            m["c"] = clean_web(" · ".join(x for x in (who, lic, p["source_name"]) if x)) or f"{lic} · {p['source_name']}"
+            m["u"] = p["page_url"]
+        for src in DESC_ORDER:
+            d = next((f for f in fs if f["source"] == src and f["field"] == "설명"), None)
+            if d:
+                t = clean_web(d["value"].strip())
+                if not t: continue
+                cut = t[:150]
+                if len(t) > 150: cut = cut[: max(cut.rfind(". "), cut.rfind("다."), 90) + 1].rstrip() + " …"
+                m["d"] = cut; m["ds"] = d["source_name"].replace(" 국가유산검색 오픈API", "").replace(" TourAPI", ""); m["du"] = d["source_url"]
+                m["dl"] = LIC.get(d["license"], d["license"])
+                if m["du"] == m.get("u"): del m["du"]  # same page as the photo's
+                break
+        keep = [("지정일", "지정"), ("시대", "시대"), ("소재지", "소재지")]
+        row = []
+        for field, label in keep:
+            f = next((f for f in fs if f["field"] == field and f["source"] in ("khs", "tour")), None)
+            if f:
+                v = f["value"]
+                if field == "지정일" and re.fullmatch(r"\d{8}", v): v = f"{v[:4]}.{int(v[4:6])}.{int(v[6:])}."
+                if clean_web(v): row.append([label, v[:60]])
+        if row: m["f"] = row
+        if not m: continue
+        out[("h:" if pl["group"] == "heritage" else "") + pl["name"]] = m
+    assert not BANNED.search(json.dumps(out, ensure_ascii=False)), "banned name in media.json"
+    doc = {"note": "scripts/media/ingest.py — 장소 사진(작성자·라이선스)과 출처가 붙은 설명. data/media/*.parquet 의 요약", "items": out}
+    (ROOT / "web" / "data" / "media.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
+    print(f"web/data/media.json: {len(out)} places")
 
 
 def main():
@@ -128,6 +185,7 @@ def main():
     pc = ["pid", "group", "name", "city", "cat", "lat", "lon", "src", "verified_before", "verified_by", "khs_key", "wikidata", "kowiki",
           "tour_contentid", "wiki_coord_km", "photo", "photo_count"]
     write_csv("places", places, pc)
+    write_web(places, photos, facts)
     write_csv("photos", photos, list(photos[0]) if photos else ["pid"])
     write_csv("facts", facts, ["pid", "field", "value", "source", "source_name", "source_url", "license", "retrieved"])
     write_csv("checks", checks, ["pid", "source", "url", "found", "snippet", "error", "retrieved"])

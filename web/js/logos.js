@@ -3,6 +3,7 @@
 // never leaves a hole: on the map a city without a logo shows only its banner text and an institution its name
 // as plain text; 자치구 borrow their metro's logo; in the panel institutions fall back to small icons.
 import { lucide } from "./icons.js";
+import { mediaOf, mediaTip } from "./media.js";
 import { drawGlyph, glyphSvg, GLYPH_OF, GLYPH_PATHS } from "./glyphs.js";
 import { brownPlate, brownPlateSvg } from "./roadsigns.js";
 import { heritageLook } from "./heritagetypes.js";
@@ -268,7 +269,7 @@ export async function loadLogos(onImage = () => {}) {
     }
     if (h.site) {
       const [, label, g] = h.site.look ??= heritageLook(h.site.kind, h.site.name, h.site.cls);
-      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS[g])}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)} · ${esc(label)}</div>${h.site.cls ? `<div class="t-sub">국가유산청 분류: ${esc(h.site.cls.replaceAll(">", " › "))}</div>` : ""}${h.site.approx ? `<div class="t-sub">위치는 주소로 찾은 대략의 자리</div>` : ""}</div></div>`;
+      return `<div class="lg-tip"><span class="lg-tip-logo lg-fallback">${brownPlateSvg(GLYPH_PATHS[g])}</span><div><div class="t-head">${esc(h.site.name)}</div><div class="t-sub">${esc(h.site.kind)} · ${esc(label)}</div>${h.site.cls ? `<div class="t-sub">국가유산청 분류: ${esc(h.site.cls.replaceAll(">", " › "))}</div>` : ""}${h.site.approx ? `<div class="t-sub">위치는 주소로 찾은 대략의 자리</div>` : ""}</div></div>${mediaTip(mediaOf("h:" + h.site.name))}`;
     }
     return null;
   }
