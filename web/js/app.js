@@ -33,6 +33,7 @@ import { makeSeabed, seaName } from "./seabed.js";
 import { initGrade } from "./grade.js";
 import { initChat } from "./chat.js";
 import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
+import { makeMarineParks } from "./marineparks.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -137,7 +138,7 @@ export async function main() {
   let SUR = null;
   const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { SUR = d; staticKey = ""; draw(); } }); // (stage 4)
   // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
-  let SEA = null;
+  let SEA = null, MP = null; // MP: 해상·해안 국립공원의 바다 구역 (marineparks.js), once layers.json is in
   const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
   // 뱃길: ferry routes and the ferries on them (searoutes.js, data/sea_routes.json)
   let ROUTES = null, ferries = null;
@@ -400,6 +401,7 @@ export async function main() {
         for (let j = 0; j < arr.length; j += 4) { ctx.moveTo(arr[j], arr[j + 1]); ctx.lineTo(arr[j + 2], arr[j + 3]); }
         ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.stroke();
       };
+      if (MP && (state.lens === "terrain" || state.lens === "political")) MP.fill(ctx, s, { r0, r1, c0, c1 });
       const seaMap = state.lens === "terrain" || state.lens === "political"; // 뱃길 and 물결무늬 (searoutes.js)
       if (state.lens === "terrain") drawWaves(ctx, { W, G, r0, r1, c0, c1, s, zs });
       lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
@@ -662,8 +664,8 @@ export async function main() {
     if (!SEA) return false;
     const x = mx / cam.s + cam.x, y = my / cam.s + cam.y;
     if (SUR && SUR.polys.some((p) => onRing(p.ring, x, y))) return false; // neighbouring land is not sea
-    const name = seaName(SUR, x, y);
-    tip.innerHTML = `<div class="t-head">${name || "바다"}</div><div class="t-sub">${SEA.label(SEA.bandAt(x, y))}</div>`;
+    const mp = MP?.at(pickHex(W, x, y)), depth = `<div class="t-sub">${SEA.label(SEA.bandAt(x, y))}</div>`;
+    tip.innerHTML = mp ? MP.tipHtml(mp) + depth : `<div class="t-head">${seaName(SUR, x, y) || "바다"}</div>${depth}`;
     placeTip(mx, my);
     return true;
   }
@@ -1543,7 +1545,7 @@ export async function main() {
   dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">주제와 오가는 길을 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
-    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
+    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); loadOpt("marine_parks").then((d) => { if (d?.parks) { MP = makeMarineParks(d, { W, G, parks: LY.parks }); staticKey = ""; draw(); } }); }
     need("wonder3d").then((m) => m.initWonders(LY.wonders)).catch(() => {}); // names in city panels open the 3D reveal
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
