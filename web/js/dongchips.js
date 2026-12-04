@@ -49,8 +49,9 @@ export function makeDongChips({ G, dongs }) {
     let a = spots.get(c.id);
     if (a || !dongs.list || !dongs.tiles) return a || [];
     a = [];
+    const own = new Set(c.cells); // (a 동's tile the grid gives to a neighbouring city is left to that city)
     for (const k of dongs.of[c.id] || []) {
-      const cells = dongs.cells[k];
+      const cells = dongs.cells[k].filter((i) => own.has(i));
       if (!cells?.length) continue;
       let mx = 0, my = 0;
       for (const i of cells) { mx += G.cx[i]; my += G.cy[i]; }
