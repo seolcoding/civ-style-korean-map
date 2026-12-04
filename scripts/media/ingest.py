@@ -1,0 +1,136 @@
+"""Browser bundles (collect.js → kk_media_*.json) → photos, facts and checks as tables, plus resized WebP files.
+
+  uv run --with duckdb python scripts/media/ingest.py raw/media/bundles/*.json
+
+Writes
+  web/media/p/<id>.webp     one file per kept photo (long side ≤ 480 px, already resized in the browser)
+  data/media/places.csv     one row per target: ids, where it was matched, how the name was verified, primary photo
+  data/media/photos.csv     every kept photo with source, licence, author, caption and the original's URL
+  data/media/facts.csv      field / value / source_url / licence rows (국가유산청, TourAPI, 위키백과)
+  data/media/checks.csv     municipal-page checks: is the name really on the 시군구 page it was taken from
+  data/media/*.parquet      the same four tables for DuckDB (when the duckdb module is available)
+
+Bundles merge in the order given; a later bundle adds to, never removes, what an earlier one found.
+"""
+from __future__ import annotations
+
+import base64
+import csv
+import hashlib
+import json
+import math
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "data" / "media"
+IMG = ROOT / "web" / "media" / "p"
+OK_LICENSE = ("KOGL-1", "KOGL-0", "CC0", "Public domain", "PD", "CC BY", "CC BY-SA", "Attribution", "FAL", "GFDL", "KOGL Type 1")
+PRIORITY = {"heritage": ("khs", "tour", "commons"), "landmark": ("tour", "khs", "commons"), "local": ("tour", "khs", "commons")}
+
+
+def km(a, b):
+    return math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 111 * math.cos(math.radians(a[0])))
+
+
+def merge(paths):
+    res = {}
+    for p in paths:
+        d = json.loads(pathlib.Path(p).read_text())
+        for r in d["rows"]:
+            o = res.setdefault(r["pid"], {"pid": r["pid"], "photos": {}, "facts": {}, "checks": {}, "meta": {}})
+            for ph in r.get("photos", []):
+                o["photos"].setdefault(ph["source"], ph)
+            for f in r.get("facts", []):
+                o["facts"][(f["source"], f["field"])] = f
+            for c in r.get("checks", []):
+                o["checks"][(c["source"], c["url"])] = c
+            for k in ("tour", "khs_name", "khs_nuri", "khs_images", "commons_license"):
+                if r.get(k) is not None: o["meta"][k] = r[k]
+    return res
+
+
+def write_csv(name, rows, cols):
+    with open(OUT / f"{name}.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        for r in rows: w.writerow(r)
+
+
+def main():
+    bundles = sys.argv[1:] or sorted(str(p) for p in (ROOT / "raw" / "media" / "bundles").glob("*.json"))
+    if not bundles: sys.exit("no bundles: pass kk_media_*.json files")
+    OUT.mkdir(parents=True, exist_ok=True)
+    IMG.mkdir(parents=True, exist_ok=True)
+    targets = json.loads((ROOT / "scripts" / "media" / "targets.json").read_text())["rows"]
+    res = merge(bundles)
+    places, photos, facts, checks = [], [], [], []
+    keep = set()
+    for t in targets:
+        r = res.get(t["pid"], {"photos": {}, "facts": {}, "checks": {}, "meta": {}})
+        # photos
+        prim = None
+        for src in PRIORITY[t["group"]]:
+            ph = r["photos"].get(src)
+            if not ph or not ph.get("license", "").startswith(OK_LICENSE): continue
+            pid_hash = hashlib.sha1(f"{t['pid']}|{src}".encode()).hexdigest()[:12]
+            rel = f"media/p/{pid_hash}.webp"
+            data = base64.b64decode(ph["webp"])
+            (ROOT / "web" / rel).write_bytes(data)
+            keep.add(pid_hash)
+            prim = prim or rel
+            photos.append(dict(pid=t["pid"], path=rel, primary=rel == prim, source=src, source_name=ph["source_name"], license=ph["license"],
+                               license_url=ph.get("license_url", ""), author=ph.get("author", ""), credit=ph.get("credit", ""),
+                               caption=ph.get("caption", ""), file_url=ph["file_url"], page_url=ph["page_url"], w=ph["w"], h=ph["h"],
+                               bytes=len(data), retrieved=ph["retrieved"]))
+        for f in r["facts"].values():
+            facts.append(dict(pid=t["pid"], **{k: f.get(k, "") for k in ("field", "value", "source", "source_name", "source_url", "license", "retrieved")}))
+        for c in r["checks"].values():
+            checks.append(dict(pid=t["pid"], source=c["source"], url=c["url"], found=c.get("found", False), snippet=c.get("snippet", ""),
+                               error=c.get("error", "") or ("empty page" if c.get("empty") else ""), retrieved=c["retrieved"]))
+        # how the place's existence and name are backed
+        by = []
+        if any(c.get("found") for c in r["checks"].values()): by.append("municipal")
+        if r["meta"].get("tour"): by.append("tourapi")
+        if t.get("khs") and r["meta"].get("khs_name"): by.append("khs")
+        if t.get("wd"): by.append("wikidata")
+        # the official coordinate, where one exists, against the one on the map
+        off = None
+        if t["group"] != "heritage":
+            for f in r["facts"].values():
+                if f["field"] == "좌표": off = tuple(map(float, f["value"].split(",")))
+        dist = round(km((t["lat"], t["lon"]), off), 2) if off and t.get("lat") else ""
+        places.append(dict(pid=t["pid"], group=t["group"], name=t["name"], city=t.get("city") or "", cat=t["cat"], lat=t.get("lat"), lon=t.get("lon"),
+                           src=t.get("src", ""), verified_before=t.get("verified", ""), verified_by="+".join(by),
+                           khs_key="-".join(t["khs"]) if t.get("khs") else "", wikidata=t.get("wd", {}).get("qid", ""),
+                           kowiki=t.get("wd", {}).get("kowiki", ""), tour_contentid=(r["meta"].get("tour") or {}).get("contentid", ""),
+                           wiki_coord_km=dist, photo=prim or "", photo_count=sum(1 for p in photos if p["pid"] == t["pid"])))
+    for f in IMG.glob("*.webp"):  # photos no longer chosen
+        if f.stem not in keep: f.unlink()
+    pc = ["pid", "group", "name", "city", "cat", "lat", "lon", "src", "verified_before", "verified_by", "khs_key", "wikidata", "kowiki",
+          "tour_contentid", "wiki_coord_km", "photo", "photo_count"]
+    write_csv("places", places, pc)
+    write_csv("photos", photos, list(photos[0]) if photos else ["pid"])
+    write_csv("facts", facts, ["pid", "field", "value", "source", "source_name", "source_url", "license", "retrieved"])
+    write_csv("checks", checks, ["pid", "source", "url", "found", "snippet", "error", "retrieved"])
+    try:
+        import duckdb
+        for n in ("places", "photos", "facts", "checks"):
+            duckdb.sql(f"COPY (SELECT * FROM read_csv_auto('{OUT / (n + '.csv')}', all_varchar=false)) TO '{OUT / (n + '.parquet')}' (FORMAT parquet)")
+    except ImportError:
+        print("duckdb not installed: CSV only (uv run --with duckdb …)")
+    # summary
+    g = {}
+    for p in places:
+        s = g.setdefault(p["group"], {"n": 0, "photo": 0, "backed": 0})
+        s["n"] += 1; s["photo"] += bool(p["photo"]); s["backed"] += bool(p["verified_by"])
+    mb = sum(p["bytes"] for p in photos) / 1e6
+    print(f"places {len(places)}  photos {len(photos)} ({mb:.1f} MB)  facts {len(facts)}  checks {len(checks)}")
+    for k, s in g.items(): print(f"  {k:9} {s['n']:5}  with photo {s['photo']:5}  backed by a source {s['backed']:5}")
+    loc = [p for p in places if p["group"] == "local"]
+    print("  local (PR 33):", {k: sum(1 for p in loc if k in p["verified_by"]) for k in ("municipal", "tourapi", "khs", "wikidata")},
+          "none:", sum(1 for p in loc if not p["verified_by"]))
+
+
+if __name__ == "__main__":
+    main()
