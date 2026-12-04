@@ -23,6 +23,7 @@ import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, built
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
 import { stage, stagesDone, handoff } from "./stages.js";
+import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView } from "./cityview.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
@@ -107,6 +108,7 @@ export async function main() {
   let ctx = mainCtx; // drawing helpers use `ctx`; render() points it at the offscreen cache while drawing the map
   const sc = document.createElement("canvas"), sctx = sc.getContext("2d");
   let staticKey = "", fillsVer = 0;
+  const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
   const cam = { s: 6, x: 0, y: 0 }; // s = px per hex radius; (x, y) = world point at canvas top-left
   let dpr = 1, vw = 0, vh = 0;
@@ -367,6 +369,7 @@ export async function main() {
         }
         ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1 / s; ctx.stroke();
       }
+      if (t3.active(state.lens, s)) t3.draw(ctx, { r0, r1, c0, c1, s, fills }); // 3D 지형: walls over the lower tiles' tops
       if (state.lens === "terrain" && s > 9) drawGlyphs(r0, r1, c0, c1);
       const lines = (arr, style, w) => {
         ctx.beginPath();
@@ -512,6 +515,7 @@ export async function main() {
   // the chip shows that unit's value of the lens; 지형 and 행정구역 keep the Civ size number.
   // the floating panels, in canvas coordinates: a banner under one of them is moved (시도) or left out (city)
   const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel", "#compare-tray"].map($);
+  $("#stage").append(t3.button); UI_BOXES.push(t3.button); // the 3D 지형 switch (terrain3d.js)
   function uiBoxes() {
     const o = canvas.getBoundingClientRect(), out = [];
     for (const el of UI_BOXES) { if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width && r.height) out.push([r.left - o.left - 2, r.top - o.top - 2, r.right - o.left + 2, r.bottom - o.top + 2]); }
@@ -1030,6 +1034,7 @@ export async function main() {
     const changed = id !== state.lens;
     state.lens = id;
     dock.press(id); dock.reveal(id); yieldBar?.sync(id);
+    t3.show(id);
     const L = lenses.find((l) => l.id === id);
     if (timebar) timebar.sync();
     syncUnit();
@@ -1054,6 +1059,7 @@ export async function main() {
     if (flows.mode) st.f = flows.mode;
     if (state.unitPref !== "auto") st.u = state.unitPref;
     if (compare.size) st.k = compare.ids().join(",");
+    if (!t3.enabled) st.t3 = 0;
     // camera as the world point at the centre of the view plus the scale, so it survives a different window size
     if (fitted && !camIsFit()) st.v = camV();
     return st;
@@ -1069,6 +1075,7 @@ export async function main() {
       const y = st.y ?? L.years.at(-1);
       if (redo || TL.years[TL.clampYi(L)] !== y || TL.t.change !== !!st.m) { timebar.set(st.y, !!st.m); redo = true; }
     }
+    t3.set(st.t3 !== 0);
     const u = ["p", "c", "h"].includes(st.u) ? st.u : "auto";
     if (u !== state.unitPref) { state.unitPref = u; redo = true; }
     if (f !== flows.mode) setFlow(f); // redraws the legend through setLens
