@@ -661,9 +661,15 @@ def main():
         {"id": "lucide", "name": "Lucide 아이콘", "org": "Lucide Contributors (ISC)", "url": "https://lucide.dev", "used_for": "산출·패널 아이콘"},
         {"id": "osm", "name": "하천, 국립공원, 대학, 발전소(100MW 이상·원전), 공항, 항만, KTX역, 종교시설", "org": "OpenStreetMap 기여자 (ODbL) · Overpass API", "url": "https://www.openstreetmap.org/copyright", "used_for": "하천·공원·시설 아이콘, 신앙 주제"},
     ]
-    lm = OUT / "landmarks.json"  # scripts/landmarks.py (hand-curated; its own source line)
-    if lm.exists():
-        sources.append(json.loads(lm.read_text())["source"])
+    # files made by their own scripts (landmarks.py, bathymetry.py, marine_parks.py, sea_routes.py), each with its source line
+    for nm in ("landmarks", "bathymetry", "marine_parks", "sea_routes"):
+        f = OUT / f"{nm}.json"
+        if f.exists():
+            doc = json.loads(f.read_text())
+            src = doc["source"]
+            sources += src if isinstance(src, list) else [src]
+            if doc.get("local_source"):  # landmarks.json: 지역 명소 (local_attractions.json) has its own line
+                sources.append(doc["local_source"])
     (OUT / "sources.json").write_text(json.dumps(sources, ensure_ascii=False))
     print(f"cities {len(out_cities)}, nation pop {nat['population']:,.0f}, jobs {nat['jobs']:,.0f}, farmland {nat['farmland_ha']:,.0f} ha")
     tc = np.bincount(terrain[land], minlength=6)

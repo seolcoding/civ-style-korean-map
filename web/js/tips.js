@@ -28,7 +28,7 @@ export function iconTipHtml(h, LG) {
   if (lgTip) return lgTip;
   if (h.wonder) {
     const w = h.wonder;
-    return `<div class="t-head">${w.name}</div><div class="t-sub">유네스코 세계유산 ${w.year}</div><div style="margin-top:4px">${w.blurb}</div><div class="t-sub" style="margin-top:4px">표시 위치: ${w.anchor}</div>`;
+    return `<div class="t-head">${w.name}</div><div class="t-sub">유네스코 세계유산 ${w.year}</div><div style="margin-top:4px">${w.blurb}</div><div class="t-sub" style="margin-top:4px">표시 위치: ${w.anchor}</div><div class="t-sub" style="margin-top:4px">눌러서 3D 모형 보기</div>`;
   }
   const f = h.f;
   const [, , label] = f.kind === "power" ? POWER[f.source] || POWER.other : FAC[f.kind];

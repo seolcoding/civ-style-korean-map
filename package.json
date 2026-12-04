@@ -1,0 +1,9 @@
+{
+  "name": "kankan-korea-functions",
+  "private": true,
+  "description": "Cloudflare Pages Functions (functions/). wrangler pages deploy bundles them with these dependencies.",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

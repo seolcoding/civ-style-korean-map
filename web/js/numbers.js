@@ -1,6 +1,9 @@
 // Number and name formatting shared by the panels, lenses, scenes and share images.
 
-export const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? "–" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: d }));
+// (one Intl.NumberFormat per precision: toLocaleString with options builds a new one on every call, which made a table
+// of 230 cities a third of a second on a phone)
+const NF = [];
+export const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? "–" : (NF[d] ||= new Intl.NumberFormat("ko-KR", { maximumFractionDigits: d })).format(Number(n)));
 export function fmtKo(n) {
   if (n == null) return "–";
   const a = Math.abs(n);

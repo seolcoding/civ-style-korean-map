@@ -19,7 +19,7 @@ import { SHARE_FORMATS } from "./formats.js";
 import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
-import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
+import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3, pixelRatio, edgePath } from "./world.js";
 import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
@@ -29,6 +29,11 @@ import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
 import { makeLife } from "./life.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
+import { makeSeabed, seaName } from "./seabed.js";
+import { initGrade } from "./grade.js";
+import { initChat } from "./chat.js";
+import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
+import { makeMarineParks } from "./marineparks.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -36,6 +41,7 @@ const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
   logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
+  wonder3d: () => import("./wonder3d.js"),
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
@@ -112,13 +118,16 @@ export async function main() {
   let ctx = mainCtx; // drawing helpers use `ctx`; render() points it at the offscreen cache while drawing the map
   const sc = document.createElement("canvas"), sctx = sc.getContext("2d");
   let staticKey = "", fillsVer = 0;
+  // the map layer's camera and the rest of its key, for drawing it moved while the camera is in motion (render)
+  let staticRest = "", scCam = null, inMotion = false, lastFull = 0, movedFrames = 0, settleTimer = 0, fullDraws = 0;
+  const MOTION_IDLE = 140, MOTION_FULL = 450;
   const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
   const cam = { s: 6, x: 0, y: 0 }; // s = px per hex radius; (x, y) = world point at canvas top-left
-  let dpr = 1, vw = 0, vh = 0;
+  let dpr = 1, vw = 0, vh = 0, pixelH = 0; // pixelH: the studio (studio.js) asks for a canvas exactly this many pixels tall
 
   function resize() {
-    dpr = window.devicePixelRatio || 1;
+    dpr = pixelH && canvas.clientHeight ? pixelH / canvas.clientHeight : pixelRatio(); // the studio asks for an exact height; else capped (world.js)
     vw = canvas.clientWidth; vh = canvas.clientHeight;
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
     draw();
@@ -131,6 +140,20 @@ export async function main() {
   // Land around the country (북한, 중국 동해안, 일본 서부·대마도): background only, no statistics. data/surround.json
   let SUR = null;
   const loadSurround = () => loadOpt("surround").then((d) => { if (d && Array.isArray(d.polys)) { SUR = d; staticKey = ""; draw(); } }); // (stage 4)
+  // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
+  let SEA = null, MP = null; // MP: 해상·해안 국립공원의 바다 구역 (marineparks.js), once layers.json is in
+  const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
+  // 뱃길: ferry routes and the ferries on them (searoutes.js, data/sea_routes.json)
+  let ROUTES = null, ferries = null;
+  const loadRoutes = () => loadOpt("sea_routes").then((d) => {
+    if (!d?.routes) return;
+    ROUTES = d;
+    const fc = document.createElement("canvas");
+    fc.id = "ferry-layer"; fc.setAttribute("aria-hidden", "true"); canvas.after(fc);
+    ferries = makeFerries({ canvas: fc, cam, doc: d, metrics: () => ({ vw, vh, dpr }), reducedMotion, getBoxes: () => placer?.boxes || [],
+      active: () => (state.lens === "terrain" || state.lens === "political") && cam.s / K >= 2.5 && !cityView.city && !document.hidden });
+    staticKey = ""; draw();
+  }); // (stage 4)
   let fitted = false, hash = null, almanac = null, hint = null;
 
   // per-cell fill colours for the active lens (recomputed on lens change)
@@ -315,9 +338,25 @@ export async function main() {
     const s = cam.s, zs = s / K; // zs = zoom in the units the thresholds were tuned in (px per 2.5 km)
     const unitP = view?.kind === "p";
     const k = G.corners;
-    const key = [cam.x, cam.y, s, vw, vh, dpr, state.lens, fillsVer, state.showRoads, state.selected?.id, state.province?.id, state.dong?.k, cityView.on && LMK ? 1 : 0].join("|");
+    const rest = [vw, vh, dpr, state.lens, fillsVer, state.showRoads, state.selected?.id, state.province?.id, state.dong?.k, cityView.on && LMK ? 1 : 0].join("|");
+    const key = [cam.x, cam.y, s, rest].join("|");
+    // While the camera is moving (a drag, a pinch, the wheel, a fly-to) the map layer is not drawn again on every frame:
+    // the last one is moved and scaled to where it now belongs, and drawn afresh once the camera has been still for a
+    // moment (or every MOTION_FULL ms during a long gesture, so the edges it uncovers fill in). On a phone the full layer
+    // is most of a frame's cost; this keeps the gesture at the screen's rate. Anything else that changes (lens, selection,
+    // size) draws it in full at once.
+    const now = performance.now();
+    let moved = null;
     if (key !== staticKey) {
-      staticKey = key;
+      const camOnly = staticKey !== "" && rest === staticRest && scCam; // (staticKey = "" asks for a full drawing)
+      // "in motion" = the frame before this one moved the camera too (not a time window: a slow phone's frames are far
+      // apart). A long gesture still gets a full drawing now and then: after MOTION_FULL ms and at least 8 moved frames
+      // (a frame count too, since the canvas rasterises later than render() returns and its cost cannot be timed here).
+      if (camOnly && inMotion && (now - lastFull < MOTION_FULL || movedFrames < 8)) { moved = scCam; movedFrames++; }
+      if (camOnly) { inMotion = true; clearTimeout(settleTimer); settleTimer = setTimeout(() => { inMotion = false; draw(); }, MOTION_IDLE); }
+    }
+    if (key !== staticKey && !moved) {
+      staticKey = key; staticRest = rest; scCam = { x: cam.x, y: cam.y, s }; lastFull = now; fullDraws++; movedFrames = 0;
       hash?.later();
       if (sc.width !== canvas.width || sc.height !== canvas.height) { sc.width = canvas.width; sc.height = canvas.height; }
       ctx = sctx;
@@ -326,36 +365,33 @@ export async function main() {
       const r0 = Math.max(0, Math.floor(cam.y / 1.5) - 1), r1 = Math.min(W.rows - 1, Math.ceil((cam.y + vh / s) / 1.5) + 1);
       const c0 = Math.max(0, Math.floor(cam.x / SQ3) - 1), c1 = Math.min(W.cols - 1, Math.ceil((cam.x + vw / s) / SQ3) + 1);
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+      if (SEA) SEA.draw(ctx, s, zs);
       if (SUR) { // neighbouring land: one muted tone under everything, a faint coast line
-        const x0 = cam.x, x1 = cam.x + vw / s, y0 = cam.y, y1 = cam.y + vh / s;
-        ctx.beginPath();
-        for (const p of SUR.polys) {
-          const r = p.ring;
-          let on = false;
-          for (let j = 0; j < r.length; j += 8) if (r[j][0] > x0 - 60 && r[j][0] < x1 + 60 && r[j][1] > y0 - 60 && r[j][1] < y1 + 60) { on = true; break; }
-          if (!on) continue;
-          ctx.moveTo(r[0][0], r[0][1]);
-          for (let j = 1; j < r.length; j++) ctx.lineTo(r[j][0], r[j][1]);
-          ctx.closePath();
-        }
-        ctx.fillStyle = SURROUND_LAND; ctx.fill();
-        ctx.strokeStyle = "rgba(242,234,216,.3)"; ctx.lineWidth = 1 / s; ctx.stroke();
+        SUR.path ||= SUR.polys.reduce((p, { ring: r }) => { p.moveTo(r[0][0], r[0][1]); for (let j = 1; j < r.length; j++) p.lineTo(r[j][0], r[j][1]); p.closePath(); return p; }, new Path2D());
+        ctx.fillStyle = SURROUND_LAND; ctx.fill(SUR.path);
+        ctx.strokeStyle = "rgba(242,234,216,.3)"; ctx.lineWidth = 1 / s; ctx.stroke(SUR.path);
       }
       const grow = 1 + 0.6 / s; // overlap hexes slightly to hide seams
       const byColor = new Map();
-      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const wide = s >= 3.2 && (r1 - r0) * (c1 - c0) > 12000; // a wide view: the cached whole-grid paths (hexPaths)
+      if (s >= 3.2 && !wide) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         const i = r * W.cols + c;
         if (W.owner[i] < 0 && W.terrain[i] === 0) continue; // deep ocean = background
         const f = fills[i];
         let a = byColor.get(f); if (!a) byColor.set(f, (a = [])); a.push(i);
       }
       const tiny = s < 3.2; // hexes this small are drawn as offset bricks: same tiling, a fraction of the path work
-      for (const [f, arr] of byColor) {
+      if (tiny) { // … and the bricks are one small picture, a pixel per half brick, scaled up without smoothing (tinyBricks)
+        const b = tinyBricks();
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(b, -SQ3 / 2, -0.75, b.width * SQ3 / 2, b.height * 1.5);
+        ctx.restore();
+      } else if (wide) for (const [f, p] of hexPaths(s)) {
+        if (f === NA.key) { naFill.setTransform(new DOMMatrix().scale(1 / s)); ctx.fillStyle = naFill; } else ctx.fillStyle = f;
+        ctx.fill(p);
+      } else for (const [f, arr] of byColor) {
         ctx.beginPath();
-        if (tiny) {
-          const hw = SQ3 / 2 + 0.3 / s;
-          for (const i of arr) ctx.rect(G.cx[i] - hw, G.cy[i] - 0.75 - 0.3 / s, hw * 2, 1.5 + 0.6 / s);
-        } else for (const i of arr) {
+        for (const i of arr) {
           const x = G.cx[i], y = G.cy[i];
           ctx.moveTo(x + k[0][0] * grow, y + k[0][1] * grow);
           for (let j = 1; j < 6; j++) ctx.lineTo(x + k[j][0] * grow, y + k[j][1] * grow);
@@ -376,33 +412,33 @@ export async function main() {
       if (t3.active(state.lens, s)) t3.draw(ctx, { r0, r1, c0, c1, s, fills }); // 3D 지형: walls over the lower tiles' tops
       if (state.lens === "terrain" && s > 9) drawGlyphs(r0, r1, c0, c1);
       const lines = (arr, style, w) => {
-        ctx.beginPath();
-        for (let j = 0; j < arr.length; j += 4) { ctx.moveTo(arr[j], arr[j + 1]); ctx.lineTo(arr[j + 2], arr[j + 3]); }
-        ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.stroke();
+        ctx.strokeStyle = style; ctx.lineWidth = w / s; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(edgePath(arr)); // (world.js: the sides joined into runs, built once)
       };
+      if (MP && (state.lens === "terrain" || state.lens === "political")) MP.fill(ctx, s, { r0, r1, c0, c1 });
+      const seaMap = state.lens === "terrain" || state.lens === "political"; // 뱃길 and 물결무늬 (searoutes.js)
+      if (state.lens === "terrain") drawWaves(ctx, { W, G, r0, r1, c0, c1, s, zs });
       lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
+      if (seaMap && ROUTES) drawSeaRoutes(ctx, ROUTES, { s, zs });
       // Civ roads (고속도로) and railroads (간선철도)
       ctx.lineJoin = "round"; ctx.lineCap = "round";
       if (state.showRoads && zs >= 3.5) {
-        const poly = (arr) => { ctx.beginPath(); for (const ln of arr) { ctx.moveTo(ln[0][0], ln[0][1]); for (let j = 1; j < ln.length; j++) ctx.lineTo(ln[j][0], ln[j][1]); } };
+        const poly = linesPath;
         // 도시 뷰 comes in close enough that the map's wide strokes would be half a tile wide: there roads and rails
         // keep to the size of a street (world units), so its cars and trains (life.js) fit on them
         const wid = (px, cap) => (cityView.on ? Math.min(px, cap * s) : px) / s;
         if (LY.railways) {
-          poly(LY.railways); ctx.strokeStyle = "rgba(30,30,34,.75)"; ctx.lineWidth = wid(Math.max(1.6, zs * 0.14), 0.09); ctx.stroke();
-          if (zs > 9) { ctx.setLineDash([1.2 / s, 4 / s]); ctx.strokeStyle = "rgba(220,215,200,.9)"; ctx.lineWidth = wid(Math.max(3.5, zs * 0.3), 0.15); ctx.stroke(); ctx.setLineDash([]); }
+          const rp = poly(LY.railways); ctx.strokeStyle = "rgba(30,30,34,.75)"; ctx.lineWidth = wid(Math.max(1.6, zs * 0.14), 0.09); ctx.stroke(rp);
+          if (zs > 9) { ctx.setLineDash([1.2 / s, 4 / s]); ctx.strokeStyle = "rgba(220,215,200,.9)"; ctx.lineWidth = wid(Math.max(3.5, zs * 0.3), 0.15); ctx.stroke(rp); ctx.setLineDash([]); }
         }
         if (LY.motorways) {
-          poly(LY.motorways); ctx.strokeStyle = "rgba(120,80,40,.55)"; ctx.lineWidth = wid(Math.max(2.4, zs * 0.2), 0.2); ctx.stroke();
-          ctx.strokeStyle = "rgba(226,196,140,.85)"; ctx.lineWidth = wid(Math.max(1.2, zs * 0.1), 0.14); ctx.stroke();
+          const mp = poly(LY.motorways); ctx.strokeStyle = "rgba(120,80,40,.55)"; ctx.lineWidth = wid(Math.max(2.4, zs * 0.2), 0.2); ctx.stroke(mp);
+          ctx.strokeStyle = "rgba(226,196,140,.85)"; ctx.lineWidth = wid(Math.max(1.2, zs * 0.1), 0.14); ctx.stroke(mp);
         }
       }
       for (const rv of LY.rivers) {
         if (!rv.major && zs < 5) continue;
-        ctx.beginPath();
-        for (const ln of rv.lines) { ctx.moveTo(ln[0][0], ln[0][1]); for (let j = 1; j < ln.length; j++) ctx.lineTo(ln[j][0], ln[j][1]); }
         ctx.strokeStyle = state.lens === "terrain" ? "#5d9cc4" : "rgba(130,190,230,.7)";
-        ctx.lineWidth = (rv.major ? Math.max(2, zs * 0.22) : Math.max(1, zs * 0.1)) / s; ctx.stroke();
+        ctx.lineWidth = (rv.major ? Math.max(2, zs * 0.22) : Math.max(1, zs * 0.1)) / s; ctx.stroke(linesPath(rv.lines));
       }
       if (state.lens === "terrain" || state.lens === "political") {
         ctx.setLineDash([3 / s, 3 / s]);
@@ -425,9 +461,12 @@ export async function main() {
       }
       ctx = mainCtx;
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // the map layer as drawn for scCam, mapped to the camera now: device pixel p → p·(s/s₀) + (x₀ − x)·s·dpr
+    const blit = moved ? [s / moved.s, 0, 0, s / moved.s, (moved.x - cam.x) * s * dpr, (moved.y - cam.y) * s * dpr] : [1, 0, 0, 1, 0, 0];
+    if (moved) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    ctx.setTransform(...blit);
     ctx.drawImage(sc, 0, 0);
-    cityView.backdrop(ctx, sc, staticKey); // 도시 뷰: the map around the city out of focus
+    cityView.backdrop(ctx, sc, staticKey, blit); // 도시 뷰: the map around the city out of focus
     if (state.hover >= 0 && W.owner[state.hover] >= 0) {
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
       const i = state.hover; ctx.beginPath();
@@ -435,6 +474,22 @@ export async function main() {
       if (hp) { const e = provOutline(hp); for (let j = 0; j < e.length; j += 4) { ctx.moveTo(e[j], e[j + 1]); ctx.lineTo(e[j + 2], e[j + 3]); } ctx.lineCap = "round"; } // the whole 시도 lights up
       else { ctx.moveTo(G.cx[i] + k[0][0], G.cy[i] + k[0][1]); for (let j = 1; j < 6; j++) ctx.lineTo(G.cx[i] + k[j][0], G.cy[i] + k[j][1]); ctx.closePath(); }
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 / s; ctx.stroke();
+    }
+    if (flash) { // regions the legend just pointed at: a warm outline that glows up three times and fades (paintFlash)
+      const t = (performance.now() - flash.t0) / flash.dur;
+      if (t >= 1) flash = null;
+      else {
+        const a = reducedMotion() ? (t < 0.7 ? 1 : (1 - t) / 0.3) : Math.sin(Math.PI * 3 * t) ** 2 * (1 - 0.35 * t);
+        ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+        ctx.lineJoin = "round"; ctx.lineCap = "round";
+        const wide = 1 + 0.6 * a; // the line swells as it brightens
+        ctx.strokeStyle = `rgba(20,17,12,${(0.55 * a).toFixed(3)})`; ctx.lineWidth = 7 * wide / s; ctx.stroke(flash.path); // casing: reads on pale fills too
+        if (!isPhone()) { ctx.shadowColor = `rgba(255,190,40,${a.toFixed(3)})`; ctx.shadowBlur = 14 * dpr; } // glow (phones skip the blur)
+        ctx.strokeStyle = `rgba(255,198,52,${a.toFixed(3)})`; ctx.lineWidth = 4.2 * wide / s; ctx.stroke(flash.path);
+        ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+        ctx.strokeStyle = `rgba(255,252,232,${a.toFixed(3)})`; ctx.lineWidth = 1.6 * wide / s; ctx.stroke(flash.path);
+        draw(); // next frame (the static layer is only blitted)
+      }
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Everything drawn over the tiles claims its place in one registry (`placer`), in order of importance: the floating
@@ -461,7 +516,81 @@ export async function main() {
     paintChips();
     paintBanners();
     drawMinimapView();
-    life.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
+    life.wake(); ferries?.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
+  }
+
+  // The whole grid at the zoom where a hex is a few pixels: tile (r, c) covers pixels 2c + (r & 1) and the next one of row
+  // r, so odd rows sit half a tile over, as the hexes do. Deep ocean is left clear. Remade when the fills change.
+  let bricks = null, bricksVer = -1;
+  function tinyBricks() {
+    if (bricks && bricksVer === fillsVer) return bricks;
+    bricksVer = fillsVer;
+    const w = 2 * W.cols + 1, h = W.rows;
+    bricks ||= document.createElement("canvas"); bricks.width = w; bricks.height = h;
+    const g = bricks.getContext("2d"), img = g.createImageData(w, h), px = new Uint32Array(img.data.buffer);
+    const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), seen = new Map();
+    const u32 = (f) => { // any CSS colour → RGBA as one little-endian word (the hatch of 자료 없음 as its ground colour)
+      let v = seen.get(f);
+      if (v === undefined && f.startsWith("rgb(")) { const [r, g2, b] = f.slice(4, -1).split(","); v = ((255 << 24) | (b << 16) | (g2 << 8) | +r) >>> 0; seen.set(f, v); } // (rgb() from world.js: most tiles)
+      if (v === undefined) {
+        probe.clearRect(0, 0, 1, 1); probe.fillStyle = f === NA.key ? NA.fill : f; probe.fillRect(0, 0, 1, 1);
+        const d = probe.getImageData(0, 0, 1, 1).data; v = ((d[3] << 24) | (d[2] << 16) | (d[1] << 8) | d[0]) >>> 0; seen.set(f, v);
+      }
+      return v;
+    };
+    for (let r = 0; r < h; r++) for (let c = 0; c < W.cols; c++) {
+      const i = r * W.cols + c;
+      if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
+      const v = u32(fills[i]), o = r * w + 2 * c + (r & 1);
+      px[o] = v; px[o + 1] = v;
+    }
+    g.putImageData(img, 0, 0);
+    return bricks;
+  }
+
+  // polylines ([[x, y], …] each) as one Path2D: roads, rails, rivers. Seen whole (the view holds most of the country)
+  // the path is built once per array; zoomed in, only the lines whose box meets the view go in, so the stroke and its
+  // dashes are not worked out for the whole country on every drawing.
+  const linesPaths = new WeakMap(), linesBoxes = new WeakMap();
+  function linesPath(arr) {
+    const x0 = cam.x, y0 = cam.y, x1 = x0 + vw / cam.s, y1 = y0 + vh / cam.s;
+    if ((x1 - x0) * (y1 - y0) < G.width * G.height * 0.25) {
+      let b = linesBoxes.get(arr);
+      if (!b) {
+        b = new Float32Array(arr.length * 4);
+        arr.forEach((ln, k) => { let a = Infinity, c = Infinity, d = -Infinity, e = -Infinity; for (const [x, y] of ln) { a = Math.min(a, x); c = Math.min(c, y); d = Math.max(d, x); e = Math.max(e, y); } b.set([a, c, d, e], k * 4); });
+        linesBoxes.set(arr, b);
+      }
+      const p = new Path2D(), m = 2;
+      for (let k = 0; k < arr.length; k++) {
+        if (b[k * 4] > x1 + m || b[k * 4 + 2] < x0 - m || b[k * 4 + 1] > y1 + m || b[k * 4 + 3] < y0 - m) continue;
+        const ln = arr[k]; p.moveTo(ln[0][0], ln[0][1]); for (let j = 1; j < ln.length; j++) p.lineTo(ln[j][0], ln[j][1]);
+      }
+      return p;
+    }
+    let p = linesPaths.get(arr);
+    if (!p) { p = new Path2D(); for (const ln of arr) { p.moveTo(ln[0][0], ln[0][1]); for (let j = 1; j < ln.length; j++) p.lineTo(ln[j][0], ln[j][1]); } linesPaths.set(arr, p); }
+    return p;
+  }
+
+  // The hexes of the whole grid as one Path2D per fill colour, for the zooms where most of the country is on screen:
+  // building tens of thousands of hexagons point by point was most of a redraw there. Remade when the fills change or
+  // the zoom moves to another half octave (the overlap that hides seams depends on it).
+  let hexCache = null, hexKey = "";
+  function hexPaths(s) {
+    const b = Math.round(Math.log2(s) * 2), key = fillsVer + ":" + b;
+    if (hexKey === key) return hexCache;
+    hexKey = key; hexCache = new Map();
+    const k = G.corners, grow = 1 + 0.6 / 2 ** (b / 2);
+    for (let i = 0; i < G.n; i++) {
+      if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
+      let p = hexCache.get(fills[i]); if (!p) hexCache.set(fills[i], (p = new Path2D()));
+      const x = G.cx[i], y = G.cy[i];
+      p.moveTo(x + k[0][0] * grow, y + k[0][1] * grow);
+      for (let j = 1; j < 6; j++) p.lineTo(x + k[j][0] * grow, y + k[j][1] * grow);
+      p.closePath();
+    }
+    return hexCache;
   }
 
   const sprites = makeSprites(W);
@@ -616,8 +745,23 @@ export async function main() {
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
     else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
-    else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else hideTip();
+    else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else if (!seaTip(mx, my)) hideTip();
   });
+  // over the open sea: its name and depth band (seabed.js)
+  function seaTip(mx, my) {
+    if (!SEA) return false;
+    const x = mx / cam.s + cam.x, y = my / cam.s + cam.y;
+    if (SUR && SUR.polys.some((p) => onRing(p.ring, x, y))) return false; // neighbouring land is not sea
+    const mp = MP?.at(pickHex(W, x, y)), depth = `<div class="t-sub">${SEA.label(SEA.bandAt(x, y))}</div>`;
+    tip.innerHTML = mp ? MP.tipHtml(mp) + depth : `<div class="t-head">${seaName(SUR, x, y) || "바다"}</div>${depth}`;
+    placeTip(mx, my);
+    return true;
+  }
+  const onRing = (r, x, y) => {
+    let c = false;
+    for (let a = 0, b = r.length - 1; a < r.length; b = a++) if ((r[a][1] > y) !== (r[b][1] > y) && x < ((r[b][0] - r[a][0]) * (y - r[a][1])) / (r[b][1] - r[a][1]) + r[a][0]) c = !c;
+    return c;
+  };
   const endPointer = (e) => {
     const [mx, my] = local(e);
     pts.delete(e.pointerId);
@@ -627,6 +771,8 @@ export async function main() {
       const dh = dongChips.hit(mx, my);
       if (dh) { hint?.dismiss(); pickDong(dh.k); drag = null; return; } // a 동 chip: that 동
       const b = bannerAt(mx, my);
+      const wonder = !b && iconAt(mx, my)?.wonder;
+      if (wonder) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(wonder)); drag = null; return; } // 세계유산: its 3D reveal (wonder3d.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
       if (touch) sheetFull = false; // a tap on the map opens the sheet at its lower height
@@ -764,6 +910,9 @@ export async function main() {
     flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
   const quiz = initQuiz({ cities, provName: (c) => provById[c.province].short, flyTo: (c) => flyTo(c), site: SITE, button: $("#btn-quiz") });
   if (location.hash === "#quiz") quiz.open(); // the link a shared score carries
+  // 스튜디오 (studio.js): the owner's card-news and short-video maker. Linked from nowhere and fetched only for
+  // #studio=<key> (or #studio on a browser that was unlocked once), so visitors never load it.
+  if (/^#studio(=|$)/.test(location.hash)) { const h = location.hash; import("./studio.js").then((m) => m.openStudio(h)).catch((e) => console.error(e)); }
   const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
@@ -994,11 +1143,73 @@ export async function main() {
     draw(); hash?.push();
   }
 
+  // ---- 반짝임: the legend points at places on the map (a dot of its strip, a kept range) by flashing their outline ----
+  let flash = null;
+  function paintFlash(edges) {
+    if (!edges?.length) { flash = null; return; }
+    const path = new Path2D();
+    for (let j = 0; j < edges.length; j += 4) { path.moveTo(edges[j], edges[j + 1]); path.lineTo(edges[j + 2], edges[j + 3]); }
+    flash = { path, t0: performance.now(), dur: 1800 };
+    draw();
+  }
+  const unitEdges = (r) => (r.isProv ? provOutline(r) : G.outline(r.cells));
+  // every place whose value is in [lo, hi): each unit's own outline when the map shows 시도 or 시군구, else the edge of the
+  // kept tiles
+  function flashRange([lo, hi]) {
+    const V = view, inR = (v) => v != null && !Number.isNaN(v) && v >= lo && v < hi;
+    if (V.agg) { const out = []; for (const r of V.unit.recs) if (r && inR(V.uval(r))) for (const x of unitEdges(r)) out.push(x); paintFlash(out); return; }
+    const keep = new Uint8Array(G.n), cells = [];
+    for (const i of landIdx) if (inR(V.value(i))) { keep[i] = 1; cells.push(i); }
+    paintFlash(G.outline(cells, (j) => keep[j] === 1));
+  }
+  // a dot on the legend's strip: move the map to the place (eased), open its panel and flash its outline
+  function focusUnit(r) {
+    hint?.dismiss();
+    const from = { x: cam.x, y: cam.y, s: cam.s };
+    if (r.isProv) openProvince(r, true); else flyTo(r);
+    const to = { x: cam.x, y: cam.y, s: cam.s };
+    paintFlash(unitEdges(r));
+    if (reducedMotion() || (Math.abs(to.s - from.s) < 1e-6 && Math.hypot(to.x - from.x, to.y - from.y) * to.s < 2)) return;
+    // glide: the centre moves and the scale changes on a log scale, so the place stays in view throughout
+    const c0 = [from.x + vw / 2 / from.s, from.y + vh / 2 / from.s], c1 = [to.x + vw / 2 / to.s, to.y + vh / 2 / to.s];
+    const id = ++panAnim, t0 = performance.now();
+    Object.assign(cam, from);
+    const step = (now) => {
+      if (panAnim !== id) return;
+      const t = Math.min(1, (now - t0) / 520), k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      cam.s = Math.exp(Math.log(from.s) + (Math.log(to.s) - Math.log(from.s)) * k);
+      cam.x = c0[0] + (c1[0] - c0[0]) * k - vw / 2 / cam.s; cam.y = c0[1] + (c1[1] - c0[1]) * k - vh / 2 / cam.s;
+      if (t >= 1) Object.assign(cam, to);
+      draw();
+      if (t < 1) requestAnimationFrame(step); else hash?.push();
+    };
+    requestAnimationFrame(step);
+  }
+
   // ---- lens dock + legend ----
   let flows = { MODES: {}, mode: null, setMode() {}, flowAt: () => null, describe: () => "" }; // (flows.js, with the routes, in upgrade())
   const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
     onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(flows.mode === m ? null : m), onRoads: (on) => { state.showRoads = on; draw(); }, onLandmarks: (on) => { state.showLandmarks = on; draw(); },
     onOpen: () => updateScrim() });
+  // ---- 학년별 지도 (grade.js) and the 지도 도우미 (chat.js) ----
+  const gradeUI = initGrade({ button: $("#btn-grade"), dock, lenses: () => lenses,
+    onLens: (id) => { hint?.dismiss(); setLens(id); }, onFlow: (m) => setFlow(m), onAsk: (q) => chat.ask(q),
+    onChange: (p, S) => { if (booted && S && !S.allow.has(state.lens)) setLens("terrain"); } });
+  function chatContext() {
+    const L = curLens(), c = state.selected, out = [];
+    if (L) out.push(`주제: ${L.name}${L.note ? ` (${String(L.note).replace(/<[^>]+>/g, "").slice(0, 220)})` : ""}`);
+    if (c) {
+      out.push(`고른 곳: ${provById[c.province]?.name || ""} ${c.name}, 인구 ${fmt(c.population)}명`);
+      const v = L?.value && L.fmt ? L.value(c.centre) : null;
+      if (v != null && Number.isFinite(v)) out.push(`이 곳의 ${L.name}: ${L.fmt(v)}`);
+    }
+    const G = gradeUI.profile.grade;
+    for (const u of L ? gradeUI.unitsFor(L.id) : []) out.push(`${G}학년 단원 '${u.title}': ${u.summary}${(u.standards || []).map((k) => ` ${k} ${gradeUI.data?.standards?.[k]?.text || ""}`).join("")}`);
+    return out.join("\n");
+  }
+  const chat = initChat({ button: $("#btn-chat"), site: SITE, getContext: chatContext, getGrade: () => gradeUI.profile.grade,
+    suggestions: () => { const L = curLens(), u = L ? gradeUI.unitsFor(L.id) : []; const S = gradeUI.data?.grades?.[gradeUI.profile.grade]; return [...u, ...(S?.units || [])].flatMap((x) => x.ask || []).filter((q, i, a) => a.indexOf(q) === i); } });
+  gradeUI.refresh();
   function setFlow(m) { // one trade-route mode at a time, or none
     m = m && flows.MODES[m] ? m : null;
     dock.pressFlow(m);
@@ -1026,6 +1237,8 @@ export async function main() {
     unitInfo, onUnit: (u) => setUnit(u),
     unitName: (r) => (r.isProv ? r.short : cityShort(r)),
     pick: (r) => (r.isProv ? openProvince(r, false) : flyTo(r)),
+    focus: (r) => focusUnit(r),
+    flash: (range) => flashRange(range),
     onSource: (id) => (almanac ? almanac.open(id) : $("#btn-sources").click()),
     values: (V) => { const out = []; for (const v of V.agg ? V.unit.recs.map(V.uval) : landIdx.map((i) => V.value(i))) if (v != null && !Number.isNaN(v)) out.push(v); return out; },
     getSelected: selectedUnit,
@@ -1399,7 +1612,7 @@ export async function main() {
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
-  moreMenu.innerHTML = [["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
+  moreMenu.innerHTML = [["btn-grade", "graduation-cap", "학년별 지도 · 내 설정"], ["btn-chat", "messages-square", "지도 도우미"], ["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
     .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}">${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
   $("#btn-more").onclick = () => toggleMore(moreMenu.hidden);
   moreMenu.onclick = (e) => { const b = e.target.closest("[data-btn]"); if (b) { toggleMore(false); document.getElementById(b.dataset.btn).click(); } };
@@ -1420,7 +1633,8 @@ export async function main() {
   dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">주제와 오가는 길을 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
-    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }
+    if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); loadOpt("marine_parks").then((d) => { if (d?.parks) { MP = makeMarineParks(d, { W, G, parks: LY.parks }); staticKey = ""; draw(); } }); }
+    need("wonder3d").then((m) => m.initWonders(LY.wonders)).catch(() => {}); // names in city panels open the 3D reveal
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
@@ -1435,7 +1649,7 @@ export async function main() {
     if (FL || TR) flows = mods.flows.initFlows({ F: FL, T: TR, G, cities, getCam: () => cam, getSize: () => [vw, vh, dpr], getSelected: () => state.selected });
     dock.el.querySelector(".dock-more")?.remove();
     document.querySelectorAll(".dlg-loading").forEach((n) => n.remove());
-    dock.build(); dock.filter();
+    dock.build(); dock.filter(); gradeUI.refresh();
     if (TL) timebar = mods.timeline.initTimebar(TL, { getLens: () => lenses.find((l) => l.id === state.lens), onChange: () => setLens(state.lens) });
     rebuildScenes();
     buildHelp(); buildAlmanac();
@@ -1469,7 +1683,12 @@ export async function main() {
   let prefetching = false;
   function prefetchTiles() {
     if (prefetching) return; prefetching = true;
-    const queue = [...new Set([...PREFETCH, ...data.arrays()])].filter((k) => W.has(k) && !W.ready(k));
+    // on a phone only the first few (its data plan and memory), with Data Saver or a slow link none: a lens still loads
+    // its tiles the moment it is chosen
+    const net = navigator.connection, slow = net && (net.saveData || /(^|-)2g|3g/.test(net.effectiveType || ""));
+    const phone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+    if (slow) return;
+    const queue = [...new Set([...PREFETCH, ...data.arrays()])].filter((k) => W.has(k) && !W.ready(k)).slice(0, phone ? 6 : Infinity);
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 50));
     const next = () => { const k = queue.shift(); if (k) idle(() => data.ensure([k], "low").catch(() => {}).then(next)); };
     next(); next();
@@ -1489,7 +1708,7 @@ export async function main() {
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
   const initial = parseHash(location.hash);
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
-  later(); loadSurround();
+  later(); loadSurround(); loadRoutes(); loadSeabed();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
   const got = await (needsAll ? later() : Promise.race([later(), new Promise((r) => setTimeout(r, performance.now() < 2500 ? 150 : 0))]));
   if (got) upgrade(got); else later().then(upgrade).catch((err) => console.error(err));
@@ -1516,8 +1735,9 @@ export async function main() {
   }).observe(canvas);
   renderStrip();
   booted = true;
-  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get view() { return view; }, setUnit, viewOf,
+  window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
+    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+    setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   if (upgraded) addLogoCss();
   (window.requestIdleCallback || setTimeout)(loadFonts);
