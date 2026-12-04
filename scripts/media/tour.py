@@ -56,7 +56,14 @@ def call(op, **p):
         if r.text.lstrip().startswith("<"):
             code = re.findall(r"<returnReasonCode>(\d+)<", r.text) or re.findall(r"<resultCode>(\d+)<", r.text)
             raise RuntimeError(f"{op}: data.go.kr error {code[0] if code else r.status_code}")
-        body = r.json()["response"]["body"]
+        try:
+            j = r.json()
+        except ValueError:
+            raise RuntimeError(f"{op}: HTTP {r.status_code}, not JSON") from None
+        if "response" not in j:  # gateway errors come back as JSON too: {"resultCode": "30", ...} or a header block
+            code = j.get("resultCode") or j.get("returnReasonCode") or re.findall(r'"(?:resultCode|returnReasonCode)"\s*:\s*"?(\d+)', r.text)[:1] or r.status_code
+            raise RuntimeError(f"{op}: data.go.kr error {code[0] if isinstance(code, list) else code}")
+        body = j["response"]["body"]
         items = body.get("items") or {}
         v = items.get("item", []) if isinstance(items, dict) else []
         return v if isinstance(v, list) else [v]
