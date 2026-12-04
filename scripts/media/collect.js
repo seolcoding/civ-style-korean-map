@@ -214,14 +214,15 @@
   };
 
   // 사이트 사이를 혼자 옮겨 다니는 판: 지금 탭에서 KK.step() 을 부르면 이 사이트의 장소를 확인하고, 결과를 주소의
-  // #KKS= 조각(fragment, 서버로 가지 않음)에 실어 다음 사이트로 옮겨 간다. 다음 사이트에서 다시 KK.step().
+  // window.name 에 실어 다음 사이트로 옮겨 간다. 다음 사이트에서 다시 KK.step().
   // 50곳마다, 그리고 끝에서 지금까지의 결과를 kk_media_pages_*.json 으로 내려받는다.
   KK.step = async () => {
     await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
     if (!KK.targets) await KK.load();
     const origins = [...new Set(KK.targets.filter((t) => t.src).map((t) => new URL(t.src).origin))].sort();
-    const m = location.hash.match(/#KKS=([^&]*)/);
-    const st = m ? JSON.parse(decodeURIComponent(m[1])) : { i: 0, out: [] };
+    // 상태는 window.name 에 싣는다: 탭이 다른 사이트로 옮겨 가도 남고, 서버로 보내지지 않는다
+    const m = window.name.startsWith('KKS:');
+    const st = m ? JSON.parse(window.name.slice(4)) : { i: 0, out: [] };
     if (st.i >= origins.length) return 'done';
     const want = origins[st.i];
     if (!m) st.i = -1; // 처음 부를 땐 어느 페이지에 있든 확인 없이 첫 사이트로 출발
@@ -241,8 +242,14 @@
     // 다음 사이트가 아예 열리지 않으면(접속 거부, 인증서 오류) 탭이 오류 페이지에 갇히므로 미리 찔러 보고 건너뛴다
     while (st.i < origins.length) {
       const nx = KK.targets.find((t) => t.src && new URL(t.src).origin === origins[st.i]).src.replace(/^http:/, 'https:');
+      // 이 페이지의 CSP 가 fetch 를 막은 것이면 사이트 문제가 아니므로 열어 본다
+      let csp = false;
+      const on = () => { csp = true; };
+      document.addEventListener('securitypolicyviolation', on);
       const ok = await Promise.race([fetch(nx, { mode: 'no-cors' }).then(() => true, () => false), sleep(12000).then(() => false)]);
-      if (ok) break;
+      await sleep(50);
+      document.removeEventListener('securitypolicyviolation', on);
+      if (ok || csp) break;
       for (const t of KK.targets.filter((t) => t.src && new URL(t.src).origin === origins[st.i])) st.out.push([t.pid, 0, '', 'site unreachable']);
       st.i++;
     }
@@ -255,9 +262,10 @@
       return KK.save('pages' + tag);
     };
     if ((st.i % 50 === 0 && st.i > 0) || st.i >= origins.length) dump(st.i >= origins.length ? '' : '_part' + st.i);
-    if (st.i >= origins.length) return 'done ' + st.out.length;
+    if (st.i >= origins.length) { window.name = ''; return 'done ' + st.out.length; }
     const next = KK.targets.find((t) => t.src && new URL(t.src).origin === origins[st.i]).src.split('#')[0].replace(/^http:/, 'https:');
-    setTimeout(() => (location.href = next + '#KKS=' + encodeURIComponent(JSON.stringify(st))), 50);
+    window.name = 'KKS:' + JSON.stringify(st);
+    setTimeout(() => (location.href = next), 50);
     return `${st.i}/${origins.length}`;
   };
 
