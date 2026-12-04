@@ -441,6 +441,22 @@ export async function main() {
       else { ctx.moveTo(G.cx[i] + k[0][0], G.cy[i] + k[0][1]); for (let j = 1; j < 6; j++) ctx.lineTo(G.cx[i] + k[j][0], G.cy[i] + k[j][1]); ctx.closePath(); }
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 / s; ctx.stroke();
     }
+    if (flash) { // regions the legend just pointed at: a warm outline that glows up three times and fades (paintFlash)
+      const t = (performance.now() - flash.t0) / flash.dur;
+      if (t >= 1) flash = null;
+      else {
+        const a = reducedMotion() ? (t < 0.7 ? 1 : (1 - t) / 0.3) : Math.sin(Math.PI * 3 * t) ** 2 * (1 - 0.35 * t);
+        ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+        ctx.lineJoin = "round"; ctx.lineCap = "round";
+        const wide = 1 + 0.6 * a; // the line swells as it brightens
+        ctx.strokeStyle = `rgba(20,17,12,${(0.55 * a).toFixed(3)})`; ctx.lineWidth = 7 * wide / s; ctx.stroke(flash.path); // casing: reads on pale fills too
+        if (!isPhone()) { ctx.shadowColor = `rgba(255,190,40,${a.toFixed(3)})`; ctx.shadowBlur = 14 * dpr; } // glow (phones skip the blur)
+        ctx.strokeStyle = `rgba(255,198,52,${a.toFixed(3)})`; ctx.lineWidth = 4.2 * wide / s; ctx.stroke(flash.path);
+        ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+        ctx.strokeStyle = `rgba(255,252,232,${a.toFixed(3)})`; ctx.lineWidth = 1.6 * wide / s; ctx.stroke(flash.path);
+        draw(); // next frame (the static layer is only blitted)
+      }
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Everything drawn over the tiles claims its place in one registry (`placer`), in order of importance: the floating
     // panels, the open city's banner, the other banners, wonders and their names, parks and heritage sites, facility
@@ -1014,6 +1030,49 @@ export async function main() {
     draw(); hash?.push();
   }
 
+  // ---- 반짝임: the legend points at places on the map (a dot of its strip, a kept range) by flashing their outline ----
+  let flash = null;
+  function paintFlash(edges) {
+    if (!edges?.length) { flash = null; return; }
+    const path = new Path2D();
+    for (let j = 0; j < edges.length; j += 4) { path.moveTo(edges[j], edges[j + 1]); path.lineTo(edges[j + 2], edges[j + 3]); }
+    flash = { path, t0: performance.now(), dur: 1800 };
+    draw();
+  }
+  const unitEdges = (r) => (r.isProv ? provOutline(r) : G.outline(r.cells));
+  // every place whose value is in [lo, hi): each unit's own outline when the map shows 시도 or 시군구, else the edge of the
+  // kept tiles
+  function flashRange([lo, hi]) {
+    const V = view, inR = (v) => v != null && !Number.isNaN(v) && v >= lo && v < hi;
+    if (V.agg) { const out = []; for (const r of V.unit.recs) if (r && inR(V.uval(r))) for (const x of unitEdges(r)) out.push(x); paintFlash(out); return; }
+    const keep = new Uint8Array(G.n), cells = [];
+    for (const i of landIdx) if (inR(V.value(i))) { keep[i] = 1; cells.push(i); }
+    paintFlash(G.outline(cells, (j) => keep[j] === 1));
+  }
+  // a dot on the legend's strip: move the map to the place (eased), open its panel and flash its outline
+  function focusUnit(r) {
+    hint?.dismiss();
+    const from = { x: cam.x, y: cam.y, s: cam.s };
+    if (r.isProv) openProvince(r, true); else flyTo(r);
+    const to = { x: cam.x, y: cam.y, s: cam.s };
+    paintFlash(unitEdges(r));
+    if (reducedMotion() || (Math.abs(to.s - from.s) < 1e-6 && Math.hypot(to.x - from.x, to.y - from.y) * to.s < 2)) return;
+    // glide: the centre moves and the scale changes on a log scale, so the place stays in view throughout
+    const c0 = [from.x + vw / 2 / from.s, from.y + vh / 2 / from.s], c1 = [to.x + vw / 2 / to.s, to.y + vh / 2 / to.s];
+    const id = ++panAnim, t0 = performance.now();
+    Object.assign(cam, from);
+    const step = (now) => {
+      if (panAnim !== id) return;
+      const t = Math.min(1, (now - t0) / 520), k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      cam.s = Math.exp(Math.log(from.s) + (Math.log(to.s) - Math.log(from.s)) * k);
+      cam.x = c0[0] + (c1[0] - c0[0]) * k - vw / 2 / cam.s; cam.y = c0[1] + (c1[1] - c0[1]) * k - vh / 2 / cam.s;
+      if (t >= 1) Object.assign(cam, to);
+      draw();
+      if (t < 1) requestAnimationFrame(step); else hash?.push();
+    };
+    requestAnimationFrame(step);
+  }
+
   // ---- lens dock + legend ----
   let flows = { MODES: {}, mode: null, setMode() {}, flowAt: () => null, describe: () => "" }; // (flows.js, with the routes, in upgrade())
   const dock = initDock($("#lens-dock"), { isPhone, lenses: () => lenses, flows: () => flows, state,
@@ -1046,6 +1105,8 @@ export async function main() {
     unitInfo, onUnit: (u) => setUnit(u),
     unitName: (r) => (r.isProv ? r.short : cityShort(r)),
     pick: (r) => (r.isProv ? openProvince(r, false) : flyTo(r)),
+    focus: (r) => focusUnit(r),
+    flash: (range) => flashRange(range),
     onSource: (id) => (almanac ? almanac.open(id) : $("#btn-sources").click()),
     values: (V) => { const out = []; for (const v of V.agg ? V.unit.recs.map(V.uval) : landIdx.map((i) => V.value(i))) if (v != null && !Number.isNaN(v)) out.push(v); return out; },
     getSelected: selectedUnit,

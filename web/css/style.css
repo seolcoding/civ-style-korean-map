@@ -224,11 +224,19 @@ body:not(.live) :is(#lens-dock, #minimap) { visibility: hidden; }
 .hm { position: absolute; top: -2px; bottom: -12px; width: 0; border-left: 2px solid #fff; margin-left: -1px; pointer-events: none; filter: drop-shadow(0 0 1px #000); }
 .hm-sel { border-left-color: var(--nacre); }
 .hist.strip { border-bottom: 1px solid var(--line); }
-.sd { position: absolute; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(242 234 216 / .7); pointer-events: none; }
+.sd { position: absolute; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(242 234 216 / .7); cursor: pointer; transition: transform .12s var(--ease), box-shadow .12s var(--ease); }
+.sd::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; } /* a finger-sized target round the 9 px dot */
 .sd.off { opacity: .22; }
+.sd:hover, .sd.hot { z-index: 1; opacity: 1; transform: scale(1.45); box-shadow: 0 0 0 1.5px #fff, 0 0 8px 2px rgb(255 226 150 / .7); }
+.sd-tip { position: absolute; z-index: 5; pointer-events: none; padding: 3px 8px; white-space: nowrap; background: rgb(18 16 11 / .92); border: 1px solid rgb(242 234 216 / .22); border-radius: var(--r-1); font-size: var(--t-meta); color: var(--pearl-dim); box-shadow: 0 2px 8px rgb(0 0 0 / .4); }
+.sd-tip b { color: var(--pearl); font-weight: 600; margin-right: 2px; }
 .hist-read { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); min-height: 22px; margin-top: var(--s-1); color: var(--pearl-dim); }
-.hr-clear { min-height: 22px; padding: 0 var(--s-2); background: none; border: 1px solid var(--line-strong); border-radius: var(--r-1); font-size: var(--t-meta); }
-.hr-clear:hover { border-color: var(--nacre); }
+/* a kept range reads as a filter chip: the range in the accent colour, ✕ 범위 지우기 at its end */
+.hist-read.pinned { padding: 2px 2px 2px 10px; background: rgb(159 211 199 / .1); border: 1px solid rgb(159 211 199 / .45); border-radius: 999px; color: var(--nacre); font-weight: 500; }
+.hr-clear { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 24px; padding: 0 10px 0 8px; background: var(--lacquer-3); border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-meta); color: var(--pearl); cursor: pointer; }
+.hr-clear[hidden] { display: none; }
+.hr-clear .hr-x { font-size: 10px; line-height: 1; color: var(--nacre); }
+.hr-clear:hover, .hr-clear:focus-visible { border-color: var(--nacre); background: rgb(159 211 199 / .18); }
 /* leaderboard */
 .lb { margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--line); }
 .lb summary { cursor: pointer; font-weight: 600; }
