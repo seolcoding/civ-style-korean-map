@@ -91,3 +91,18 @@ test("scatter point click flies to the city", async ({ page, errors }) => {
   const name = await page.evaluate((id) => window.__app.cities.find((c) => c.id === id).name, id);
   await expect(page.locator("#city-panel h2")).toHaveText(name);
 });
+
+test("CSV download holds the rows as filtered, with raw numbers", async ({ page, errors }) => {
+  const ex = await openExplorer(page);
+  await ex.locator(".ex-tools select").selectOption({ index: 1 });
+  const n = await ex.locator("tbody tr").count();
+  const [dl] = await Promise.all([page.waitForEvent("download"), ex.locator(".ex-csv").click()]);
+  expect(dl.suggestedFilename()).toMatch(/^kankan-cities-.+\.csv$/);
+  const text = require("fs").readFileSync(await dl.path(), "utf8");
+  expect(text.charCodeAt(0)).toBe(0xfeff);
+  const lines = text.slice(1).trim().split("\r\n");
+  expect(lines[0].startsWith("행정구역코드,도시,시도,인구")).toBe(true);
+  expect(lines).toHaveLength(n + 1);
+  expect(lines[1]).toMatch(/^\d{5},/);
+  expect(badTokens(text)).toEqual([]);
+});
