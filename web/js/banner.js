@@ -46,3 +46,67 @@ export function paintPin(ctx, x, y, zs, pc) {
   ctx.fillStyle = pc; ctx.beginPath(); ctx.arc(x, y, Math.min(5, Math.max(2.5, zs * 0.28)), 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = "rgba(15,23,30,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
 }
+
+// ---- the yields row under an expanded banner (the open city, the largest cities when zoomed in) ----
+// Five Civ yields from city.yields, each a stroked Lucide glyph in its yield colour and a compact figure.
+export const YIELD_KEYS = ["food", "production", "gold", "science", "culture"];
+const ROW_FONT = `600 10.5px Pretendard Variable, sans-serif`, GROW_FONT = `700 9.5px Pretendard Variable, sans-serif`;
+const ROW_H = 16, ICON = 11;
+// 억원 → 95조 / 4,560억; people and ha → 31.9만 / 2.5천 / 38
+export function compactYield(k, v) {
+  if (v == null || Number.isNaN(v)) return "–";
+  if (k === "gold") return v >= 1e4 ? (v / 1e4).toFixed(v >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "조" : Math.round(v).toLocaleString("ko-KR") + "억";
+  if (v >= 1e4) return (v / 1e4).toFixed(v >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "만";
+  if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "천";
+  return String(Math.round(v));
+}
+// lucide markup (path / circle only) → one Path2D per icon
+const paths = new Map();
+function iconPath(svg) {
+  if (typeof Path2D !== "function" || !svg) return null;
+  let p = paths.get(svg);
+  if (p) return p;
+  const d = [];
+  for (const m of svg.matchAll(/<(path|circle)\b([^>]*)>/g)) {
+    const at = (n) => (m[2].match(new RegExp(`\\b${n}="([^"]*)"`)) || [])[1];
+    if (m[1] === "path") d.push(at("d"));
+    else { const cx = +at("cx"), cy = +at("cy"), r = +at("r"); d.push(`M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`); }
+  }
+  paths.set(svg, (p = new Path2D(d.join(" "))));
+  return p;
+}
+// width and height of the row for city c: items = [{k, text, w}]
+export function measureYields(ctx, c) {
+  ctx.font = ROW_FONT;
+  const items = YIELD_KEYS.map((k) => { const text = compactYield(k, c.yields?.[k]); return { k, text, w: ICON + 2 + Math.ceil(ctx.measureText(text).width) }; });
+  return { items, w: items.reduce((a, it) => a + it.w, 0) + 7 * (items.length - 1) + 10, h: ROW_H };
+}
+export function paintYields(ctx, row, { bx, by, w, yields, icons }) {
+  ctx.fillStyle = "rgba(15,23,30,.8)"; ctx.beginPath(); ctx.roundRect(bx, by, w, row.h, [0, 0, 4, 4]); ctx.fill();
+  ctx.fillStyle = "rgba(232,239,233,.12)"; ctx.fillRect(bx + 4, by, w - 8, 1); // seam under the name
+  let x = bx + 5 + (w - row.w) / 2;
+  const cy = by + row.h / 2 + 0.5;
+  ctx.font = ROW_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (const it of row.items) {
+    const p = iconPath(icons[it.k]), col = yields[it.k].color;
+    if (p) { ctx.save(); ctx.translate(x, cy - ICON / 2); ctx.scale(ICON / 24, ICON / 24); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(p); ctx.restore(); }
+    else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + ICON / 2, cy, 3.5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = "#e8efe9"; ctx.fillText(it.text, x + ICON + 2, cy + 0.5);
+    x += it.w + 7;
+  }
+}
+// population change over ten years on the name row: a small triangle and the percentage
+export function measureGrowth(ctx, ch) {
+  if (ch == null || Number.isNaN(ch)) return null;
+  const text = Math.abs(ch * 100).toFixed(Math.abs(ch) < 0.1 ? 1 : 0) + "%";
+  ctx.font = GROW_FONT;
+  return { up: ch >= 0, text, w: 9 + Math.ceil(ctx.measureText(text).width) + 6 };
+}
+export function paintGrowth(ctx, g, { x, cy, up, down }) {
+  const col = g.up ? up : down;
+  ctx.fillStyle = col; ctx.beginPath();
+  if (g.up) { ctx.moveTo(x, cy + 3); ctx.lineTo(x + 7, cy + 3); ctx.lineTo(x + 3.5, cy - 3.5); }
+  else { ctx.moveTo(x, cy - 3); ctx.lineTo(x + 7, cy - 3); ctx.lineTo(x + 3.5, cy + 3.5); }
+  ctx.closePath(); ctx.fill();
+  ctx.font = GROW_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(g.text, x + 9, cy + 0.5);
+}

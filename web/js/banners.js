@@ -1,7 +1,12 @@
 // City and 시도 banners: where each goes (claiming its place in the placer, largest first, so the big places win a
 // contested spot) and the function that paints them all. app.js decides the order and what figure a banner shows.
-import { bannerLabel, measureBanner, paintBanner, paintPin } from "./banner.js";
-import { PROV_COLORS, inkOn } from "./palettes.js";
+import { bannerLabel, measureBanner, paintBanner, paintPin, measureYields, paintYields, measureGrowth, paintGrowth } from "./banner.js";
+import { PROV_COLORS, UI, inkOn } from "./palettes.js";
+import { YIELDS } from "./lenses.js";
+import { LUCIDE } from "./icons.js";
+
+const ICONS = Object.fromEntries(Object.entries(YIELDS).map(([k, y]) => [k, LUCIDE[y.icon]]));
+const ROWS_ZOOM = 22; // zs (about where tile glyphs start) from which the largest cities on screen also get their yields row
 
 // order: the cities (or 시도, unitP) to try, first the open city (first) and its neighbours; figure(c): its chip
 export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G, vw, vh, placer, LG, selected, province }) {
@@ -11,15 +16,23 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
   // phones in 시도 mode: sixteen named banners do not fit a 390px map, so each 시도 gets a chip with its value alone on
   // its pin, largest first; one that would cover another is left out (a tap on the 시도 and the ranking still reach it)
   const compact = unitP && vw <= 760;
+  // expanded banners (a yields row under the name, the 10-year population change on it): the open city always, and
+  // when zoomed in the largest few cities on screen; one that finds no room falls back to the plain plate
+  let rowsLeft = unitP || s < ROWS_ZOOM ? 0 : vw <= 760 ? 2 : 6;
   for (const c of order) {
     const [x, y] = toScreen(G.cx[c.centre], G.cy[c.centre]);
     if (x < -80 || y < -30 || x > vw + 80 || y > vh + 30) continue;
     const big = unitP || c.population > 1e6;
     const label = unitP ? c.short : bannerLabel(c);
     const fig = figure(c);
-    const mb = measureBanner(ctx, label, fig, big), sizeW = mb.sizeW, h = mb.h; // (banner.js: the plate boot.js drew)
-    const w = compact ? sizeW : mb.w;
-    const logoW = compact ? 0 : unitP ? (vw > 760 && LG.provEntry(c.id) ? h * 0.95 : 0) : LG.cityEntry(c) ? h * 0.95 : 0; // (entry only: the image is fetched when the banner is actually drawn) // the emblem sits left of the banner
+    const mb = measureBanner(ctx, label, fig, big), sizeW = mb.sizeW; // (banner.js: the plate boot.js drew)
+    const rich = !unitP && !c.isMetro && c.yields && (c === selected || (rowsLeft > 0 && x > 0 && x < vw && y > 0 && y < vh)) ? 1 : 0;
+    if (rich && c !== selected) rowsLeft--; // the largest few on screen, whether or not their row then fits
+    const row = rich ? measureYields(ctx, c) : null, grow = rich ? measureGrowth(ctx, c.pop_change_10y) : null;
+    const pw = compact ? sizeW : mb.w + (grow ? grow.w : 0); // the name plate (and the row under it) are this wide
+    for (const ex of row ? [true, false] : [false]) { // with the row first; then the plain plate
+    const w = ex ? Math.max(pw, row.w) : compact ? sizeW : mb.w, h = ex ? mb.h + row.h : mb.h, ph = mb.h;
+    const logoW = compact ? 0 : unitP ? (vw > 760 && LG.provEntry(c.id) ? ph * 0.95 : 0) : LG.cityEntry(c) ? ph * 0.95 : 0; // (entry only: the image is fetched when the banner is actually drawn) // the emblem sits left of the banner
     const gap = Math.max(4, s * 0.6);
     // 시도 banners are all shown: one that would cover another moves below, right or left of its pin
     const spots = [compact ? [x - w / 2, y - h / 2] : [x - w / 2, y - h - gap]];
@@ -35,10 +48,12 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
       const b = [sx - 2 - logoW, sy - 2, sx + w + 2, sy + h + 2]; // left edge includes the logo emblem, if any
       if (unitP && (((b[0] < 2 || b[2] > vw - 2) && x > 40 && x < vw - 40) || ((b[1] < 2 || b[3] > vh - 2) && y > 30 && y < vh - 30))) continue; // a 시도 banner stays whole on screen
       if (!unitP && b[1] < 0 && b[3] > 0) continue; // never a name cut in half under the top bar
+      if (ex && c !== selected && (b[0] < 0 || b[2] > vw || b[3] > vh)) continue; // an extra yields row only when it is whole on screen
       if (!hit(b)) { bx = sx; by = sy; box = b; break; }
     }
-    if (!box) { if (!unitP || compact) continue; [bx, by] = spots[0]; box = [bx - 2 - logoW, by - 2, bx + w + 2, by + h + 2]; }
-    if (!unitP && s < 4 && c.population < 3e5) continue;
+    if (!box && ex) continue; // try the plain plate
+    if (!box) { if (!unitP || compact) break; [bx, by] = spots[0]; box = [bx - 2 - logoW, by - 2, bx + w + 2, by + h + 2]; }
+    if (!unitP && s < 4 && c.population < 3e5) break;
     placer.add(box, c === first ? "selected" : "banner", c.name);
     if (!compact) placer.tryPlace([x - 3, y - 3, x + 3, y + 3], "pin", c.name);
     const pc = PROV_COLORS[unitP ? c.id : c.province] || "#777";
@@ -53,12 +68,22 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
       ctx.fillText(fig, bx + w / 2, by + h / 2 + 0.5);
     });
     else todo.push(() => {
-    paintBanner(ctx, { bx, by, w, h, sizeW, big, fig, label, pc, on: unitP ? province === c : selected === c });
-    if (unitP) { if (logoW) LG.drawProvEmblem(ctx, c.id, bx - h * 0.5, by + h / 2, h * 0.44, pc); }
-    else LG.drawCityEmblem(ctx, c, bx - h * 0.5, by + h / 2, h * 0.44, pc);
+    if (ex) { // the row first, so the name plate's rounded bottom corners sit over its top edge
+      paintYields(ctx, row, { bx, by: by + ph, w, yields: YIELDS, icons: ICONS });
+      ctx.save(); ctx.beginPath(); ctx.rect(bx, by, w, ph); ctx.clip();
+    }
+    paintBanner(ctx, { bx, by, w, h: ph, sizeW, big, fig, label, pc, on: unitP ? province === c : selected === c });
+    if (ex) {
+      ctx.restore();
+      if (grow) paintGrowth(ctx, grow, { x: bx + w - grow.w + 1, cy: by + ph / 2, up: UI.nacre, down: UI.seal });
+    }
+    if (unitP) { if (logoW) LG.drawProvEmblem(ctx, c.id, bx - ph * 0.5, by + ph / 2, ph * 0.44, pc); }
+    else LG.drawCityEmblem(ctx, c, bx - ph * 0.5, by + ph / 2, ph * 0.44, pc);
     paintPin(ctx, x, y, s, pc); // pin to the centre hex
     });
     hits.push(unitP ? { box, prov: c } : { box, city: c });
+    break;
+    }
   }
   return { hits, paint: () => { for (const f of leads) f(); for (const f of todo) f(); } };
 }
