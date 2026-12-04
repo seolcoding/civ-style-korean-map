@@ -3,6 +3,7 @@ import { matcher } from "./search.js";
 import { fmt, fmtWon, shortName } from "./numbers.js";
 import { neutral } from "./words.js";
 import { UI, YIELD_COLORS, inkOn } from "./palettes.js";
+import { lucide } from "./icons.js";
 export function initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, openProvince, extraCols = [] }) {
   const prov = Object.fromEntries(provinces.map((p) => [p.id, p]));
   const by = (f, dir = -1) => [...cities].filter((c) => f(c) != null).sort((a, b) => dir * (f(a) - f(b)));
@@ -119,6 +120,23 @@ export function initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, 
   provBtn.type = "button"; provBtn.className = "ghost prov-open"; provBtn.hidden = true;
   provBtn.onclick = () => { if (sel.value && openProvince) { const id = sel.value; ex.close(); openProvince(id); } };
   sel.after(provBtn);
+  // 내려받기 (as Our World in Data's charts offer): the table as it stands, raw numbers rather than display text,
+  // with the 행정구역 code so it joins onto other tables. A BOM makes Excel read the Korean correctly.
+  const csvBtn = document.createElement("button");
+  csvBtn.type = "button"; csvBtn.className = "ghost ex-csv"; csvBtn.innerHTML = `${lucide("download")}CSV`;
+  csvBtn.title = "지금 보이는 표를 CSV 파일로 내려받기 (엑셀에서 열림)";
+  csvBtn.onclick = () => {
+    const cv = (v) => (v == null ? "" : typeof v === "number" ? String(Math.round(v * 1e6) / 1e6) : /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+    const head = ["행정구역코드", ...COLS.map((c) => c[1])];
+    const lines = [head.map(cv).join(","), ...shown().map((c) => [c.id, ...COLS.map((col) => col[2](c))].map(cv).join(","))];
+    const blob = new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kankan-cities${sel.value ? "-" + sel.value : ""}-${new Date().toISOString().slice(0, 10)}.csv`; // (ASCII: Chromium drops a non-ASCII name on a blob link)
+    ex.append(a); a.click(); a.remove(); // (inside the dialog: the page behind a modal is inert)
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  ex.querySelector(".ex-tools .count").after(csvBtn);
   const cell = (c, [, , f, kind]) => {
     const v = f(c);
     if (v == null) return "–";
@@ -132,11 +150,15 @@ export function initPanels({ cities, provinces, nation, LY, flyTo, PROV_COLORS, 
     if (kind === "share") return (v * 100).toFixed(1) + "%";
     return fmt(v);
   };
-  function render() {
+  // the rows as shown: the 시도 and name filters, in the chosen order
+  function shown() {
     const col = COLS.find((c) => c[0] === sortKey);
     const m = matcher(q.value); // substring or 초성
-    const rows = cities.filter((c) => (!sel.value || c.province === sel.value) && (m(c.name) >= 0 || m(prov[c.province].short + c.short) >= 0))
+    return cities.filter((c) => (!sel.value || c.province === sel.value) && (m(c.name) >= 0 || m(prov[c.province].short + c.short) >= 0))
       .sort((a, b) => { const x = col[2](a), y = col[2](b); if (x == null) return 1; if (y == null) return -1; return col[3] === "text" ? dir * String(x).localeCompare(String(y), "ko") : dir * (x - y); });
+  }
+  function render() {
+    const rows = shown();
     table.innerHTML = `<thead><tr><th>#</th>${COLS.map((c) => `<th data-k="${c[0]}" class="${c[3] === "text" ? "" : "num"}" aria-sort="${c[0] === sortKey ? (dir < 0 ? "descending" : "ascending") : "none"}"><button type="button" title="${c[1]} 순으로 정렬">${c[1]}</button></th>`).join("")}</tr></thead>
       <tbody>${rows.map((c, k) => `<tr data-city="${c.id}"><td class="num muted">${k + 1}</td>${COLS.map((col) => (col[0] === "prov" ? `<td><button type="button" class="prov-cell" data-prov="${c.province}" title="${prov[c.province].name} 시도 패널 열기">${cell(c, col)}</button></td>` : col[0] === "name" ? `<td><button type="button" class="row-open" title="${c.name} 열기">${cell(c, col)}</button></td>` : `<td class="${col[3] === "text" ? "" : "num"}">${cell(c, col)}</td>`)).join("")}</tr>`).join("")}</tbody>`;
     ex.querySelector(".count").textContent = `${rows.length}개 도시`;

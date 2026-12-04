@@ -7,7 +7,17 @@ test("정보 · 출처 → 출처 표기·면책·오류 신고·정정 기록�
   const dlg = page.locator("#about-dialog");
   await expect(dlg).toBeVisible();
   const txt = await dlg.innerText();
-  for (const w of ["출처", "신고", "정정"]) expect(txt, `정보 dialog mentions ${w}`).toContain(w);
+  for (const w of ["출처", "신고", "정정", "만든 사람", "설코딩", "문의"]) expect(txt, `정보 dialog mentions ${w}`).toContain(w);
+  await expect(dlg.locator('a[href="https://github.com/seolcoding"]')).toBeVisible();
+  // 문의 opens the inquiry form, 오류 신고 opens a new issue with the view filled in as title= and body= (window.open is stubbed: no network)
+  await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
+  await dlg.locator('[data-about="contact"]').click();
+  await dlg.locator('[data-about="report"]').click();
+  const opened = await page.evaluate(() => window.__opened);
+  expect(opened[0]).toContain("issues/new?template=inquiry.md");
+  expect(opened[1]).toMatch(/issues\/new\?title=.+&body=.+/);
+  await dlg.locator('[data-about="mail"]').click();
+  expect((await page.evaluate(() => window.__opened))[2]).toMatch(/^mailto:[^?]+@[^?]+\?subject=.+&body=.+/);
   expect(badTokens(txt)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(dlg).toBeHidden();
