@@ -90,7 +90,7 @@ test("금칙 표기(일본해·다케시마 등)가 배포 파일 어디에도 �
   expect(hits).toEqual([]);
 });
 
-test("금칙 표기가 화면·조언자·자료실·장면 어디에도 안 보인다", async ({ page, errors }) => {
+test("금칙 표기가 화면·조언자·연감·장면 어디에도 안 보인다", async ({ page, errors }) => {
   await openApp(page);
   const seen = [];
   const check = async (where) => { const t = await page.evaluate(() => document.body.innerText + " " + [...document.querySelectorAll("[aria-label],[title]")].map((e) => e.getAttribute("aria-label") + " " + e.getAttribute("title")).join(" ")); const m = t.match(BANNED); if (m) seen.push(`${where}: ${m[0]}`); };

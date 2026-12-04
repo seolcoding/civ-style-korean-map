@@ -1,4 +1,4 @@
-// 자료실 (almanac): which source feeds which lens, plus notes on boundaries and method. Built from data/sources.json and the
+// 연감 (almanac): which source feeds which lens, plus notes on boundaries and method. Built from data/sources.json and the
 // lens → source-id map below; a lens may also carry its own `sources: [ids]` (catalog lenses do).
 const LENS_SOURCES = {
   terrain: ["dem", "admdong", "sgis_grid"], political: ["admdong"],

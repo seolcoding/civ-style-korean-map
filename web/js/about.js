@@ -21,7 +21,7 @@ export function initAbout({ dialog: about, SITE, reportText, shareUrl = () => lo
       <h3>출처 표기</h3>${p(ATTRIBUTION + ".")}${p(SITE.license_note)}
       <h3>알아 둘 점</h3>${p(SITE.disclaimer)}${p(SITE.logo_note)}${p(SITE.not_affiliated, "muted")}
       <div class="about-actions"><button type="button" class="ghost" data-about="report">${lucide("messages-square")}오류 신고 · 로고 삭제 요청</button>
-        <button type="button" class="ghost" data-about="corr">${lucide("clock")}정정 기록</button><button type="button" class="ghost" data-about="alm">${lucide("book-text")}자료실 · 출처와 방법</button></div>
+        <button type="button" class="ghost" data-about="corr">${lucide("clock")}정정 기록</button><button type="button" class="ghost" data-about="alm">${lucide("book-text")}연감 · 출처와 방법</button></div>
       <div class="about-out" aria-live="polite"></div>`;
     if (!about.open) about.showModal();
   }

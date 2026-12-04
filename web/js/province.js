@@ -63,7 +63,7 @@ export function provincePanelHtml(p, { cities, provinces = [], nation, YIELDS, I
   const treasury = bankRows || hhRows ? `<section class="cp-section"><h3>${ICON.gold} 금고</h3>
       ${bankRows ? `<div class="trs">${bankRows}</div>` : ""}
       ${hhRows ? `<h4>가구 평균</h4><div class="trs">${hhRows}</div>` : ""}
-      <p class="trs-note muted">한국은행 ECOS. 시점은 자료실의 모든 출처 참고.</p></section>` : "";
+      <p class="trs-note muted">한국은행 ECOS. 시점은 연감의 모든 출처 참고.</p></section>` : "";
   const top = mine.slice(0, 5).map((c, k) => `<li><button type="button" data-city="${c.id}"><span class="n">${k + 1}</span><span class="nm">${short(c)}</span><span class="v">${fmt(c.population)}명</span></button></li>`).join("");
   const wonders = [...new Set(mine.flatMap((c) => c.wonders || []))];
   const cmp = provinces.length ? compareRows(p, { provinces, nation, band, VT }) : "";
