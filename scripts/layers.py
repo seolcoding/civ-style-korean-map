@@ -101,16 +101,16 @@ def _pt(e):
     return (c["lon"], c["lat"]) if c else (None, None)
 
 
-def build(g):
-    G = Grid(g)
-    n = G.cols * G.rows
-    out = {"wonders": [], "sites": [], "rivers": [], "parks": [], "facilities": []}
-    cell = {"heritage": np.zeros(n, int), "national_treasure": np.zeros(n, int), "river": np.zeros(n, int),
-            "park": np.full(n, -1), "christian": np.zeros(n, int), "buddhist": np.zeros(n, int),
-            "university": np.zeros(n, int), "power_mw": np.zeros(n)}
+GEOCODE = ROOT / "scripts" / "heritage_geocode.json"
+SITE_KINDS = ("국보", "사적", "명승", "천연기념물")
 
-    # ---- 국가유산 -----------------------------------------------------------------------------------------------
-    heritage = []
+
+def heritage_points():
+    """Every live 국가유산 with a point: its own 국가유산청 coordinates, or else its address placed by
+    scripts/heritage_geocode.py. `cls` is the official 분류 below the top level (bcodeName > mcodeName > scodeName,
+    e.g. 종교신앙>불교>탑), which web/js/heritagetypes.js turns into the site's pictogram."""
+    geo = json.loads(GEOCODE.read_text())["items"] if GEOCODE.exists() else {}
+    out = []
     for k, kind in HERITAGE_KINDS.items():
         f = RAW / "heritage" / f"{k}.json"
         if not f.exists():
@@ -121,21 +121,56 @@ def build(g):
             try:
                 lat, lon = float(x["latitude"]), float(x["longitude"])
             except (KeyError, ValueError):
-                continue
+                lat = lon = 0.0
+            approx = False
             if not (33 < lat < 39 and 124 < lon < 132):
-                continue
-            heritage.append({"name": x["ccbaMnm1"], "kind": kind, "lon": lon, "lat": lat})
+                g = geo.get(f"{k}-{x.get('ccbaAsno')}-{x.get('ccbaCtcd')}") or {}
+                if g.get("how") not in ("osm_name", "village"):  # only its 읍·면 known: too far off for 1 km hexes
+                    continue
+                lat, lon, approx = g["lat"], g["lon"], True
+            cls = ">".join(v for v in (x.get("bcodeName"), x.get("mcodeName"), x.get("scodeName")) if v)
+            out.append({"name": x["ccbaMnm1"], "kind": kind, "lon": lon, "lat": lat, "cls": cls, "approx": approx})
+    return out
+
+
+def heritage_sites(G, heritage):
+    """Sets each point's hex (`cell`, -1 off the map) and returns the map's site list: 국보·사적·명승·천연기념물.
+    A site just offshore takes the nearest land hex; one on an island too small for a land hex (독도, 백도, 칠발도)
+    keeps its own sea hex, with no city."""
+    hx = G.snap([h["lon"] for h in heritage], [h["lat"] for h in heritage])
+    x, y = G.world([h["lon"] for h in heritage], [h["lat"] for h in heritage])
+    raw = np.atleast_1d(G.hex_at(np.atleast_1d(x), np.atleast_1d(y)))
+    sites = []
+    for h, i, r in zip(heritage, hx, raw):
+        h["cell"] = int(i)
+        if h["kind"] not in SITE_KINDS or (i < 0 and r < 0):
+            continue
+        s = {"name": h["name"], "kind": h["kind"], "cell": int(i if i >= 0 else r), "cls": h["cls"]}
+        if i < 0:
+            s["sea"] = True
+        if h["approx"]:
+            s["approx"] = True  # placed from its address (scripts/heritage_geocode.py)
+        sites.append(s)
+    return sites
+
+
+def build(g):
+    G = Grid(g)
+    n = G.cols * G.rows
+    out = {"wonders": [], "sites": [], "rivers": [], "parks": [], "facilities": []}
+    cell = {"heritage": np.zeros(n, int), "national_treasure": np.zeros(n, int), "river": np.zeros(n, int),
+            "park": np.full(n, -1), "christian": np.zeros(n, int), "buddhist": np.zeros(n, int),
+            "university": np.zeros(n, int), "power_mw": np.zeros(n)}
+
+    # ---- 국가유산 -----------------------------------------------------------------------------------------------
+    heritage = heritage_points()
     if heritage:
-        hx = G.snap([h["lon"] for h in heritage], [h["lat"] for h in heritage])
-        for h, i in zip(heritage, hx):
-            h["cell"] = i
-            if i < 0:
-                continue
-            cell["heritage"][i] += 1
-            if h["kind"] in ("국보", "사적", "명승", "천연기념물"):
-                out["sites"].append({"name": h["name"], "kind": h["kind"], "cell": i})
-            if h["kind"] == "국보":
-                cell["national_treasure"][i] += 1
+        out["sites"] = heritage_sites(G, heritage)
+        for h in heritage:
+            if h["cell"] >= 0:
+                cell["heritage"][h["cell"]] += 1
+                if h["kind"] == "국보":
+                    cell["national_treasure"][h["cell"]] += 1
     by_name = {h["name"]: h for h in heritage}
     for name, year, match, blurb in WONDERS:
         h = by_name.get(match)

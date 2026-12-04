@@ -1,8 +1,9 @@
-// What a 국가지정 국가유산 is, from its official 종목 (국보·사적·명승·천연기념물) and its official name as 국가유산청 lists
-// it (data/layers.json sites, built by scripts/heritage.py from the 국가유산청 open API). The name almost always says
-// what the thing is (…석탑, …산성, …왕릉, …고택, …폭포, …은행나무), so a short ordered list of name patterns per 종목
-// sorts every site into a type with its own pictogram (glyphs.js, drawn on the brown 관광지 plate in roadsigns.js).
-// The first rule that matches wins; a site no rule matches keeps its 종목's default.
+// What a 국가지정 국가유산 is, drawn as one of 26 pictograms (glyphs.js, on the brown 관광지 plate in roadsigns.js).
+// The answer comes first from 국가유산청's own 분류 (data/layers.json sites[].cls, from the open API detail call in
+// scripts/heritage.py: 종교신앙>불교>탑, 무덤>왕실무덤>조선시대, 불교조각>금속조>불상 …). Where the official class
+// says what the thing is, that decides. 명승 and 천연기념물 are classed by why they matter (자연경관, 분포학, 민속 …)
+// rather than what they are, so for those, and for the few sites with no class, the name decides (…폭포, …동굴,
+// …은행나무), with a default per class. A short list of famous names that the class would draw wrongly comes first.
 
 // R(pattern, type, bare): a bare rule reads the name without its leading place word (see bare() below)
 const R = (re, type, b = false) => [re, type, b];
@@ -42,7 +43,7 @@ const BUILT = [
 const SCENIC = [
   R(/폭포|폭$/, "waterfall"),
   R(/옛길|령로|령$|재$|새재|고개|하늘재|비리$/, "road"),
-  R(/백록담|산$|봉$/, "mountain"),
+  R(/백록담|산$|봉$|산 일원$|오름$/, "mountain"),
   R(/원림|정$|정\s|정과|루$|루원|누\s|대와|대$|대\s|대\S?\s일원|산방|소쇄원|당$|당\s/, "pavilion"),
   R(/해안|해협|바닷길|섬|도$|도\s|바위|곶|해변|해수욕|포$|해$|만$|죽방렴|선돌|할미|등대|적벽|채석강|해금강|외돌개|구계등/, "coast"),
   R(/계곡|구곡|소$|소\s|연$|연\s|담$|천$|강$|호$|못|저수지|의림지|소깍|검룡소|화적연|협곡|여울|용추|동천|나루|탕$|탕\s|주산지/, "valley"),
@@ -55,21 +56,51 @@ const NATURE = [
   R(/나무|송$|숲|림$|자생지|군락|버들|향수|동백|은행|느티|소나무|백송|반송/, "tree"),
   R(/주상절리|암괴|너덜|사구|사빈|분화구|오름|지형|습곡|절리|해안|콩돌|단층|풍화|돌개|용암|화산|굼부리|바위|암석|지층|퇴적|층$/, "rock"),
 ];
+// official 분류 (bcodeName>mcodeName>scodeName) → type; null hands the site to the name rules below with that default
+const C = (re, type, byName = null) => [re, type, byName];
+const BY_CLASS = [
+  // 유적건조물
+  C(/^종교신앙>불교>(탑|당간)/, "pagoda"), C(/^종교신앙>불교>석등/, "lantern"), C(/^종교신앙>불교>(사찰|기타)/, null, "temple"), C(/^종교신앙>불교/, "temple"),
+  C(/^종교신앙>(개신교|천주교)/, "modern"), C(/^종교신앙/, "shrine"),
+  C(/^정치국방>성|^교통통신>통신>봉수/, "fortress"), C(/^정치국방>궁궐·관아>사우/, "shrine"),
+  C(/^정치국방>궁궐·관아/, "palace"), C(/^정치국방>근대/, "modern"), C(/^정치국방>전적지/, "excavation"),
+  C(/^무덤/, "tomb"), C(/^교육문화>교육기관/, "school"), C(/^교육문화>근대|^교통통신>근대|^산업생산>근대/, "modern"),
+  C(/^교통통신/, "road"), C(/^산업생산>요업/, "artifact"), C(/^산업생산>농업/, "valley"),
+  C(/^주거생활>조경건축/, "pavilion"), C(/^주거생활>주거건축>(가옥|주거시설)/, "house"),
+  C(/^인물사건>인물기념>(사우|순절지)/, null, "shrine"), C(/^인물사건>역사사건/, null, "excavation"), C(/^인물사건>인물기념/, "house"), C(/^인물사건>근대/, "modern"),
+  C(/^산업생산|^유물산포지|^주거생활|^인물사건/, "excavation"),
+  // 유물
+  C(/^불교조각/, "buddha"), C(/^(불교|일반)회화/, "book"), C(/암각화$/, "excavation"), C(/^일반조각>암벽조각/, "stele"),
+  C(/^(불교공예|생활공예|기타종교공예|과학기술|일반조각)/, "artifact"),
+  // 기록유산
+  C(/^서각류>금석각류/, "stele"), C(/^(서각류|전적류|문서류|서간류)/, "book"),
+  // 자연유산: by name, with a default for the class
+  C(/천연동굴$/, "cave"), C(/고생물$/, "fossil"), C(/지질지형$|자연현상$|지형지질경관$/, null, "rock"),
+  C(/^명승>(자연경관|문화경관)/, null, "mountain"), C(/^명승/, null, "pavilion"),
+  C(/^천연보호구역/, null, "coast"), C(/^천연기념물/, null, "tree"),
+];
+// famous names whose class would draw them as something they are not
+const FAMOUS = [R(/첨성대/, "pagoda"), R(/석굴암|석굴$/, "buddha"), R(/^종묘/, "palace"), R(/^울주 반구천/, "valley")];
 const DEFAULT = { 국보: "heritage", 보물: "heritage", 사적: "excavation", 명승: "mountain", 천연기념물: "tree", 국가민속문화유산: "house" };
 
 // the region word that starts most names (경주, 화성, 강릉 …), dropped for the tomb and fortress rules so that 강릉's 릉
 // or 장성's 성 does not decide
 const bare = (name) => name.replace(/^[가-힣]{2}\s(?=\S)/, "");
 
-export function heritageType(kind, name) {
+export function heritageType(kind, name, cls = "") {
+  const byName = (rules, fallback) => {
+    const n = bare(name);
+    for (const [re, t, b] of rules) if (re.test(b ? n : name)) return t;
+    return fallback;
+  };
+  for (const [re, t] of FAMOUS) if (re.test(name)) return t;
   const rules = kind === "명승" ? SCENIC : kind === "천연기념물" ? NATURE : BUILT;
-  const n = bare(name);
-  for (const [re, t, b] of rules) if (re.test(b ? n : name)) return t;
-  return DEFAULT[kind] || "heritage";
+  if (cls) for (const [re, t, dflt] of BY_CLASS) if (re.test(cls)) return t || byName(rules, dflt);
+  return byName(rules, DEFAULT[kind] || "heritage");
 }
 // [type, label, glyph]
-export function heritageLook(kind, name) {
-  const t = heritageType(kind, name);
+export function heritageLook(kind, name, cls) {
+  const t = heritageType(kind, name, cls);
   const [label, glyph] = HERITAGE_TYPES[t] || HERITAGE_TYPES.heritage;
   return [t, label, glyph];
 }
