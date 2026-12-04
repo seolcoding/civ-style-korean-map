@@ -1006,3 +1006,25 @@ html.embed #legend { bottom: var(--gap); }
 #btn-news.has-news::after, #btn-more.has-news::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--seal, #d15d4d); }
 .chg-list { margin: 4px 0 12px; padding-left: 18px; } .chg-list li { margin: 2px 0; }
 .chg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 16px; }
+
+/* ---- 이스터에그: 해운대구를 누르면 나오는 "위인 탄생" 카드 (easteregg.js). 모달이 아니다 ---- */
+#great-person { position: fixed; left: 50%; top: calc(72px + var(--safe-t, 0px)); transform: translateX(-50%); z-index: 13; width: min(340px, calc(100vw - 32px));
+  padding: var(--s-4); background: var(--hanji, none), var(--lacquer); color: var(--pearl); border: 1px solid var(--brass, var(--nacre)); border-radius: var(--r-2);
+  box-shadow: 0 10px 32px rgb(0 0 0 / .5), inset 0 0 0 3px rgb(0 0 0 / .25); animation: gp-in .5s cubic-bezier(.2, 1.4, .4, 1); }
+#great-person::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: var(--dancheong, var(--nacre)); border-radius: var(--r-2) var(--r-2) 0 0; }
+#great-person .gp-x { position: absolute; top: var(--s-2); right: var(--s-2); display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: none; border: 0; color: var(--pearl-dim); cursor: pointer; }
+#great-person .gp-x svg { width: 16px; height: 16px; }
+#great-person .gp-kicker { font-size: var(--t-meta); letter-spacing: .12em; color: var(--nacre); }
+#great-person .gp-body { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-2) 0; }
+#great-person .gp-portrait { flex: none; display: grid; place-items: center; width: 56px; height: 64px; font-size: 26px; font-weight: 700; color: var(--ink);
+  background: linear-gradient(160deg, #f4d58d, #c8963e); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#great-person h3 { margin: 0; font-size: var(--t-body); }
+#great-person .gp-title { margin: 2px 0 0; font-size: var(--t-small); color: var(--pearl-dim); }
+#great-person .gp-yields { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-2); padding: 0; list-style: none; font-size: var(--t-small); }
+#great-person .gp-yields li { padding: 2px 8px; background: rgb(0 0 0 / .25); border: 1px solid var(--line); border-radius: var(--r-1); }
+#great-person .gp-yields b { color: #f4d58d; }
+#great-person .gp-quote { margin: 0 0 var(--s-3); font-size: var(--t-small); line-height: 1.55; color: var(--pearl-dim); }
+#great-person .gp-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+#great-person .gp-actions a { min-height: 32px; text-decoration: none; display: inline-flex; align-items: center; color: var(--pearl); border-radius: var(--r-1); }
+@keyframes gp-in { from { opacity: 0; transform: translate(-50%, -16px) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { #great-person { animation: none; } }
