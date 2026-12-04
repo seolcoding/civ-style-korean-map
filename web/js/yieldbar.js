@@ -22,8 +22,8 @@ export function initYieldBar({ el, nation, YIELDS, ICON, lenses, setLens }) {
   const lensName = (id) => lenses.find((l) => l.id === id)?.name || "";
   const chip = (key, icon, label, value, unit, what, cls = "", color = "") => {
     const [src, vk] = SRC[key], lens = LENS[key] || key, on = has(lens);
-    const tip = `${label} ${value}${unit} — ${what}\n출처: ${src}${nation.vintage?.[vk] ? ` (${vint(nation.vintage[vk])})` : ""}${on ? `\n누르면 ‘${lensName(lens)}’ 렌즈` : ""}`;
-    return `<button type="button" class="yield${cls}" data-k="${key}"${color ? ` style="--yc:${color}"` : ""}${on ? ` data-lens="${lens}" aria-pressed="false"` : " disabled"} title="${tip}" aria-label="${label} ${value}${unit}${on ? `, ${lensName(lens)} 렌즈 열기` : ""}">${icon}<b>${value}</b><small>${unit}</small></button>`;
+    const tip = `${label} ${value}${unit} — ${what}\n출처: ${src}${nation.vintage?.[vk] ? ` (${vint(nation.vintage[vk])})` : ""}${on ? `\n누르면 ‘${lensName(lens)}’ 주제` : ""}`;
+    return `<button type="button" class="yield${cls}" data-k="${key}"${color ? ` style="--yc:${color}"` : ""}${on ? ` data-lens="${lens}" aria-pressed="false"` : " disabled"} title="${tip}" aria-label="${label} ${value}${unit}${on ? `, ${lensName(lens)} 주제 열기` : ""}">${icon}<b>${value}</b><small>${unit}</small></button>`;
   };
   el.setAttribute("role", "group");
   el.setAttribute("aria-label", "전국 산출");

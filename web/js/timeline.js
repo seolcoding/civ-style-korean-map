@@ -33,7 +33,7 @@ export function makeTimeline(T, { W, cityAt, cities, provinces = [] }) {
   // colours: palettes.js (LENS_PALETTE) by lens id
   const DEFS = [
     { id: "t_density", key: "density", avail: "pop", name: "인구밀도", scale: "log",
-      fmt: (v) => fmt(v) + "명/km²", kind: "count", note: "헥스마다 그해 시·군 인구 ÷ 지금 인구 비율로 현재 분포를 늘리고 줄였다.", hex: true },
+      fmt: (v) => fmt(v) + "명/km²", kind: "count", note: "칸마다 그해 시·군 인구 ÷ 지금 인구 비율로 현재 분포를 늘리고 줄였다.", hex: true },
     { id: "t_median_age", key: "median_age", name: "중위연령", fmt: (v) => v.toFixed(1) + "세", kind: "level", unit: "세" },
     { id: "t_old", key: "old_share", name: "고령인구", fmt: pct, kind: "share" },
     // same fixed scale as the 소멸위험 lens: 0.5 (the "at risk" line) at the dark centre

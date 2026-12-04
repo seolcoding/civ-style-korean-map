@@ -817,7 +817,7 @@ export async function main() {
       else if (cmp) { compare.set(cmp.dataset.cmp.split(",")); compare.open(); }
     };
     addLandmarks(c);
-    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "교역로"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
+    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();
@@ -981,7 +981,7 @@ export async function main() {
   // what the legend says about the 비교 단위: the choices, the unit on screen and how its values were made
   function unitInfo() {
     const L = curLens(), V = view;
-    if (!canUnit(L)) return L.cats ? { fixed: "칸 단위로만 보는 렌즈다 (묶을 값이 없다)." } : null;
+    if (!canUnit(L)) return L.cats ? { fixed: "칸 단위로만 보는 주제다 (묶을 값이 없다)." } : null;
     const hexy = nativeKind(L) === "h", auto = state.unitPref === "auto", name = { p: "시도", c: "시군구", h: "칸" }[V.kind];
     const hint = !auto ? "고정해 둠" : V.kind === "p" ? "확대하면 시군구" : V.kind === "c" ? (hexy ? "더 확대하면 칸, 축소하면 시도" : "축소하면 시도") : `축소하면 시군구${dongs.tiles ? " · 행정동 이름은 마우스를 올리면" : ""}`;
     let how = "";
@@ -1006,14 +1006,14 @@ export async function main() {
   });
   // ---- the canvas in words: its accessible name says which lens, unit and year are on screen (and what is open); a
   // polite status line announces a change of lens, unit or year once it has settled. The figures themselves are read
-  // from the legend's ranking and the 도시 일람 table.
+  // from the legend's ranking and the 도시 목록 table.
   let saidMap = "", sayTimer = 0;
   function describeMap() {
     const V = view;
     if (!V) return;
     const L = V.base, unit = V.agg ? V.unit.name : L.value ? "칸" : "";
     const year = L.series && TL ? `${TL.years[TL.clampYi(L)]}년${TL.t.change ? ` (${TL.years[TL.t.baseYi]}년 대비 변화)` : ""}` : "";
-    const now = [`렌즈 ${L.name}`, unit && `${unit} 단위`, year, flows.mode && `교역로 ${flows.MODES[flows.mode].name}`].filter(Boolean).join(", ");
+    const now = [`주제 ${L.name}`, unit && `${unit} 단위`, year, flows.mode && `오가는 길 ${flows.MODES[flows.mode].name}`].filter(Boolean).join(", ");
     const open = state.selected?.name || state.province?.name;
     canvas.setAttribute("aria-label", `${SITE.name || "대한민국"} 육각 칸 지도. ${now}${V.formula ? `. ${V.formula}` : ""}${open ? `. 열어 둔 곳: ${open}` : ""}.`);
     if (now !== saidMap) { saidMap = now; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $("#map-status").textContent = now; }, 700); }
@@ -1034,7 +1034,7 @@ export async function main() {
       legend.render();
       data.ensure(miss).then(() => { if (pendingLens === id) setLens(id); }, () => {
         if (pendingLens !== id) return;
-        pendingLens = null; dock.press(state.lens); legend.render(); toast("렌즈 자료를 불러오지 못했다. 다시 눌러 주세요");
+        pendingLens = null; dock.press(state.lens); legend.render(); toast("주제 자료를 불러오지 못했다. 다시 눌러 주세요");
       });
       return;
     }
@@ -1182,8 +1182,8 @@ export async function main() {
     render() {
       if (!hintOn || state.scene || !hintAfterStages) { hintEl.hidden = true; return; } // (the loading line holds its place until it has gone)
       const where = isPhone() ? "아래" : "왼쪽", r = state.selected || state.province;
-      hintEl.innerHTML = `<p>${r ? `<b>${r.isProv ? r.short : cityShort(r)}</b>의 통계를 열었다. ${where} 렌즈를 누르면 지도가 인구·집값·출산율로 바뀐다.`
-        : `공공데이터를 1 km 육각 칸 ${Math.round(landIdx.length / 1e4)}만 개에 담은 지도. 도시를 누르면 순위와 통계가, ${where} 렌즈를 누르면 다른 지도가 나온다.`}</p><button type="button" class="icon-btn" aria-label="안내 닫기">${lucide("x", "currentColor", 16)}</button>`;
+      hintEl.innerHTML = `<p>${r ? `<b>${r.isProv ? r.short : cityShort(r)}</b>의 통계를 열었다. ${where} 주제를 누르면 지도가 인구·집값·출산율로 바뀐다.`
+        : `공공데이터를 1 km 육각 칸 ${Math.round(landIdx.length / 1e4)}만 개에 담은 지도. 도시를 누르면 순위와 통계가, ${where} 주제를 누르면 다른 지도가 나온다.`}</p><button type="button" class="icon-btn" aria-label="안내 닫기">${lucide("x", "currentColor", 16)}</button>`;
       hintEl.hidden = false;
     },
     dismiss() { if (!hintOn) return; hintOn = false; try { localStorage.setItem(HINT_KEY, "1"); } catch { /* ignore */ } hintEl.hidden = true; draw(); },
@@ -1221,13 +1221,13 @@ export async function main() {
       { show: ["Shift"], label: "누른 채 칸을 가리키면 지형·고도·인구까지, 시도 단위에서 누르면 바로 도시" },
       { show: ["?"], label: "이 도움말" },
     ] },
-    { title: "렌즈", rows: [
-      { keys: ["[", "]"], show: ["[", "]"], label: "이전 · 다음 렌즈", run: (e) => stepLens(e.key === "[" ? -1 : 1) },
-      { keys: ["l", "L", "ㅣ"], show: ["L"], label: "다음 렌즈로 넘기기 (끝에서 처음으로)", run: () => stepLens(1) },
+    { title: "주제", rows: [
+      { keys: ["[", "]"], show: ["[", "]"], label: "이전 · 다음 주제", run: (e) => stepLens(e.key === "[" ? -1 : 1) },
+      { keys: ["l", "L", "ㅣ"], show: ["L"], label: "다음 주제로 넘기기 (끝에서 처음으로)", run: () => stepLens(1) },
       ...(flowKeys.length ? [{ keys: flowKeys.map((_, k) => String(k + 1)).slice(0, 9), show: ["1", String(Math.min(9, flowKeys.length))], sep: "–",
-        label: `교역로 켜고 끄기 (${flowKeys.map((k, i) => `${i + 1} ${flows.MODES[k].name}`).join(", ")})`, run: (e) => { const m = flowKeys[+e.key - 1]; setFlow(flows.mode === m ? null : m); } }] : []),
+        label: `오가는 길 켜고 끄기 (${flowKeys.map((k, i) => `${i + 1} ${flows.MODES[k].name}`).join(", ")})`, run: (e) => { const m = flowKeys[+e.key - 1]; setFlow(flows.mode === m ? null : m); } }] : []),
     ] },
-    ...(TL ? [{ title: "시간 여행 렌즈에서", rows: [
+    ...(TL ? [{ title: "시간 여행 주제에서", rows: [
       { keys: ["ArrowLeft", "ArrowRight"], show: ["←", "→"], label: "이전 · 다음 연도", run: (e) => (onTime() ? timebar.step(e.key === "ArrowLeft" ? -1 : 1) : false) },
       { keys: [" "], show: ["Space"], label: "재생 · 멈춤", run: () => (onTime() ? timebar.toggle() : false) },
     ] }] : []),
@@ -1282,7 +1282,7 @@ export async function main() {
   // ---- 정보: attribution, disclaimer, report (also logo removal), corrections ----
   function reportText() {
     const V = view, r = selectedUnit(), v = r && V.agg && V.stops && !V.bivar ? V.uval(r) : null;
-    return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `렌즈: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
+    return [`[오류 신고 · 로고 삭제 요청] ${SITE.name}`, `주소: ${shareUrl()}`, `주제: ${V.name}${V.agg ? ` (${V.unit.name} 단위)` : ""}`,
       `지역: ${state.selected?.name || state.province?.name || "선택 없음"}`, `값: ${v == null || Number.isNaN(v) ? "–" : V.fmt(v)}`, "", "무엇이 틀렸는지, 또는 어떤 로고를 내려야 하는지 적어 주세요:", ""].join("\n");
   }
   $("#btn-about").onclick = initAbout({ dialog: $("#about-dialog"), SITE, reportText, shareUrl, loadOpt, openSources: () => $("#btn-sources").click() });
@@ -1368,7 +1368,7 @@ export async function main() {
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
-  moreMenu.innerHTML = [["btn-advisors", "messages-square", "조언자 보고"], ["btn-explorer", "table-2", "도시 일람"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
+  moreMenu.innerHTML = [["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
     .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}">${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
   $("#btn-more").onclick = () => toggleMore(moreMenu.hidden);
   moreMenu.onclick = (e) => { const b = e.target.closest("[data-btn]"); if (b) { toggleMore(false); document.getElementById(b.dataset.btn).click(); } };
@@ -1386,7 +1386,7 @@ export async function main() {
     };
   }
   $("#btn-help").onclick = () => { wantHelp = true; toast("도움말을 불러오는 중…"); };
-  dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">렌즈와 교역로를 더 불러오는 중…</p>`);
+  dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">주제와 오가는 길을 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
     if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); }

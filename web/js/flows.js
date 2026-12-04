@@ -8,7 +8,7 @@ export function initFlows({ F, T, G, cities, getCam, getSize, getSelected }) {
   const byId = Object.fromEntries(cities.map((c) => [c.id, c]));
   const cityXY = (id) => { const c = byId[id]; return c ? [G.cx[c.centre], G.cy[c.centre]] : null; };
   const MODES = {};
-  if (F?.commute) MODES.commute = { name: "통근 교역로", icon: "briefcase", color: FLOW_COLORS.commute, unit: "명", year: F.commute.year,
+  if (F?.commute) MODES.commute = { name: "통근·통학", icon: "briefcase", color: FLOW_COLORS.commute, unit: "명", year: F.commute.year,
     note: `${F.commute.year} 인구총조사 통근·통학(12세 이상). 시·군 사이를 매일 오가는 사람. 점이 출근 방향으로 움직인다.`,
     flows: F.commute.flows.map(([a, b, v]) => ({ a: cityXY(a), b: cityXY(b), ca: a, cb: b, v })) };
   if (F?.migration) MODES.migration = { name: "인구 이동", icon: "arrow-right-left", color: FLOW_COLORS.migration, unit: "명", year: F.migration.year,

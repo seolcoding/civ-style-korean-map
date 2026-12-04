@@ -80,5 +80,5 @@ export function provincePanelHtml(p, { cities, provinces = [], nation, YIELDS, I
     <section class="cp-section"><h3>산출 <small>도시 합계</small></h3><div class="yield-rows">${yrows}</div></section>
     ${treasury}
     <section class="cp-section"><h3>${ICON.people} 큰 도시</h3><ol class="top-cities">${top}</ol></section>
-    ${wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 불가사의 <small>${wonders.length}곳</small></h3><div class="districts">${wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : ""}`;
+    ${wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 세계유산 <small>${wonders.length}곳</small></h3><div class="districts">${wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : ""}`;
 }

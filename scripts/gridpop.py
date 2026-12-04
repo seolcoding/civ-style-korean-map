@@ -239,7 +239,7 @@ def main():
             "인구는 2024 인구주택총조사(등록센서스, 외국인 포함) 기준이라 주민등록인구보다 많다."),
         "source": {"id": "sgis_grid", "name": "SGIS 격자 통계 및 경계 (1 km, 2024)",
                    "org": "통계청 SGIS 격자통계 (공공데이터포털 15141768)", "vintage": "2024",
-                   "used_for": "헥스 인구 분포(대시메트릭)"},
+                   "used_for": "칸별 인구 분포(대시메트릭)"},
     }, ensure_ascii=False))
     print("wrote", OUT.relative_to(ROOT), f"{OUT.stat().st_size / 1e6:.1f} MB")
 

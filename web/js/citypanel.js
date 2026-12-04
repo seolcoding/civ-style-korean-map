@@ -32,7 +32,7 @@ function tradeSec(c, cities, FL, ICON) {
   }
   const fr = FL.freight?.city?.[c.id];
   if (fr) rows.push(`<div class="row2"><span>화물</span><span>철도 화물 발송 ${fmtKo(fr.out)}t · 도착 ${fmtKo(fr.in)}t <small>(${FL.freight.year})</small></span></div>`);
-  return rows.length ? `<section class="cp-section" id="sec-trade"><h3>${ICON.trade} 교역로</h3><div class="infra">${rows.join("")}</div></section>` : "";
+  return rows.length ? `<section class="cp-section" id="sec-trade"><h3>${ICON.trade} 오가는 길</h3><div class="infra">${rows.join("")}</div></section>` : "";
 }
 
 // ---- 특화 산업: industries by location quotient (city share of jobs ÷ national share), like usaciv's Districts tab ----
@@ -78,7 +78,7 @@ function industryLqSec(c, cities, { ICON, VT, vt }) {
     <p class="lq-lead">${lead}</p>${coarse}
     <table class="lq-table"><thead><tr><th scope="col">산업</th><th scope="col">종사자</th><th scope="col" title="이 도시의 산업 비중 ÷ 전국 비중 (입지계수)">×전국</th><th scope="col">비중 <small>| 전국</small></th></tr></thead><tbody>${trs}</tbody></table>
     ${civNote}
-    <details class="lq-how"><summary>구역은 어떻게 정하나</summary><p>몇 산업을 묶은 입지계수가 문턱(상업 1.15 · 캠퍼스 1.25 · 산업·극장가·의료 1.3 · 물류 1.6 · 농어촌 3.0)을 넘고 종사자가 1,000명 이상이면 구역이 섭니다. 항만·비행장·대학 3곳 이상·불가사의도 구역이 됩니다.</p></details>
+    <details class="lq-how"><summary>구역은 어떻게 정하나</summary><p>몇 산업을 묶은 입지계수가 문턱(상업 1.15 · 캠퍼스 1.25 · 산업·극장가·의료 1.3 · 물류 1.6 · 농어촌 3.0)을 넘고 종사자가 1,000명 이상이면 구역이 섭니다. 항만·비행장·대학 3곳 이상·세계유산도 구역이 됩니다.</p></details>
     <p class="lq-src">통계청 기업생멸행정통계 시군구별 산업대분류 종사자${VT.jobs != null ? ` ${VT.jobs}` : ""} (KOSIS DT_6BD1135), 천 명 단위. ×전국 = 이 도시의 산업 비중 ÷ 전국 230개 시군구 합계의 비중.</p></section>`;
 }
 
@@ -110,7 +110,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const hmax = Math.max(...c.age_hist);
   const labels = ["0", "5", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "60", "65", "70", "75", "80", "85", "90", "95", "100+"];
   const pyr = c.age_hist.map((v, k) => ({ v, k })).reverse().map(({ v, k }) => `<div class="pyr-row ${k >= 13 ? "old" : ""}"><span>${labels[k]}</span><div class="b" style="width:${(100 * v / hmax).toFixed(1)}%"></div></div>`).join("");
-  const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 불가사의</h3><div class="districts">${c.wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : "";
+  const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 세계유산</h3><div class="districts">${c.wonders.map((w) => `<span class="district wonder">${w}</span>`).join("")}</div></section>` : "";
   const her = Object.entries(c.heritage).map(([k, v]) => `${k} ${v}`).join(" · ");
   const powerByKind = {};
   for (const pw of c.power) { const k = (POWER[pw.source] || POWER.other)[2]; powerByKind[k] = (powerByKind[k] || 0) + pw.mw; }

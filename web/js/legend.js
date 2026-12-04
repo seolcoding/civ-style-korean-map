@@ -55,7 +55,7 @@ export function initLegend(el, api) {
       let n = 0; for (let k = active[0]; k <= active[1]; k++) n += counts[k];
       const lo = active[0] === 0 ? null : tick(L, lensInv(L, active[0] / NB)), hi = active[1] === NB - 1 ? null : tick(L, lensInv(L, (active[1] + 1) / NB));
       read.textContent = `${lo == null ? `${hi} 미만` : hi == null ? `${lo} 이상` : `${lo} ~ ${hi}`} · ${n.toLocaleString("ko-KR")}${unit}`;
-    } else read.textContent = `${L.agg ? L.unit.name : "헥스"} ${counts.reduce((a, b) => a + b, 0).toLocaleString("ko-KR")}${unit}의 분포`;
+    } else read.textContent = `${L.agg ? L.unit.name : "칸"} ${counts.reduce((a, b) => a + b, 0).toLocaleString("ko-KR")}${unit}의 분포`;
     clear.hidden = !pinned;
     mark(".hm-hover", hoverV);
     mark(".hm-ref", refOf(L)?.v ?? null);
@@ -182,7 +182,7 @@ export function initLegend(el, api) {
     const year = api.yearLabel(L), u = api.unitInfo();
     const chip = u && !u.fixed ? `<button type="button" class="lg-uchip" title="비교 단위 바꾸기 (자동 → 시도 → 시군구)" aria-label="비교 단위: ${u.name}${u.auto ? " (자동)" : ""}. 눌러서 바꾸기">${u.name}${u.auto ? "" : " 고정"}</button>` : "";
     const open = el.classList.contains("open");
-    let body = `<div class="title"><span class="lg-name">${L.name}${L.sub ? ` <small class="lg-sub">(${L.sub})</small>` : ""}${year ? ` <span class="lg-year">${year}</span>` : ""}</span>${chip}<button type="button" class="lg-more" aria-expanded="${open}">${open ? "접기" : "자세히"}</button><button type="button" class="lg-src" title="이 렌즈의 자료 출처 (연감)">출처</button></div>`;
+    let body = `<div class="title"><span class="lg-name">${L.name}${L.sub ? ` <small class="lg-sub">(${L.sub})</small>` : ""}${year ? ` <span class="lg-year">${year}</span>` : ""}</span>${chip}<button type="button" class="lg-more" aria-expanded="${open}">${open ? "접기" : "자세히"}</button><button type="button" class="lg-src" title="이 주제의 자료 출처 (연감)">출처</button></div>`;
     if (L.formula) body += `<div class="lg-formula">${L.formula}</div>`;
     if (u?.fixed) body += `<div class="lg-now">${u.fixed}</div>`;
     else if (u) body += `<div class="lg-unit"><span class="lu-k">비교 단위</span><div class="seg" role="group" aria-label="비교 단위">${u.options.map(([k, t]) => `<button type="button" data-unit="${k}" aria-pressed="${u.pref === k}">${t}</button>`).join("")}</div></div><div class="lg-now">${u.now}</div>`;

@@ -58,7 +58,7 @@ export function makeLandmarks(doc, cityName = () => "") {
 
   function tip(lm) {
     const parts = [cats[lm.cat] || lm.cat, cityName(lm.city)];
-    if (lm.wonder) parts.push(`불가사의 「${lm.wonder}」의 하나`);
+    if (lm.wonder) parts.push(`세계유산 「${lm.wonder}」의 하나`);
     return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>`;
   }
 
