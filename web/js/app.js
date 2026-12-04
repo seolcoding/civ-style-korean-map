@@ -18,6 +18,7 @@ import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
 import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3 } from "./world.js";
 import { citySize, makeMetros } from "./banner.js";
+import { makeBuildings } from "./buildings.js";
 import { stage, stagesDone, handoff } from "./stages.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
@@ -137,6 +138,7 @@ export async function main() {
   const naFill = naPattern(mainCtx); // hatch for tiles without a value, kept at a constant size on screen
   // built-up tiles: the UN "urban centre" class when the grid has it, else the old density rule
   const builtUp = builtUpOf(W);
+  const buildings = makeBuildings({ W, G, ensure: data.ensure, onData: () => { staticKey = ""; draw(); } }); // 2.5D blocks on built-up tiles
   let fills = [];
 
   // ---- 비교 단위 (comparison unit): 시도 16곳 · 시군구 230곳 · 칸 ----
@@ -446,13 +448,7 @@ export async function main() {
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const i = r * W.cols + c; if (W.owner[i] < 0) continue;
       const t = W.terrain[i], x = G.cx[i], y = G.cy[i];
-      if (builtUp(i)) {
-        // blocks of a built-up district
-        ctx.fillStyle = "rgba(235,228,214,.75)";
-        const b = 0.16;
-        for (const [ox, oy] of [[-0.3, -0.1], [0.05, -0.3], [0.3, 0.05], [-0.1, 0.25]]) ctx.fillRect(x + ox - b / 2, y + oy - b / 2, b, b * 1.2);
-        continue;
-      }
+      if (builtUp(i)) { buildings.draw(ctx, i, s, dpr); continue; } // blocks of a built-up district (buildings.js)
       if (t === 5) {
         ctx.beginPath(); ctx.moveTo(x - 0.55, y + 0.35); ctx.lineTo(x - 0.1, y - 0.45); ctx.lineTo(x + 0.15, y - 0.05); ctx.lineTo(x + 0.3, y - 0.25); ctx.lineTo(x + 0.6, y + 0.35); ctx.closePath();
         ctx.fillStyle = "rgba(70,62,55,.55)"; ctx.fill();
