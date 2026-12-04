@@ -72,3 +72,9 @@ Claude 가 자동화할 수 없는 일(계정·결제·외부 서비스 설정·
 - [ ] 영문 UI 최소판을 만들지 결정 (Claude 에게 요청 가능). 그 뒤 Reddit, Show HN ([en-reddit.md](docs/launch/en-reddit.md), [en-show-hn.md](docs/launch/en-show-hn.md))
 - [ ] 한 달 방문 수를 보고 광고(카카오 애드핏 등) 여부 결정. 추천은 보류
 - [ ] 언론사·지자체·교육 문의가 오면 임베드 · 맞춤 지도 견적 응대. 유료 작업에는 로고를 끄는 옵션과 OSM(ODbL) 조건을 먼저 확인
+
+## 스튜디오 — 카드뉴스·영상 메이커 (2026-12-04)
+
+- [ ] 처음 한 번 `https://kankan-korea.pages.dev/#studio=<열쇠>` 로 열어 브라우저에 기억시키기 (열쇠는 프로젝트 스레드에서 전달, 저장소에는 해시만 있음)
+- [ ] 열쇠를 바꾸고 싶으면 `printf %s '새열쇠' | sha256sum` 값을 `web/site.json` 의 `studio_lock` 에 넣기
+- 사용법: [docs/STUDIO.md](docs/STUDIO.md)

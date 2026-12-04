@@ -120,10 +120,10 @@ export async function main() {
   const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
   const cam = { s: 6, x: 0, y: 0 }; // s = px per hex radius; (x, y) = world point at canvas top-left
-  let dpr = 1, vw = 0, vh = 0;
+  let dpr = 1, vw = 0, vh = 0, pixelH = 0; // pixelH: the studio (studio.js) asks for a canvas exactly this many pixels tall
 
   function resize() {
-    dpr = window.devicePixelRatio || 1;
+    dpr = pixelH && canvas.clientHeight ? pixelH / canvas.clientHeight : window.devicePixelRatio || 1;
     vw = canvas.clientWidth; vh = canvas.clientHeight;
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
     draw();
@@ -820,6 +820,9 @@ export async function main() {
     flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
   const quiz = initQuiz({ cities, provName: (c) => provById[c.province].short, flyTo: (c) => flyTo(c), site: SITE, button: $("#btn-quiz") });
   if (location.hash === "#quiz") quiz.open(); // the link a shared score carries
+  // 스튜디오 (studio.js): the owner's card-news and short-video maker. Linked from nowhere and fetched only for
+  // #studio=<key> (or #studio on a browser that was unlocked once), so visitors never load it.
+  if (/^#studio(=|$)/.test(location.hash)) { const h = location.hash; import("./studio.js").then((m) => m.openStudio(h)).catch((e) => console.error(e)); }
   const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
@@ -1638,7 +1641,8 @@ export async function main() {
   renderStrip();
   booted = true;
   window.__app = { W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get view() { return view; }, setUnit, viewOf,
+    get unit() { return view.kind; }, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+    setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   if (upgraded) addLogoCss();
   (window.requestIdleCallback || setTimeout)(loadFonts);
