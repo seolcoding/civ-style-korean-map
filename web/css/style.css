@@ -1006,3 +1006,14 @@ html.embed #legend { bottom: var(--gap); }
 #btn-news.has-news::after, #btn-more.has-news::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--seal, #d15d4d); }
 .chg-list { margin: 4px 0 12px; padding-left: 18px; } .chg-list li { margin: 2px 0; }
 .chg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 16px; }
+
+/* real photos and sourced descriptions (media.js, data/media.json) */
+#tooltip .md-photo { display: block; width: 100%; height: auto; margin-top: 6px; border-radius: 4px; background: rgb(255 255 255 / .06); }
+#tooltip .md-credit, .lm-credit { font-size: .82em; opacity: .7; }
+#tooltip .md-desc { margin-top: 4px; }
+#tooltip .md-facts { display: grid; gap: 1px; margin-top: 4px; font-size: .92em; }
+#tooltip .md-facts b { font-weight: 600; opacity: .7; margin-right: 4px; }
+.lm-item { display: grid; gap: 2px; }
+.lm-card img.lm-photo { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; }
+.lm-credit { margin: 0 6px 2px; line-height: 1.35; }
+.lm-credit a { color: inherit; }
