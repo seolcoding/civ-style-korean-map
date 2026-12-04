@@ -1,0 +1,52 @@
+// 세계유산 3D 공개 화면 (wonder3d.js, models in wondermodels.js baked by tools/bake_wonders.mjs): every wonder on the map
+// has a model and a baked turntable sheet, clicking a wonder on the map or its name in a city panel opens the reveal.
+const { test, expect, openApp } = require("./fixtures");
+
+test("every 세계유산 has a model and a baked sheet", async ({ page, errors }) => {
+  await openApp(page);
+  const problems = await page.evaluate(async () => {
+    const [layers, man, { SLUG, SLUGS }] = await Promise.all([fetch("data/layers.json").then((r) => r.json()), fetch("data/wonders3d.json").then((r) => r.json()), import("./js/wondermodels.js")]);
+    const out = [];
+    if (!(man.frames > 8 && man.cols > 0 && man.w > 0 && man.h > 0)) out.push("manifest layout");
+    for (const w of layers.wonders) {
+      const s = SLUG[w.name];
+      if (!s) { out.push(`${w.name}: no model`); continue; }
+      if (!SLUGS.includes(s)) out.push(`${w.name}: slug ${s} has no builder`);
+      const e = man.sites[s];
+      if (!e) { out.push(`${w.name}: not baked`); continue; }
+      const r = await fetch(e.file);
+      if (!r.ok || !/webp/.test(r.headers.get("content-type") || "") && !e.file.includes(".webp")) out.push(`${w.name}: ${e.file} ${r.status}`);
+    }
+    return out;
+  });
+  expect(problems).toEqual([]);
+});
+
+test("clicking a wonder on the map opens its reveal; the city panel name does too", async ({ page, errors }) => {
+  await openApp(page, "l=terrain&c=47130"); // 경주시: 석굴암과 불국사, 경주역사유적지구
+  await page.waitForFunction(() => window.__app.placer.boxes.some((b) => b.kind === "wonder"));
+  const wb = await page.evaluate(() => window.__app.placer.boxes.find((b) => b.kind === "wonder"));
+  const box = await page.locator("#map").boundingBox();
+  const [x, y] = [box.x + (wb.box[0] + wb.box[2]) / 2, box.y + wb.box[1] + (wb.box[3] - wb.box[1]) * 0.55];
+  await page.mouse.move(x, y);
+  await expect(page.locator("#tooltip")).toContainText("3D 모형");
+  await page.mouse.down(); await page.mouse.up();
+  const dlg = page.locator("#wonder-dialog");
+  await expect(dlg).toHaveClass(/is-ready/);
+  await expect(dlg.locator("#wr-name")).toHaveText(wb.name);
+  const bg = await dlg.locator(".wr-turn").evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(bg).toMatch(/assets\/wonders\/[a-z]+\.webp/);
+  // drag steps through the frames
+  const before = await dlg.locator(".wr-turn").evaluate((el) => el.style.backgroundPosition);
+  const t = await dlg.locator(".wr-turn").boundingBox();
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2); await page.mouse.down();
+  await page.mouse.move(t.x + t.width / 2 + 120, t.y + t.height / 2, { steps: 6 }); await page.mouse.up();
+  expect(await dlg.locator(".wr-turn").evaluate((el) => el.style.backgroundPosition)).not.toBe(before);
+  await page.keyboard.press("Escape");
+  await expect(dlg).not.toBeVisible();
+  // the city panel lists the city's wonders as buttons that open the same reveal
+  const name = await page.locator("[data-wonder]").first().getAttribute("data-wonder");
+  await page.locator("[data-wonder]").first().click();
+  await expect(dlg.locator("#wr-name")).toHaveText(name);
+  await expect(dlg).toHaveClass(/is-ready/);
+});

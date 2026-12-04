@@ -1,0 +1,77 @@
+{
+ "frames": 36,
+ "cols": 6,
+ "w": 480,
+ "h": 360,
+ "sites": {
+  "baekje": {
+   "file": "assets/wonders/baekje.webp?v=72d2b7e5",
+   "bytes": 572218
+  },
+  "bulguksa": {
+   "file": "assets/wonders/bulguksa.webp?v=e67b2aa4",
+   "bytes": 694076
+  },
+  "changdeok": {
+   "file": "assets/wonders/changdeok.webp?v=5357e235",
+   "bytes": 715216
+  },
+  "dolmen": {
+   "file": "assets/wonders/dolmen.webp?v=5395856d",
+   "bytes": 534316
+  },
+  "gaya": {
+   "file": "assets/wonders/gaya.webp?v=ec89001f",
+   "bytes": 544554
+  },
+  "gyeongju": {
+   "file": "assets/wonders/gyeongju.webp?v=d97b788d",
+   "bytes": 577352
+  },
+  "hwaseong": {
+   "file": "assets/wonders/hwaseong.webp?v=6f318d6e",
+   "bytes": 741838
+  },
+  "janggyeong": {
+   "file": "assets/wonders/janggyeong.webp?v=0f71a26c",
+   "bytes": 681268
+  },
+  "jeju": {
+   "file": "assets/wonders/jeju.webp?v=2528f407",
+   "bytes": 481260
+  },
+  "jongmyo": {
+   "file": "assets/wonders/jongmyo.webp?v=9484240b",
+   "bytes": 655018
+  },
+  "mudflat": {
+   "file": "assets/wonders/mudflat.webp?v=78e9ec11",
+   "bytes": 593612
+  },
+  "namhan": {
+   "file": "assets/wonders/namhan.webp?v=6534061a",
+   "bytes": 813926
+  },
+  "petroglyph": {
+   "file": "assets/wonders/petroglyph.webp?v=37ae313f",
+   "bytes": 579306
+  },
+  "sansa": {
+   "file": "assets/wonders/sansa.webp?v=eea5125a",
+   "bytes": 799990
+  },
+  "seowon": {
+   "file": "assets/wonders/seowon.webp?v=758041c9",
+   "bytes": 720082
+  },
+  "village": {
+   "file": "assets/wonders/village.webp?v=acfb096e",
+   "bytes": 700388
+  },
+  "wangneung": {
+   "file": "assets/wonders/wangneung.webp?v=afa3dce5",
+   "bytes": 723344
+  }
+ },
+ "model": 1
+}
