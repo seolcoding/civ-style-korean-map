@@ -16,6 +16,8 @@ test("정보 · 출처 → 출처 표기·면책·오류 신고·정정 기록�
   const opened = await page.evaluate(() => window.__opened);
   expect(opened[0]).toContain("issues/new?template=inquiry.md");
   expect(opened[1]).toMatch(/issues\/new\?title=.+&body=.+/);
+  await dlg.locator('[data-about="mail"]').click();
+  expect((await page.evaluate(() => window.__opened))[2]).toMatch(/^mailto:[^?]+@[^?]+\?subject=.+&body=.+/);
   expect(badTokens(txt)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(dlg).toBeHidden();
