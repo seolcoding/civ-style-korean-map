@@ -26,7 +26,7 @@
 | © OpenStreetMap 기여자 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/) | 하천, 국립공원, 대학, 발전소, 공항, 항만, 역, 종교시설 (`web/data/layers.json` 등). 이 부분을 다시 배포하면 ODbL 조건(출처 표시, 동일 조건 공유)이 적용됩니다 |
 | [vuski/admdongkor](https://github.com/vuski/admdongkor) | 원 저장소의 조건을 따름 | 행정동 경계(헥스 소유, 도시·도 경계) |
 | Terrarium 고도 타일 (Mapzen/AWS Terrain Tiles, SRTM 등) | 각 원자료의 출처 표시 조건 | 지형(평원·구릉·산) |
-| Natural Earth | 퍼블릭 도메인 | 주변 지역(북한·중국·일본) 배경 |
+| Natural Earth | 퍼블릭 도메인 | 주변 지역(북한·중국·일본) 배경, 이웃 나라 주요 도시·도 이름과 도 경계 |
 | [Lucide](https://lucide.dev) 아이콘 | ISC | 지도 위 의미 아이콘 (`web/js/glyphs.js`) |
 
 ## 3. 로고 (MIT 제외)
