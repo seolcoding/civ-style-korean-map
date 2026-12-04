@@ -430,6 +430,127 @@ const S = {
     ctx.fillStyle = g; ctx.fill(); ctx.restore();
     ctx.save(); ctx.fillStyle = INK; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(-8 + k * 3.8, -12.5 + k * 0.4, 0.7, 0, Math.PI * 2); ctx.fill(); } ctx.restore();
   },
+  // ---- 세계유산 (UNESCO sites; overlays.js picks one per site) ----
+  // 석가탑: a three-storey granite pagoda on a two-tier base
+  stupa(ctx) {
+    rect(ctx, -9, -3, 18, 3, C.stone); rect(ctx, -7, -6, 14, 3, C.stone);
+    let y = -6;
+    for (const [w, h] of [[10, 4], [8, 3], [6.4, 2.6]]) {
+      box(ctx, -w / 2 + 1, y - h, w - 2, h, C.stone, C.stoneD);
+      poly(ctx, [-w / 2 - 1.2, y - h, w / 2 + 1.2, y - h, w / 2 - 0.6, y - h - 1.6, -w / 2 + 0.6, y - h - 1.6], C.stoneD);
+      y -= h + 1.6;
+    }
+    rect(ctx, -0.6, y - 4, 1.2, 4, C.stoneD); circle(ctx, 0, y - 4.6, 0.9, C.stoneD);
+  },
+  // 정림사지 오층석탑: taller, slimmer, five thin roofs
+  pagoda5(ctx) {
+    rect(ctx, -7, -2.5, 14, 2.5, C.stone);
+    let y = -2.5, w = 9;
+    for (let k = 0; k < 5; k++) {
+      const h = k ? 2 : 3.4;
+      box(ctx, -w / 2 + 1.6, y - h, w - 3.2, h, C.stone, C.stoneD);
+      poly(ctx, [-w / 2 - 1.4, y - h, w / 2 + 1.4, y - h, w / 2 - 0.8, y - h - 1.2, -w / 2 + 0.8, y - h - 1.2], C.stoneD);
+      y -= h + 1.2; w -= 1.1;
+    }
+    rect(ctx, -0.5, y - 2.6, 1, 2.6, C.stoneD);
+  },
+  // 장경판전: two long, low timber halls with 살창 (slatted windows) that keep the 대장경 woodblocks dry
+  panjeon(ctx) {
+    for (const [y, x0, w, h] of [[-5, -13, 24, 9], [0, -10, 24, 9]]) {
+      rect(ctx, x0, y - h * 0.55, w, h * 0.55, C.wall);
+      ctx.save(); ctx.lineWidth *= 0.45; ctx.strokeStyle = C.wood;
+      for (let x = x0 + 1.5; x < x0 + w - 1; x += 1.2) line(ctx, x, y - h * 0.5, x, y - h * 0.3);
+      ctx.restore();
+      ctx.save(); ctx.lineWidth *= 0.7; for (let k = 0; k <= 4; k++) line(ctx, x0 + (w * k) / 4, y - h * 0.55, x0 + (w * k) / 4, y); ctx.restore();
+      giwa(ctx, x0 - 1.5, x0 + w + 1.5, y - h * 0.55, h * 0.45);
+    }
+  },
+  // 종묘 정전: one very long hall, a row of red columns under a single long roof, on a stone terrace
+  jongmyo(ctx) {
+    rect(ctx, -15, -3, 30, 3, C.stone);
+    rect(ctx, -13, -9, 26, 6, C.redD);
+    ctx.save(); ctx.lineWidth *= 0.5; for (let x = -12; x <= 12; x += 2) rect(ctx, x - 0.4, -9, 0.8, 6, C.red); ctx.restore();
+    giwa(ctx, -15, 15, -9, 5.5);
+  },
+  // 수원 화성: a stretch of crenellated wall with a gate and its two-storey pavilion
+  hwaseong(ctx) {
+    poly(ctx, [-15, 0, -15, -7, 15, -7, 15, 0], C.stone);
+    ctx.save(); ctx.lineWidth *= 0.5; for (let x = -14; x < 14; x += 3) rect(ctx, x, -9, 1.8, 2, C.stone); line(ctx, -15, -3.5, 15, -3.5); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(-3.5, 0); ctx.lineTo(-3.5, -4); ctx.arc(0, -4, 3.5, Math.PI, 0); ctx.lineTo(3.5, 0); ctx.closePath(); fs(ctx, "#3a2a1c");
+    rect(ctx, -6, -12, 12, 3, C.redD);
+    giwa(ctx, -8, 8, -12, 3.5);
+    rect(ctx, -4, -17, 8, 2, C.redD);
+    giwa(ctx, -6, 6, -17, 3.5);
+  },
+  // 남한산성: the wall running over a ridge, with a small gate pavilion
+  sanseong(ctx) {
+    ctx.beginPath(); ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-6, -15, 3, -11); ctx.quadraticCurveTo(10, -8, 15, -3); ctx.lineTo(15, 0); ctx.closePath(); fs(ctx, C.green);
+    ctx.save(); ctx.lineWidth *= 2.4; ctx.strokeStyle = C.stoneD;
+    ctx.beginPath(); ctx.moveTo(-14, -1); ctx.quadraticCurveTo(-6, -15, 3, -11); ctx.quadraticCurveTo(10, -8, 15, -3.5); ctx.stroke();
+    ctx.lineWidth /= 2.4; ctx.strokeStyle = C.stone; ctx.stroke(); ctx.restore();
+    rect(ctx, -2, -15, 6, 2.6, C.redD); giwa(ctx, -4, 6, -15, 3.2);
+  },
+  // 첨성대: the bottle-shaped stone observatory
+  cheomseong(ctx) {
+    rect(ctx, -6, -2, 12, 2, C.stone);
+    ctx.beginPath(); ctx.moveTo(-5, -2); ctx.quadraticCurveTo(-5.4, -12, -2.8, -19); ctx.lineTo(2.8, -19); ctx.quadraticCurveTo(5.4, -12, 5, -2); ctx.closePath(); fs(ctx, "#cfc3a6");
+    ctx.save(); ctx.lineWidth *= 0.35; for (let y = -4; y > -19; y -= 1.8) { const w = 5 - Math.max(0, (-y - 8)) * 0.2; line(ctx, -w, y, w, y); } ctx.restore();
+    rect(ctx, -1.3, -11, 2.6, 2.6, "#3a2a1c");
+    rect(ctx, -3.6, -21, 7.2, 2, "#cfc3a6");
+  },
+  // 대릉원·가야 고분: round grassy burial mounds
+  tumuli(ctx) {
+    for (const [x, rx, ry] of [[-7, 7, 7.5], [6, 8.5, 10], [-1, 4.5, 4]]) {
+      ctx.beginPath(); ctx.ellipse(x, 0, rx, ry, 0, Math.PI, 0); ctx.closePath(); fs(ctx, C.leaf);
+    }
+  },
+  // 조선왕릉: the mound with its low wall, and the T-shaped 정자각 shrine in front
+  wangneung(ctx) {
+    ctx.beginPath(); ctx.ellipse(4, -6, 9, 7, 0, Math.PI, 0); ctx.closePath(); fs(ctx, C.leaf);
+    ctx.save(); ctx.lineWidth *= 1.6; ctx.strokeStyle = C.stoneD; ctx.beginPath(); ctx.ellipse(4, -6, 9.6, 7.4, 0, Math.PI * 1.02, Math.PI * 1.98); ctx.stroke(); ctx.restore();
+    rect(ctx, -4, -6, 16, 2, C.stone);
+    rect(ctx, -12, -2, 10, 2, C.stone);
+    rect(ctx, -11, -6.5, 8, 4.5, C.redD);
+    giwa(ctx, -13, -1, -6.5, 4);
+  },
+  // 고인돌: a capstone on two upright stones
+  dolmen(ctx) {
+    poly(ctx, [-6, 0, -5.5, -7, -3, -7, -3, 0], C.stoneD);
+    poly(ctx, [4, 0, 4, -7, 6.5, -7, 6, 0], C.stoneD);
+    poly(ctx, [-12, -7, -9, -12, 8, -13, 12, -9, 10, -6.5, -10, -6], C.stone);
+  },
+  // 성산일출봉: a tuff cone with its crater rim, rising from the sea
+  crater(ctx) {
+    water(ctx, -18, 18);
+    ctx.beginPath(); ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-11, -14, -6, -16); ctx.lineTo(-3, -14.5); ctx.lineTo(3, -14.5); ctx.lineTo(6, -16); ctx.quadraticCurveTo(11, -14, 15, 0); ctx.closePath(); fs(ctx, C.green);
+    ctx.save(); ctx.lineWidth *= 0.5; ctx.strokeStyle = C.greenD; for (const x of [-9, -4, 1, 6, 10]) line(ctx, x, -1, x * 0.75, -12); ctx.restore();
+  },
+  // 산사: a 대웅전 in front of a mountain
+  sansa(ctx) {
+    ctx.beginPath(); ctx.moveTo(-15, -3); ctx.lineTo(-5, -20); ctx.lineTo(1, -13); ctx.lineTo(6, -17); ctx.lineTo(15, -3); ctx.closePath(); fs(ctx, C.greenD);
+    rect(ctx, -10, -3, 20, 3, C.stone);
+    rect(ctx, -7, -9, 14, 6, C.redD);
+    ctx.save(); ctx.lineWidth *= 0.5; ctx.strokeStyle = "#2f6f5a"; for (let x = -5; x <= 5; x += 2.5) line(ctx, x, -8, x, -4); ctx.restore();
+    giwa(ctx, -10, 10, -9, 5.5);
+  },
+  // 순천만 갯벌: reeds standing over the tidal flat
+  mudflat(ctx) {
+    ctx.beginPath(); ctx.ellipse(0, 0, 16, 2.6, 0, 0, Math.PI * 2); fs(ctx, "#7a6a55");
+    ctx.save(); ctx.strokeStyle = "#c9a85a"; ctx.lineWidth *= 1.1;
+    for (let x = -12; x <= 12; x += 2.2) { const h = 9 + ((x * 7) % 5); ctx.beginPath(); ctx.moveTo(x, -1); ctx.quadraticCurveTo(x + 1, -h * 0.6, x + 2, -h); ctx.stroke(); }
+    ctx.fillStyle = "#e3cf98"; for (let x = -12; x <= 12; x += 2.2) { const h = 9 + ((x * 7) % 5); ctx.beginPath(); ctx.ellipse(x + 2, -h - 1.2, 0.9, 2, 0.3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  },
+  // 반구대 암각화: a cliff face carved with whales
+  petroglyph(ctx) {
+    poly(ctx, [-14, 0, -13, -14, -6, -20, 8, -19, 14, -12, 14, 0], "#9a8a72");
+    ctx.save(); ctx.lineWidth *= 0.8; ctx.strokeStyle = "#f2ead8";
+    for (const [x, y, s] of [[-5, -13, 1], [4, -9, 0.8], [-4, -5, 0.7]]) {
+      ctx.beginPath(); ctx.ellipse(x, y, 4 * s, 1.6 * s, -0.2, 0, Math.PI * 2); ctx.stroke();
+      line(ctx, x + 4 * s, y - 0.8 * s, x + 6 * s, y - 2 * s); line(ctx, x + 4 * s, y - 0.8 * s, x + 6 * s, y + 0.6 * s);
+    }
+    ctx.restore();
+  },
 };
 export const SPRITES = Object.keys(S);
 export const isBridge = (key) => key in BRIDGES;
