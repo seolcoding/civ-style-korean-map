@@ -42,7 +42,7 @@ const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
   logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
-  wonder3d: () => import("./wonder3d.js"),
+  wonder3d: () => import("./wonder3d.js"), busan: () => import("./busan.js"),
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
@@ -637,7 +637,7 @@ export async function main() {
     rimOf = c; rim = c ? G.rim(c.cells) : new Set();
     return rim;
   }
-  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer(), LMK = null;
+  let wonderSpots = [], iconHits = [], iconsByCell = new Map(), placer = makePlacer(), LMK = null, BSN = null;
   const iconAt = (x, y) => iconHits.slice().reverse().find((h) => (h.x - x) ** 2 + (h.y - y) ** 2 <= (h.r + 2) ** 2);
 
   let bannerHits = [];
@@ -959,6 +959,7 @@ export async function main() {
   const lifeCanvas = document.createElement("canvas");
   lifeCanvas.id = "life-layer"; lifeCanvas.setAttribute("aria-hidden", "true"); canvas.after(lifeCanvas);
   const life = makeLife({ canvas: lifeCanvas, cam, G, W, layers: () => LY, builtUp, metrics: () => ({ vw, vh, dpr }), reducedMotion, getCity: () => cityView.city,
+    getHarbor: () => (BSN && cityView.city ? BSN.harbor(cityView.city.id) : []),
     getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => ({ line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
   const cityView = makeCityView({ cam, G, canvas, panel, metrics: () => ({ vw, vh, dpr, panelW: panelW(), left: vw > 760 ? dockRight() : 0 }), reducedMotion, draw, onChange: () => hash?.push() }); // 도시 뷰 (cityview.js)
   // phones: the panel is a bottom sheet with two heights. Tap the grip to switch, drag it to resize, drag it down to close.
@@ -1008,7 +1009,8 @@ export async function main() {
       else if (cmp) { compare.set(cmp.dataset.cmp.split(",")); compare.open(); }
     };
     addLandmarks(c);
-    const NAV = [["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
+    addBusan(c);
+    const NAV = [["sec-busan", "해양수도"], ["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
     wireSheet();
@@ -1115,6 +1117,7 @@ export async function main() {
       : `<button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button><header class="cp-banner"><div class="cp-head"><div class="cp-id"><h2>${p.name}</h2></div>
         <button type="button" class="cp-close icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></div></header><p class="dlg-loading" role="status">불러오는 중…</p>`;
     if (M) LG.decorateProvince(panel, p);
+    if (M && BSN && p.id === BSN.prov) { panel.querySelector(".cp-section")?.insertAdjacentHTML("afterend", BSN.provinceSection()); wireBusan(); }
     panel.hidden = false; panel.scrollTop = 0;
     wireSheet();
     panel.querySelector(".cp-close").onclick = closeCity;
@@ -1145,6 +1148,24 @@ export async function main() {
     lms.onclick = (e) => { const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y); };
     const nav = panel.querySelector(".cp-nav");
     if (nav && !nav.querySelector('[data-to="sec-landmarks"]')) nav.querySelector('[data-to="sec-similar"]')?.insertAdjacentHTML("afterend", `<button type="button" data-to="sec-landmarks">명소</button>`);
+  }
+  // 해양수도 부산: a strip at the top of each 부산 자치구 panel (busan.js); its landmark names fly to them, its last button
+  // opens the 부산 시도 panel with the whole story
+  function addBusan(c) {
+    if (!BSN || !BSN.isBusan(c) || panel.querySelector("#sec-busan")) return;
+    panel.querySelector("#sec-top")?.insertAdjacentHTML("afterend", BSN.citySection(c));
+    wireBusan();
+    const nav = panel.querySelector(".cp-nav");
+    if (nav?.children.length && !nav.querySelector('[data-to="sec-busan"]')) nav.insertAdjacentHTML("afterbegin", `<button type="button" data-to="sec-busan">해양수도</button>`);
+  }
+  function wireBusan() {
+    const sec = panel.querySelector("#sec-busan");
+    if (!sec) return;
+    sec.addEventListener("click", (e) => {
+      const lm = e.target.closest("[data-lm]"), more = e.target.closest("[data-prov]");
+      if (lm) { const x = LMK?.byId(lm.dataset.lm); if (x) flyToPoint(x.x, x.y); }
+      else if (more && provById[more.dataset.prov]) openProvince(provById[more.dataset.prov], true);
+    });
   }
   // a landmark from the city panel: centre it, close enough that its picture and name show, with the panel left open
   function flyToPoint(x, y) {
@@ -1704,7 +1725,14 @@ export async function main() {
     if (lg) LG = lg;
     const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));
     loadOpt("road_shields").then((d) => { if (d) { SHIELDS = d; draw(); } }); // 고속국도 노선번호 표지 (roadsigns.js)
-    Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); import("./media.js").then((md) => md.loadMedia().then(() => { if (state.selected) addLandmarks(state.selected); })); } }).catch(() => {});
+    const lmReady = Promise.all([need("landmarks"), loadOpt("landmarks")]).then(([m, d]) => { if (d) { LMK = m.makeLandmarks(d, (id) => cityById[id]?.name || ""); if (state.selected) addLandmarks(state.selected); draw(); import("./media.js").then((md) => md.loadMedia().then(() => { if (state.selected) addLandmarks(state.selected); })); } }).catch(() => {});
+    // 해양수도 부산 (busan.js): its 시도 panel, its 자치구 panels and the harbours in the city view
+    Promise.all([need("busan"), loadOpt("busan"), lmReady.catch(() => {})]).then(([m, d]) => { // (after the landmarks, which its names point at)
+      if (!d) return;
+      BSN = m.makeBusan(d, { cityName: (id) => cityById[id]?.name || "", lmByName: (n) => LMK?.items.find((x) => x.name === n) });
+      if (state.selected) addBusan(state.selected); else if (state.province?.id === BSN.prov) fillProvince(state.province);
+      draw();
+    }).catch(() => {});
     // lenses: the catalog adds city indicators, the time series its own group; the list object stays the same
     let list = Array.isArray(catalog) && catalog.length ? makeLenses(W, cityAt, cities, provinces, catalog, { hexRgb, nation }) : [...lenses];
     if (T) { TL = mods.timeline.makeTimeline(T, { W, cityAt, cities, provinces }); list.push(...TL.lenses); }
@@ -1815,6 +1843,7 @@ export async function main() {
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
+  Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)
   if (upgraded) addLogoCss();
   (window.requestIdleCallback || setTimeout)(loadFonts);
 }

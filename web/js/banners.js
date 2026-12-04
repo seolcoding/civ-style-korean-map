@@ -1,6 +1,6 @@
 // City and 시도 banners: where each goes (claiming its place in the placer, largest first, so the big places win a
 // contested spot) and the function that paints them all. app.js decides the order and what figure a banner shows.
-import { bannerLabel, measureBanner, paintBanner, paintPin, measureYields, paintYields, measureGrowth, paintGrowth } from "./banner.js";
+import { bannerLabel, bannerTag, measureBanner, paintBanner, paintPin, measureYields, paintYields, measureGrowth, paintGrowth } from "./banner.js";
 import { PROV_COLORS, UI, inkOn } from "./palettes.js";
 import { YIELDS } from "./lenses.js";
 import { LUCIDE } from "./icons.js";
@@ -26,7 +26,7 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
     const big = unitP || c.population > 1e6;
     const label = unitP ? c.short : bannerLabel(c);
     const fig = figure(c);
-    const mb = measureBanner(ctx, label, fig, big), sizeW = mb.sizeW; // (banner.js: the plate boot.js drew)
+    const mb = measureBanner(ctx, label, fig, big, compact ? "" : bannerTag(c, unitP)), sizeW = mb.sizeW; // (banner.js: the plate boot.js drew)
     const rich = !unitP && !c.isMetro && c.yields && (c === selected || (rowsLeft > 0 && x > 0 && x < vw && y > 0 && y < vh)) ? 1 : 0;
     if (rich && c !== selected) rowsLeft--; // the largest few on screen, whether or not their row then fits
     const row = rich ? measureYields(ctx, c) : null, grow = rich ? measureGrowth(ctx, c.pop_change_10y) : null;
@@ -73,7 +73,7 @@ export function placeBanners(ctx, { order, first, unitP, figure, s, toScreen, G,
       paintYields(ctx, row, { bx, by: by + ph, w, yields: YIELDS, icons: ICONS });
       ctx.save(); ctx.beginPath(); ctx.rect(bx, by, w, ph); ctx.clip();
     }
-    paintBanner(ctx, { bx, by, w, h: ph, sizeW, big, fig, label, pc, on: unitP ? province === c : selected === c });
+    paintBanner(ctx, { bx, by, w, h: ph, sizeW, big, fig, label, pc, on: unitP ? province === c : selected === c, tag: mb.tag, tagW: mb.tagW });
     if (ex) {
       ctx.restore();
       if (grow) paintGrowth(ctx, grow, { x: bx + w - grow.w + 1, cy: by + ph / 2, up: UI.nacre, down: UI.seal });
