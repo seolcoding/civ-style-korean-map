@@ -61,6 +61,7 @@ jobs:
           d=$(mktemp -d)
           for f in web/js/*.js; do cp "$f" "$d/$(basename "${f%.js}").mjs"; node --check "$d/$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
           for f in tools/*.mjs; do node --check "$f" || exit 1; done
+          for f in functions/api/*.js; do cp "$f" "$d/fn-$(basename "${f%.js}").mjs"; node --check "$d/fn-$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
       - name: Python 문법 검사
         run: python3 -m compileall -q scripts
 
@@ -99,6 +100,11 @@ jobs:
       name: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # functions/ (지도 도우미 챗봇 /api/chat) 는 wrangler 가 묶어 올린다. 그 의존성(@anthropic-ai/sdk)을 먼저 깐다.
+      - run: npm ci --omit=dev --ignore-scripts
       - name: 배포
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
