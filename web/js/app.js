@@ -373,7 +373,8 @@ export async function main() {
       }
       const grow = 1 + 0.6 / s; // overlap hexes slightly to hide seams
       const byColor = new Map();
-      if (s >= 3.2) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const wide = s >= 3.2 && (r1 - r0) * (c1 - c0) > 12000; // a wide view: the cached whole-grid paths (hexPaths)
+      if (s >= 3.2 && !wide) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         const i = r * W.cols + c;
         if (W.owner[i] < 0 && W.terrain[i] === 0) continue; // deep ocean = background
         const f = fills[i];
@@ -385,6 +386,9 @@ export async function main() {
         ctx.save(); ctx.imageSmoothingEnabled = false;
         ctx.drawImage(b, -SQ3 / 2, -0.75, b.width * SQ3 / 2, b.height * 1.5);
         ctx.restore();
+      } else if (wide) for (const [f, p] of hexPaths(s)) {
+        if (f === NA.key) { naFill.setTransform(new DOMMatrix().scale(1 / s)); ctx.fillStyle = naFill; } else ctx.fillStyle = f;
+        ctx.fill(p);
       } else for (const [f, arr] of byColor) {
         ctx.beginPath();
         for (const i of arr) {
@@ -544,12 +548,49 @@ export async function main() {
     return bricks;
   }
 
-  // polylines ([[x, y], …] each) as one Path2D, built once per array: roads, rails, rivers
-  const linesPaths = new WeakMap();
+  // polylines ([[x, y], …] each) as one Path2D: roads, rails, rivers. Seen whole (the view holds most of the country)
+  // the path is built once per array; zoomed in, only the lines whose box meets the view go in, so the stroke and its
+  // dashes are not worked out for the whole country on every drawing.
+  const linesPaths = new WeakMap(), linesBoxes = new WeakMap();
   function linesPath(arr) {
+    const x0 = cam.x, y0 = cam.y, x1 = x0 + vw / cam.s, y1 = y0 + vh / cam.s;
+    if ((x1 - x0) * (y1 - y0) < G.width * G.height * 0.25) {
+      let b = linesBoxes.get(arr);
+      if (!b) {
+        b = new Float32Array(arr.length * 4);
+        arr.forEach((ln, k) => { let a = Infinity, c = Infinity, d = -Infinity, e = -Infinity; for (const [x, y] of ln) { a = Math.min(a, x); c = Math.min(c, y); d = Math.max(d, x); e = Math.max(e, y); } b.set([a, c, d, e], k * 4); });
+        linesBoxes.set(arr, b);
+      }
+      const p = new Path2D(), m = 2;
+      for (let k = 0; k < arr.length; k++) {
+        if (b[k * 4] > x1 + m || b[k * 4 + 2] < x0 - m || b[k * 4 + 1] > y1 + m || b[k * 4 + 3] < y0 - m) continue;
+        const ln = arr[k]; p.moveTo(ln[0][0], ln[0][1]); for (let j = 1; j < ln.length; j++) p.lineTo(ln[j][0], ln[j][1]);
+      }
+      return p;
+    }
     let p = linesPaths.get(arr);
     if (!p) { p = new Path2D(); for (const ln of arr) { p.moveTo(ln[0][0], ln[0][1]); for (let j = 1; j < ln.length; j++) p.lineTo(ln[j][0], ln[j][1]); } linesPaths.set(arr, p); }
     return p;
+  }
+
+  // The hexes of the whole grid as one Path2D per fill colour, for the zooms where most of the country is on screen:
+  // building tens of thousands of hexagons point by point was most of a redraw there. Remade when the fills change or
+  // the zoom moves to another half octave (the overlap that hides seams depends on it).
+  let hexCache = null, hexKey = "";
+  function hexPaths(s) {
+    const b = Math.round(Math.log2(s) * 2), key = fillsVer + ":" + b;
+    if (hexKey === key) return hexCache;
+    hexKey = key; hexCache = new Map();
+    const k = G.corners, grow = 1 + 0.6 / 2 ** (b / 2);
+    for (let i = 0; i < G.n; i++) {
+      if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
+      let p = hexCache.get(fills[i]); if (!p) hexCache.set(fills[i], (p = new Path2D()));
+      const x = G.cx[i], y = G.cy[i];
+      p.moveTo(x + k[0][0] * grow, y + k[0][1] * grow);
+      for (let j = 1; j < 6; j++) p.lineTo(x + k[j][0] * grow, y + k[j][1] * grow);
+      p.closePath();
+    }
+    return hexCache;
   }
 
   const sprites = makeSprites(W);
