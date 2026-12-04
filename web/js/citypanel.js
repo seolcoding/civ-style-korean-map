@@ -64,6 +64,18 @@ function tradeSec(c, cities, FL, ICON) {
   return rows.length ? `<section class="cp-section" id="sec-trade"><h3>${ICON.trade} 교역로</h3><div class="infra">${rows.join("")}</div></section>` : "";
 }
 
+// ---- rank medals: a row of round medallions under the name (gold top 10, silver top 30, bronze top 80, else pewter) ----
+const MEDALS = [["population", "인구"], ["gold", "GRDP"], ["grdp_per_capita_manwon", "1인당 GRDP"], ["growth", "성장률"], ["science", "과학"]];
+const medalTier = (r) => (r <= 10 ? "gold" : r <= 30 ? "silver" : r <= 80 ? "bronze" : "pewter");
+function rankMedals(c, cities) {
+  const items = MEDALS.filter(([k]) => c.ranks?.[k] != null).map(([k, label]) => {
+    const r = c.ranks[k], of = cities.filter((x) => x.ranks?.[k] != null).length;
+    const tip = `${label}: 전국 ${of}개 시군구 중 ${r}위`;
+    return `<li class="medal ${medalTier(r)}" title="${tip}" aria-label="${tip}"><span class="m-disc"><small>#</small>${r}</span><span class="m-lbl">${label}</span></li>`;
+  });
+  return items.length ? `<ul class="cp-medals" aria-label="전국 순위">${items.join("")}</ul>` : "";
+}
+
 // ctx: { p (its 시도), cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, and the deferred TL, T, FL, LG }
 export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIELDS, POWER, TL, T, FL, LG }) {
   const maxRank = cities.length;
@@ -149,8 +161,9 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   return `<button type="button" class="sheet-grip" aria-label="패널 펼치기 · 접기"></button>
     <header class="cp-banner"><div class="cp-head">${LG.cityLogo(c, "cp-logo")}<div class="cp-id"><h2>${c.name}</h2>
       <div class="prov"><button type="button" class="prov-link" data-prov="${p.id}" title="${p.name} 시도 패널 열기">${p.name}</button>${p.capital === c.id ? " · 도내 최대 도시" : ""}</div>${title}</div>
-      <div class="cp-size" title="도시 규모 (인구 1천 명의 2배수 단계)">${citySize(c.population)}</div>
+      <div class="cp-size" title="도시 규모 ${citySize(c.population)} (인구 1천 명의 2배수 단계) · 인구 ${fmt(c.population)}명">${citySize(c.population)}<small>${fmtKo(c.population)}</small></div>
       <button type="button" class="cp-close icon-btn" aria-label="닫기">${lucide("x", "currentColor", 18)}</button></div>
+    ${rankMedals(c, cities)}
     <div class="cp-actions">${Object.entries(CARD_FORMATS).map(([k, f]) => `<button type="button" class="ghost" data-card="${k}" title="${c.name} 순위 카드를 PNG로 저장">${lucide("image")}카드 ${f.label}</button>`).join("")}
       <button type="button" class="ghost" data-copy title="이 화면으로 오는 링크 복사">${lucide("link")}링크</button></div></header>
     <nav class="cp-nav" aria-label="패널 안에서 이동"></nav>

@@ -1,0 +1,32 @@
+# 새 이슈 정리: 종류별 라벨을 붙이고, 문의·신고에는 접수 댓글을 남긴다.
+#   사이트의 "오류 신고" 버튼은 제목이 "[칸칸대한민국] 오류 신고 · 로고 삭제 요청" 인 이슈를 연다(양식 밖이라 라벨이 안 붙는다).
+#   양식(inquiry.md, data-error.md, logo-removal.md)으로 연 이슈는 양식이 라벨을 붙이지만, 권한 없는 사용자는 라벨이 빠질 수 있어 여기서 한 번 더 붙인다.
+name: triage
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label-and-ack:
+    if: github.event.issue.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const title = context.payload.issue.title || "", body = context.payload.issue.body || "";
+                        const labels = [];
+            if (/문의|제휴|협업|강연|취재/.test(title)) labels.push("inquiry");
+            if (/오류 신고/.test(title) || /공식 값/.test(body)) labels.push("data"); // 사이트 버튼 · data-error.md
+            if (/기관명/.test(body)) labels.push("logo"); // logo-removal.md
+            if (labels.length) await github.rest.issues.addLabels({ ...context.repo, issue_number: context.issue.number, labels });
+            const ack = labels.includes("inquiry")
+              ? "문의 감사합니다. 접수되었고, 보통 3일 안에 이 이슈 댓글로 답드립니다. 공개하기 어려운 내용은 ssalssi1@gmail.com 으로 보내 주세요."
+              : labels.includes("data") || labels.includes("logo")
+              ? "제보 감사합니다. 확인 후 고치면 이 이슈에 알리고, 사이트의 \"정정 기록\"에도 남깁니다. 로고 삭제 요청은 확인되는 대로 바로 내립니다."
+              : null;
+            if (ack) await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body: ack + "\n\n— 칸칸대한민국 (자동 접수 안내)" });
