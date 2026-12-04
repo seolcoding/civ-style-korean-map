@@ -1,0 +1,47 @@
+/* 스튜디오 (js/studio.js): the owner's card-news and video maker. Loaded only when the studio opens. The map becomes a
+   box of the output's shape on the left (--st-w × --st-h, set by studio.js) and the controls sit on the right. */
+body.studio { grid-template-rows: minmax(0, 1fr); background: var(--ink); }
+body.studio #topbar, body.studio .scrim, body.studio #toast[hidden] { display: none !important; }
+body.studio #stage { position: fixed; left: 16px; top: 16px; width: var(--st-w, 360px); height: var(--st-h, 450px); border-radius: var(--r-2); box-shadow: 0 0 0 1px var(--line-strong), 0 12px 40px rgb(0 0 0 / .5); }
+body.studio #stage > :not(#map):not(#life-layer):not(#flow-layer):not(#studio-overlay) { display: none !important; }
+#studio-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#studio-overlay[hidden] { display: none; }
+#studio { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 45vw); overflow-y: auto; background: var(--lacquer); border-left: 1px solid var(--line-strong);
+  padding: var(--s-3) var(--s-4) var(--s-8); display: flex; flex-direction: column; gap: var(--s-4); font-size: var(--t-ui); z-index: 50; }
+#studio.busy { cursor: progress; }
+#studio.busy button { pointer-events: none; opacity: .6; }
+#studio .muted { color: var(--pearl-dim); }
+.st-head { display: flex; align-items: baseline; gap: var(--s-2); }
+.st-head b { font-family: var(--font-title); font-size: var(--t-title); }
+.st-x { margin-left: auto; background: none; border: 0; color: var(--pearl-dim); align-self: center; }
+.st-sec { display: flex; flex-direction: column; gap: var(--s-2); }
+.st-sec h3 { margin: 0; font-size: var(--t-body); color: var(--nacre); }
+#studio label { display: flex; flex-direction: column; gap: 2px; color: var(--pearl-dim); }
+#studio label.st-chk { flex-direction: row; align-items: center; gap: 6px; color: var(--pearl); }
+#studio select, #studio input, #studio textarea { background: var(--lacquer-2); border: 1px solid var(--line-strong); border-radius: var(--r-1); color: var(--pearl); padding: 5px 8px; min-width: 0; }
+#studio textarea { resize: vertical; font: inherit; }
+.st-row { display: flex; gap: var(--s-2); align-items: flex-end; flex-wrap: wrap; }
+.st-row > label { flex: 1; }
+.st-tabs { display: flex; gap: 4px; }
+.st-tabs button { flex: 1; padding: 6px; border-radius: var(--r-1); border: 1px solid var(--line-strong); background: var(--lacquer-2); }
+.st-tabs button[aria-selected="true"] { background: var(--nacre); color: var(--ink); border-color: var(--nacre); font-weight: 700; }
+.st-pre { display: flex; flex-direction: column; gap: var(--s-2); }
+.st-scenes { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; }
+.st-btn { padding: 7px 12px; border-radius: var(--r-1); border: 1px solid var(--line-strong); background: var(--lacquer-2); font-weight: 600; }
+.st-btn.primary { background: var(--nacre); color: var(--ink); border-color: var(--nacre); }
+.st-slides { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.st-slides li { display: flex; flex-direction: column; gap: 4px; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--lacquer-2); }
+.st-slides li.on { border-color: var(--nacre); }
+.st-li-head { display: flex; align-items: center; gap: var(--s-2); }
+.st-go { width: 26px; height: 26px; border-radius: var(--r-1); border: 0; background: var(--lacquer-3); font-weight: 700; }
+li.on .st-go { background: var(--nacre); color: var(--ink); }
+.st-li-tools { margin-left: auto; display: flex; gap: 2px; }
+.st-li-tools button { background: none; border: 0; color: var(--pearl-dim); padding: 2px 6px; }
+.st-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-thumbs button { padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-1); background: none; overflow: hidden; }
+.st-thumbs img { display: block; width: 100%; }
+.st-status { min-height: 1.4em; margin: 0; }
+@media (max-width: 760px) { /* a phone: the box on top, the controls below */
+  body.studio #stage { left: 50%; transform: translateX(-50%); top: 8px; }
+  #studio { top: calc(var(--st-h, 450px) + 16px); width: 100%; border-left: 0; border-top: 1px solid var(--line-strong); }
+}
