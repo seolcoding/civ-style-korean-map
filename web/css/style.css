@@ -807,6 +807,8 @@ svg.scatter circle:hover { stroke: #fff; stroke-width: 2; }
 .lm-card > span { display: grid; gap: 1px; min-width: 0; font-size: var(--t-ui); }
 .lm-card small { opacity: .7; }
 .lm-card .lm-blurb { font-size: .92em; opacity: .85; }
+.lm-src { margin: var(--s-2) 0 0; font-size: var(--t-small); opacity: .75; line-height: 1.6; }
+.lm-src a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---- 3D 지형 switch (terrain3d.js): top-right of the map, terrain lens only ---- */
 .t3-btn { position: absolute; top: var(--gap); right: calc(var(--gap) + var(--safe-r)); z-index: 2; min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s-2); background: var(--float); border: 1px solid var(--line-strong); border-radius: var(--r-1); font-size: var(--t-small); font-weight: 700; letter-spacing: .02em; color: var(--pearl-dim); }
