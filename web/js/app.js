@@ -2,6 +2,7 @@ import { lucide } from "./icons.js";
 import { fmt, fmtKo, fmtWon, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
 import { initCompare } from "./compare.js";
+import { initQuiz } from "./quiz.js";
 import { similarSection } from "./similar.js";
 import { toast } from "./toast.js";
 import { initAbout } from "./about.js";
@@ -745,6 +746,8 @@ export async function main() {
   const panel = $("#city-panel");
   const compare = initCompare({ cities, YIELDS, provName: (c) => provById[c.province].name, dialog: $("#compare-dialog"), tray: $("#compare-tray"),
     flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
+  const quiz = initQuiz({ cities, provName: (c) => provById[c.province].short, flyTo: (c) => flyTo(c), site: SITE, button: $("#btn-quiz") });
+  if (location.hash === "#quiz") quiz.open(); // the link a shared score carries
   const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const panelW = () => (vw > 1100 ? 392 : vw > 760 ? 360 : 0); // width the side panel takes from the map (css --panel-w)
@@ -1317,7 +1320,7 @@ export async function main() {
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
-  moreMenu.innerHTML = [["btn-advisors", "messages-square", "조언자 보고"], ["btn-explorer", "table-2", "도시 일람"], ["btn-sources", "book-text", "알마낙 · 자료 출처"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
+  moreMenu.innerHTML = [["btn-advisors", "messages-square", "조언자 보고"], ["btn-explorer", "table-2", "도시 일람"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "알마낙 · 자료 출처"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
     .map(([id, ico, label]) => `<button type="button" role="menuitem" data-btn="${id}">${lucide(ico, "currentColor", 16)}${label}</button>`).join("");
   $("#btn-more").onclick = () => toggleMore(moreMenu.hidden);
   moreMenu.onclick = (e) => { const b = e.target.closest("[data-btn]"); if (b) { toggleMore(false); document.getElementById(b.dataset.btn).click(); } };
