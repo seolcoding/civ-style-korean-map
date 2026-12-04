@@ -36,6 +36,7 @@ import { initGrade } from "./grade.js";
 import { initChat } from "./chat.js";
 import { drawSeaRoutes, drawWaves, makeFerries } from "./searoutes.js";
 import { makeMarineParks } from "./marineparks.js";
+import { deckRuns } from "./bridges.js";
 // Renders Korea as a hex map from web/data/*.json (built by scripts/build.py). boot.js draws the first picture and
 // calls main(); the modules a first view does not need (panels, time travel, trade routes, help, almanac, share
 // pictures, scenes, logos, the 시도 panel) are fetched once the map answers (later() below).
@@ -43,7 +44,13 @@ const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
   logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
-  wonder3d: () => import("./wonder3d.js"), busan: () => import("./busan.js"),
+  wonder3d: () => import("./wonder3d.js"), dokdo: () => import("./dokdo.js"), busan: () => import("./busan.js"),
+};
+// 독도's feature page (dokdo.js) plays music; the AudioContext is made here, inside the click, so every browser lets it sound
+const openDokdo = () => {
+  let ac = null;
+  try { if (localStorage.getItem("kan.dokdo.music") !== "off") { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { ac = new AC(); ac.resume?.(); } } } catch { ac = null; }
+  return need("dokdo").then((m) => m.openDokdo({ ac }));
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
@@ -510,10 +517,11 @@ export async function main() {
     wonderSpots = claimWonders(LY.wonders, { ...at, r: zs >= 10 ? 10 : 7, nudge: zs < 10 });
     const paintRest = layoutBanners(false), paintBanners = () => { paintRest(); paintBig(); };
     const paintChips = dongChips.layout(ctx, { city: state.selected, s, toScreen, vw, vh, placer, lens: state.lens, current: state.dong?.k }); // 행정동 chips (dongchips.js)
-    drawSurroundLabels(ctx, SUR, { ...at, zs });
+    const surHits = drawSurroundLabels(ctx, SUR, { ...at, zs }); // 독도's mark is clickable
     const lmHits = LMK && state.showLandmarks ? LMK.draw(ctx, { ...at, zs, clear: rimCells(state.selected), focus: cityView.on ? { id: cityView.city.id, s, span: bridgeSpan } : null }) : []; // landmarks.js: bridges, towers, hanok …
     iconHits = drawIcons(ctx, { ...at, s: zs, G, LG, LY, wonderSpots, iconsByCell, clear: rimCells(state.selected), selected: state.selected });
     iconHits.unshift(...lmHits);
+    iconHits.push(...surHits);
     if (state.showRoads) iconHits.push(...drawShields(ctx, SHIELDS, { ...at, zs }));
     for (const h of LG.drawPlaces(ctx, { toScreen, G, s: cam.s / K, vw, vh, avoid: placer.raw, selected: state.selected, placer })) iconHits.push(h); // (logos.js claims its own boxes in the placer)
     if (state.selected && !cityView.paint(ctx)) { // dark casing, then the nacre line (도시 뷰 paints its veil and glow instead)
@@ -785,6 +793,7 @@ export async function main() {
       const b = bannerAt(mx, my);
       const wonder = !b && iconAt(mx, my)?.wonder;
       if (wonder) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(wonder)); drag = null; return; } // 세계유산: its 3D reveal (wonder3d.js)
+      if (!b && iconAt(mx, my)?.dokdo) { hint?.dismiss(); hideTip(); openDokdo(); drag = null; return; } // 독도: its feature page (dokdo.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
       if (touch) sheetFull = false; // a tap on the map opens the sheet at its lower height
@@ -914,7 +923,7 @@ export async function main() {
     placeTip(x, y);
   }
   function showIconTip(h, x, y) {
-    tip.innerHTML = h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
+    tip.innerHTML = h.dokdo ? `<div class="t-head">독도 <small>獨島</small></div><div class="t-sub">대한민국 고유 영토 · 경북 울릉군 울릉읍 독도리</div><div class="t-sub">눌러서 독도 이야기 보기 ♪</div>` : h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
     placeTip(x, y);
   }
   // ---- city panel ----
@@ -962,7 +971,7 @@ export async function main() {
   lifeCanvas.id = "life-layer"; lifeCanvas.setAttribute("aria-hidden", "true"); canvas.after(lifeCanvas);
   const life = makeLife({ canvas: lifeCanvas, cam, G, W, layers: () => LY, builtUp, metrics: () => ({ vw, vh, dpr }), reducedMotion, getCity: () => cityView.city,
     getHarbor: () => (BSN && cityView.city ? BSN.harbor(cityView.city.id) : []),
-    getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => ({ line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
+    getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => (lm.path ? { runs: deckRuns(lm) } : { line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
   const cityView = makeCityView({ cam, G, canvas, panel, metrics: () => ({ vw, vh, dpr, panelW: panelW(), left: vw > 760 ? dockRight() : 0 }), reducedMotion, draw, onChange: () => hash?.push() }); // 도시 뷰 (cityview.js)
   // phones: the panel is a bottom sheet with two heights. Tap the grip to switch, drag it to resize, drag it down to close.
   let sheetFull = false, justDragged = false;
@@ -1724,6 +1733,7 @@ export async function main() {
     if (upgraded) return; upgraded = true;
     if (ly) { LY = { rivers: [], facilities: [], wonders: [], parks: [], ...ly }; iconsByCell = indexFacilities(LY.facilities); loadOpt("marine_parks").then((d) => { if (d?.parks) { MP = makeMarineParks(d, { W, G, parks: LY.parks }); staticKey = ""; draw(); } }); }
     need("wonder3d").then((m) => m.initWonders(LY.wonders)).catch(() => {}); // names in city panels open the 3D reveal
+    document.addEventListener("click", (e) => { if (e.target.closest?.("[data-dokdo]")) { e.preventDefault(); openDokdo(); } }); // 울릉군's 독도 button
     FL = fl; TR = tr; VT = vtj || {}; T = tj; sources = Array.isArray(src) ? src : []; AGGM = aggm || {};
     if (lg) LG = lg;
     const cityById = Object.fromEntries(cities.map((c) => [c.id, c]));

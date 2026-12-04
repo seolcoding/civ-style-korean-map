@@ -111,6 +111,8 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
   const labels = ["0", "5", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "60", "65", "70", "75", "80", "85", "90", "95", "100+"];
   const pyr = c.age_hist.map((v, k) => ({ v, k })).reverse().map(({ v, k }) => `<div class="pyr-row ${k >= 13 ? "old" : ""}"><span>${labels[k]}</span><div class="b" style="width:${(100 * v / hmax).toFixed(1)}%"></div></div>`).join("");
   const wonders = c.wonders.length ? `<section class="cp-section"><h3>${ICON.heritage} 세계유산</h3><div class="districts">${c.wonders.map((w) => `<button type="button" class="district wonder" data-wonder="${w}" title="3D 모형 보기">${w}</button>`).join("")}</div></section>` : "";
+  // 울릉군 holds 독도: a way into its feature page (dokdo.js)
+  const dokdo = c.id === "47940" ? `<section class="cp-section cp-dokdo"><h3>${ICON.heritage} 우리 땅 독도</h3><button type="button" class="dokdo-open" data-dokdo><b>독도</b><span>동도·서도 그림, 역사와 사료, 자연, 사진 · 음악과 함께</span></button></section>` : "";
   const her = Object.entries(c.heritage).map(([k, v]) => `${k} ${v}`).join(" · ");
   const powerByKind = {};
   for (const pw of c.power) { const k = (POWER[pw.source] || POWER.other)[2]; powerByKind[k] = (powerByKind[k] || 0) + pw.mw; }
@@ -202,6 +204,7 @@ export function cityPanelHtml(c, { p, cities, nation, lenses, VT, vt, ICON, YIEL
     <section class="cp-section" id="sec-jobs"><h3>업종별 종사자 <small>사업체 종사자 ${fmt(c.jobs_total)}명${vt("jobs_total")}</small></h3><div class="jobs">${jobRows}</div></section>
     ${LG.citySection(c)}
     ${infraSec}
+    ${dokdo}
     ${wonders}
     <section class="cp-section" id="sec-age"><h3>연령 구성${vt("age_hist")}</h3><div class="pyramid">${pyr}</div><div class="pyr-key"><span><i></i>64세 이하</span><span><i class="old"></i>65세 이상</span></div></section>
     ${districts}`;
