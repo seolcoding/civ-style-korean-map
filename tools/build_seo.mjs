@@ -38,6 +38,12 @@ export const CITY_METRICS = [
   { key: "daycare_per_1000_kids", label: "영유아 천 명당 어린이집", fmt: (v) => `${v.toFixed(1)}곳`, dir: 1 },
   { key: "commute_transit_share", label: "대중교통 통근", fmt: (v) => pct(v), dir: 1 },
   { key: "degree_share", label: "대학 졸업 이상", fmt: (v) => pct(v), dir: 1 },
+  { key: "fiscal_independence", label: "재정자립도", fmt: (v) => `${v.toFixed(1)}%`, dir: 1 },
+  { key: "renter_share", label: "전월세 가구", fmt: (v) => pct(v), dir: 0 },
+  { key: "er_km", label: "가장 가까운 응급실(평균)", fmt: (v) => `${v.toFixed(1)}km`, dir: -1 },
+  { key: "peds_km", label: "가장 가까운 소아과(평균)", fmt: (v) => `${v.toFixed(1)}km`, dir: -1 },
+  { key: "elem_change_10y", label: "초등학생 10년 증감", fmt: (v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`, dir: 1 },
+  { key: "pm25", label: "초미세먼지(PM2.5)", fmt: (v) => `${v.toFixed(1)}㎍/㎥`, dir: -1 },
 ];
 export const DONG_METRICS = [
   { key: "pop", label: "인구", fmt: (v) => `${num(v)}명`, dir: 1 },

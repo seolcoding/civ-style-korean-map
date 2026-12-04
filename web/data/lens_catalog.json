@@ -328,5 +328,72 @@
   "higher_is": "neutral",
   "note": "어가(내수면+해수면) 수 ÷ 전체 가구 수, 통계청 농림어업총조사·인구주택총조사 2020년(SGIS).",
   "source_id": "sgis_agri_2020"
+ },
+ {
+  "key": "fiscal_independence",
+  "name": "재정자립도",
+  "group": "산출",
+  "unit": "%",
+  "kind": "share",
+  "scale": "linear",
+  "higher_is": "good",
+  "note": "지방세와 세외수입으로 살림의 몇 %를 스스로 버는지(재정자립도, 세입과목 개편 후). 나머지는 국가·도에서 받는 돈이다. 행정안전부 2026년.",
+  "source_id": "fiscal"
+ },
+ {
+  "key": "renter_share",
+  "name": "전월세",
+  "group": "주택",
+  "unit": "%",
+  "kind": "share",
+  "scale": "linear",
+  "higher_is": "neutral",
+  "note": "일반가구 가운데 전세·월세·사글세로 사는 가구의 비율. 통계청 인구주택총조사 2025년.",
+  "source_id": "renters"
+ },
+ {
+  "key": "er_km",
+  "name": "응급실 거리",
+  "group": "사람",
+  "unit": "km",
+  "kind": "distance",
+  "scale": "log",
+  "higher_is": "bad",
+  "note": "사는 곳에서 가장 가까운 응급실(응급의료기관·응급실운영신고기관)까지 직선거리를 주민 수로 평균했다. 길로 가면 더 멀다. 국립중앙의료원 2026.12.",
+  "source_id": "er"
+ },
+ {
+  "key": "peds_km",
+  "name": "소아과 거리",
+  "group": "사람",
+  "unit": "km",
+  "kind": "distance",
+  "scale": "log",
+  "higher_is": "bad",
+  "note": "사는 곳에서 가장 가까운 소아과(이름에 소아·어린이가 들어간 병·의원, 또는 종합병원)까지 직선거리를 주민 수로 평균했다. 건강보험심사평가원 2026.12.",
+  "source_id": "peds"
+ },
+ {
+  "key": "elem_change_10y",
+  "name": "초등학생 증감",
+  "group": "사람",
+  "unit": "%",
+  "kind": "change",
+  "scale": "linear",
+  "higher_is": "good",
+  "center": 0,
+  "note": "초등학생 수가 10년 사이 몇 % 늘거나 줄었는지(2016→2026). 많이 줄어든 곳일수록 학교가 문을 닫을 걱정이 크다. 교육부 교육기본통계.",
+  "source_id": "students"
+ },
+ {
+  "key": "pm25",
+  "name": "초미세먼지",
+  "group": "땅",
+  "unit": "㎍/㎥",
+  "kind": "level",
+  "scale": "linear",
+  "higher_is": "bad",
+  "note": "초미세먼지(PM2.5) 농도의 12개월 평균(2024.11~2025.10). 특별시·광역시는 시 전체 값, 측정소가 없는 군은 도 평균. 환경부 에어코리아.",
+  "source_id": "pm25"
  }
 ]

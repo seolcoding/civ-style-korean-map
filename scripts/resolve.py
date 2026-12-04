@@ -19,6 +19,34 @@ METRO = {"11", "26", "27", "28", "30", "31"}
 _ADMIN = pathlib.Path(__file__).resolve().parent.parent / "build" / "admin.json"
 
 
+def load_admin():
+    """build/admin.json (scripts/grid.py) when the full pipeline ran here; otherwise the same cities rebuilt from the
+    published web/data, so a script that only adds metrics (extra2.py, extra3.py) runs on a fresh checkout too.
+    The 인천 2026 legacy weights are recomputed from web/data/dongs.json exactly as grid.py does."""
+    if _ADMIN.exists():
+        return json.loads(_ADMIN.read_text())
+    web = _ADMIN.parent.parent / "web" / "data"
+    pub = json.loads((web / "cities.json").read_text())
+    cities = [{"id": c["id"], "name": c["short"], "province": c["province"], "metro": c.get("metro"),
+               "population": c["population"], "area_km2": c.get("area_km2")} for c in pub]
+    provinces = {p["id"]: {"name": p["name"], "short": p.get("short", p["name"])} for p in json.loads((web / "provinces.json").read_text())}
+    dongs = json.loads((web / "dongs.json").read_text())
+    ids = {c["id"] for c in cities}
+
+    def dpop(cid, pred=lambda nm: True):
+        return sum(d["pop"] for d in dongs if d["city"] == cid and pred(d["name"].split()[-1]))
+    legacy = {}
+    if {"28125", "28155"} <= ids:
+        east = dpop("28125", lambda nm: re.match(r"^(만석|화수|화평|송현|송림|금창)", nm) is not None)  # 옛 동구
+        jung_in, yj = dpop("28125") - east, dpop("28155")
+        legacy["28|중구"] = {"28125": jung_in / (jung_in + yj), "28155": yj / (jung_in + yj)}
+        legacy["28|동구"] = {"28125": 1.0}
+    if {"28275", "28290"} <= ids:
+        a, b = dpop("28275"), dpop("28290")
+        legacy["28|서구"] = {"28275": a / (a + b), "28290": b / (a + b)}
+    return {"cities": cities, "provinces": provinces, "legacy": legacy}
+
+
 def clean(nm):
     return re.sub(r"\((통합|계)\)$", "", re.sub(r"^통합", "", re.sub(r"\s+", "", nm or "")))
 
@@ -37,8 +65,8 @@ class Resolver:
             if c.get("metro") and c["name"].endswith("구"):
                 key = "gwangju" if c["province"] == "12" else c["province"]
                 self.gu.setdefault(key, {})[c["id"]] = c.get("area_km2", 1.0)
-        if legacy is None and _ADMIN.exists():
-            legacy = json.loads(_ADMIN.read_text()).get("legacy", {})
+        if legacy is None:
+            legacy = load_admin().get("legacy", {})
         self.legacy = legacy or {}
         self.unmatched = []
 
