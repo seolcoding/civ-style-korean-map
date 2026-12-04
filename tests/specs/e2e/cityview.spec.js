@@ -102,11 +102,13 @@ test("도시 뷰는 더 가까이 들어가고, 그 도시의 명소만 제자�
     await new Promise((res) => setTimeout(res, 400));
     const g = life.getContext("2d"), d = g.getImageData(0, 0, life.width, life.height).data;
     let painted = 0; for (let i = 3; i < d.length; i += 16) if (d[i]) painted++;
-    return { s: a.cam.s, lms, painted, w: life.width };
+    const doc = await fetch("data/landmarks.json").then((x) => x.json()), cityOf = new Map(doc.items.map((lm) => [lm.name, String(lm.city)]));
+    const others = lms.filter((n) => cityOf.has(n) && cityOf.get(n) !== "11200");
+    return { s: a.cam.s, lms, others, painted, w: life.width };
   });
   expect(r.s).toBeGreaterThan(60); // closer than the map's own limit
   expect(r.lms).toContain("성수대교");
-  expect(r.lms.filter((n) => n !== "성수대교")).toEqual([]); // 올림픽대교, 롯데월드타워 … belong to other cities
+  expect(r.others).toEqual([]); // 올림픽대교, 롯데월드타워 … belong to other cities (성동구's own, like 서울숲, may show)
   expect(r.painted).toBeGreaterThan(50); // the life layer has cars and people on it
   // the cars move
   const at = () => page.evaluate(() => { const l = document.getElementById("life-layer"); return l.toDataURL().length + ":" + l.toDataURL().slice(-200); });
