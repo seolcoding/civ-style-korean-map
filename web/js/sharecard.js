@@ -62,7 +62,7 @@ export async function saveCityCard(card, format = "9:16") {
     const cx = 27 + (k % 2) * 158, cy = sy + Math.floor(k / 2) * (tall ? 62 : 64);
     text(s.label, cx, cy, font(500, 12), C.pearlDim, "left", 146);
     text(s.value, cx, cy + 23, font(700, 19), C.pearl, "left", 146);
-    if (s.rank) text(`전국 ${s.rank}위`, cx, cy + 40, font(600, 12), C.nacre);
+    if (s.rank) text(`전국 ${s.rank}위${card.of ? ` / ${card.of}` : ""}`, cx, cy + 40, font(600, 12), C.nacre);
   });
   // footer
   g.fillStyle = C.lacquer3; g.fillRect(U(26), U(HH - 44), U(308), Math.max(1, Math.round(u * 0.8)));

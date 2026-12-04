@@ -1344,7 +1344,7 @@ export async function main() {
     // the city's hexes in the current lens colours, with a ring of neighbours for context
     const cardFills = view.kind === nativeKind(L) || !canUnit(L) ? fills : fillsFor(viewOf(L, nativeKind(L)), null, null); // the card keeps the lens's own unit
     const drawMap = (g, x, y, w, h) => drawCityHexes(g, { G, W, cells: c.cells, fills: cardFills }, x, y, w, h);
-    return saveCityCard({ name: c.name, province: provById[c.province].name, title: c.title?.name || "", color: PROV_COLORS[c.province] || UI.nacre, hero, stats, drawMap, lens: L.name,
+    return saveCityCard({ name: c.name, province: provById[c.province].name, title: c.title?.name || "", color: PROV_COLORS[c.province] || UI.nacre, hero, stats, of: cities.length, drawMap, lens: L.name,
       // the line at the foot credits the figures printed on the card: the headline first, then the four below it
       credit: almanac?.creditIds([...hero.src, ...stats.map((x) => x.src)]) || "행정안전부 · 통계청", file: `hanbando-card-${c.id}-${L.id}-${format.replace(":", "x")}-${ymd()}.png` }, format);
   }
