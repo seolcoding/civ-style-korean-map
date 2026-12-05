@@ -207,6 +207,22 @@ export function fitCamera(G, vw, vh, cover = vw <= 760 ? Math.min(140, vh * 0.25
   return { s, x: (G.width - vw / s) / 2, y: (G.height - h / s) / 2 };
 }
 
+// The first view of a bare address (no link state): 해양수도 부산 in the middle of the free map, with its neighbours
+// (울산, 김해, 창원, 거제) around it. HOME_SPAN world units (≈ km: a hex has a radius of 1 km) fit the free map's
+// shorter side; the free map leaves out the lens rail on the left and the scene strip below on desktop, the bottom cards on phones.
+// HOME_PROV is 부산's index in W.province, the sorted 시도 codes ("11" < "26" < …), which boot.js can use before
+// provinces.json is in; app.js passes the index it looks up.
+export const HOME_PROV = 1, HOME_SPAN = 160;
+export function homeCamera(G, W, vw, vh, prov = HOME_PROV, cover = vw <= 760 ? Math.min(140, vh * 0.25) : 0) {
+  let sx = 0, sy = 0, n = 0;
+  for (let i = 0; i < G.n; i++) if (W.province[i] === prov) { sx += G.cx[i]; sy += G.cy[i]; n++; }
+  if (!n) return fitCamera(G, vw, vh, cover);
+  const phone = vw <= 760, left = phone ? 0 : (vw > 1100 ? 216 : 188) + 24, bottom = phone ? Math.max(cover, vh * 0.3) : 96;
+  const w = Math.max(80, vw - left), h = Math.max(80, vh - bottom);
+  const s = Math.max(0.5, Math.min(w, h) / HOME_SPAN);
+  return { s, x: sx / n - (left + w / 2) / s, y: sy / n - h / 2 / s };
+}
+
 // The view never leaves the drawn world: the surrounding land's extent once loaded (bounds), a margin around the grid
 // before. So zooming out stops when the map fills the screen, and panning stops at its edge — no empty band.
 export function clampCamera(cam, G, vw, vh, bounds) {

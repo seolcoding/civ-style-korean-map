@@ -1,5 +1,5 @@
 // Release gate: performance. Budgets assume a phone on a mid 4G link, the way most SNS visitors arrive.
-const { test, expect, openApp } = require("../fixtures");
+const { test, expect, openApp, wholeCountry } = require("../fixtures");
 const zlib = require("zlib");
 const fs = require("fs");
 
@@ -61,6 +61,7 @@ test.describe("느린 휴대폰", () => {
 
 test("렌즈 전환이 빠르다 (클릭 → 다음 그림)", async ({ page, errors }) => {
   await openApp(page);
+  await wholeCountry(page);
   const ids = await page.locator("#lens-dock .lens-btn[data-id]").evaluateAll((bs) => bs.map((b) => b.dataset.id));
   const times = [];
   for (const id of ids) {

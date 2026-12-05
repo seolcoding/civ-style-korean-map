@@ -1,8 +1,9 @@
-const { test, expect, openApp, badTokens } = require("./fixtures");
+const { test, expect, openApp, wholeCountry, badTokens } = require("./fixtures");
 
 test("every lens selects, draws a legend without broken values and changes the map", async ({ page, errors }) => {
   test.setTimeout(180_000);
   await openApp(page);
+  await wholeCountry(page);
   const ids = await page.locator("#lens-dock .lens-btn[data-id]").evaluateAll((bs) => bs.map((b) => b.dataset.id));
   expect(ids.length).toBeGreaterThanOrEqual(20);
   expect(new Set(ids).size, "duplicate lens ids").toBe(ids.length);
