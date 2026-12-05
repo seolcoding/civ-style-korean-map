@@ -1874,7 +1874,7 @@ export async function main() {
   }
   booted = true;
   window.__app = { get egg() { return egg; }, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)

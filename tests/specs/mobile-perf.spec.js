@@ -32,7 +32,10 @@ test.describe("phone", () => {
     const cam1 = await page.evaluate(() => ({ ...window.__app.cam }));
     expect(cam1.x, "the drag moved the map").not.toBe(cam0.x);
     expect(during, `few full drawings during a 24-frame drag (${pauses} slow steps)`).toBeLessThan(8 + pauses);
-    await expect.poll(() => page.evaluate(() => window.__app.fullDraws)).toBeGreaterThan(before + during); // drawn afresh at rest
+    // drawn afresh at rest: the layer ends up drawn for where the camera stopped (on a slow machine that drawing may
+    // already have happened at the last slow step, so this checks the outcome rather than counting one more drawing)
+    await expect.poll(() => page.evaluate(() => { const A = window.__app, d = A.drawnAt; return !!d && d.x === A.cam.x && d.y === A.cam.y; })).toBe(true);
+    expect(await page.evaluate(() => window.__app.fullDraws)).toBeGreaterThan(before);
   });
 });
 
