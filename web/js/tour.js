@@ -172,7 +172,7 @@ export function makeTour(api) {
       go: () => { api.setLens("terrain"); return visitPoint(p.x, p.y, 30); } };
     if (p.kind === "landmark") {
       const c = byId[p.lm.city];
-      return { kicker: `${ask} · ${c ? short(c) : "명소"}`, title: p.lm.name, text: neutral(p.lm.blurb), dur: STEP_MS.stop, go: () => { api.setLens("terrain"); return visitPoint(p.x, p.y, 34); } };
+      return { kicker: `${ask} · ${c ? short(c) : "명소"}`, title: p.lm.name, text: neutral(p.lm.blurb), dur: STEP_MS.stop, go: () => { api.setLens("terrain"); return visitPoint(p.x, p.y, api.fxNear?.(p.x, p.y) ? 80 : 34); } }; // (closer where fx.js plays: 생선·꽃잎·불꽃)
     }
     const { c, f } = p;
     return { kicker: `${ask} · ${f.T.title}`, title: full(c), city: c, dur: STEP_MS.stop,

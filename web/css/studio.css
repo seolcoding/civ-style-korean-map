@@ -3,7 +3,7 @@
 body.studio { grid-template-rows: minmax(0, 1fr); background: var(--ink); }
 body.studio #topbar, body.studio .scrim, body.studio #toast[hidden] { display: none !important; }
 body.studio #stage { position: fixed; left: 16px; top: 16px; width: var(--st-w, 360px); height: var(--st-h, 450px); border-radius: var(--r-2); box-shadow: 0 0 0 1px var(--line-strong), 0 12px 40px rgb(0 0 0 / .5); }
-body.studio #stage > :not(#map):not(#life-layer):not(#flow-layer):not(#studio-overlay) { display: none !important; }
+body.studio #stage > :not(#map):not(#life-layer):not(#fx-layer):not(#flow-layer):not(#studio-overlay) { display: none !important; }
 #studio-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #studio-overlay[hidden] { display: none; }
 #studio { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 45vw); overflow-y: auto; background: var(--lacquer); border-left: 1px solid var(--line-strong);

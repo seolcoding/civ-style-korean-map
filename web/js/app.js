@@ -30,6 +30,7 @@ import { stage, stagesDone, handoff } from "./stages.js";
 import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
 import { makeLife } from "./life.js";
+import { makeFx } from "./fx.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
 import { makeSeabed, seaName } from "./seabed.js";
@@ -544,7 +545,7 @@ export async function main() {
     paintChips();
     paintBanners();
     drawMinimapView();
-    life.wake(); ferries?.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
+    life.wake(); fx.wake(); ferries?.wake(); // 도시 뷰's cars, people and boats (life.js) run on their own canvas while the mode is on
   }
 
   // The whole grid at the zoom where a hex is a few pixels: tile (r, c) covers pixels 2c + (r & 1) and the next one of row
@@ -986,6 +987,11 @@ export async function main() {
   const life = makeLife({ canvas: lifeCanvas, cam, G, W, layers: () => LY, builtUp, metrics: () => ({ vw, vh, dpr }), reducedMotion, getCity: () => cityView.city,
     getHarbor: () => (BSN && cityView.city ? BSN.harbor(cityView.city.id) : []),
     getBridges: () => (LMK && cityView.city ? LMK.ofCity(cityView.city.id).filter((lm) => lm.cat === "bridge" && lm.line).map((lm) => (lm.path ? { runs: deckRuns(lm) } : { line: lm.line, span: bridgeSpan(lm) })) : []), getBoxes: () => placer.boxes });
+  // 주요 장면의 연출 (fx.js): 생선·꽃잎·불꽃·반짝이 over the places the tour stops at, on a canvas over life.js's
+  const fxCanvas = document.createElement("canvas");
+  fxCanvas.id = "fx-layer"; fxCanvas.setAttribute("aria-hidden", "true"); lifeCanvas.after(fxCanvas);
+  const fx = makeFx({ canvas: fxCanvas, cam, G, W, metrics: () => ({ vw, vh, dpr }), reducedMotion, landmarks: () => LMK?.items || [], wonders: () => LY?.wonders || [],
+    layers: () => LY || {}, getCity: () => cityView.city, getBoxes: () => placer.boxes });
   const cityView = makeCityView({ cam, G, canvas, panel, metrics: () => ({ vw, vh, dpr, panelW: panelW(), left: vw > 760 ? dockRight() : 0 }), reducedMotion, draw, onChange: () => hash?.push() }); // 도시 뷰 (cityview.js)
   // phones: the panel is a bottom sheet with two heights. Tap the grip to switch, drag it to resize, drag it down to close.
   let sheetFull = false, justDragged = false;
@@ -1754,7 +1760,7 @@ export async function main() {
     const { makeTour } = await import("./tour.js");
     // the camera a step of the tour flies to, worked out by the same framing the scenes use
     const target = (f) => { const was = { ...cam }; f(); const t = { ...cam }; Object.assign(cam, was); return t; };
-    tour ??= makeTour({ cities, G, cam, K, canvas, lenses: () => lenses, scenes: () => scenes, landmarks: () => LMK?.items || [], wonders: () => LY.wonders || [],
+    tour ??= makeTour({ cities, G, cam, K, canvas, fxNear: (x, y) => fx.near(x, y), lenses: () => lenses, scenes: () => scenes, landmarks: () => LMK?.items || [], wonders: () => LY.wonders || [],
       metrics: () => ({ vw, vh, panelW: panelW(), phone: vw <= 760 }), draw, cityView, lucide, reducedMotion, provName: (id) => provById[id]?.short || provById[id]?.name || "",
       setLens: (id, unit) => hash.quietly(() => { if (state.scene) setScene(null); if (flows.mode) setFlow(null); if (state.unitPref !== (unit || "auto")) setUnit(unit || "auto"); if (state.lens !== id && lenses.some((l) => l.id === id)) setLens(id); }),
       showLandmarks: () => { if (!state.showLandmarks) { state.showLandmarks = true; const t = $("#tg-landmarks"); if (t) t.checked = true; } },
@@ -1945,7 +1951,7 @@ export async function main() {
     const [m, id] = play.split(":"); (await getTour()).start(m, id);
   });
   booted = true;
-  window.__app = { get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
+  window.__app = { fx, get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
