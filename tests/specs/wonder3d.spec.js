@@ -50,3 +50,27 @@ test("clicking a wonder on the map opens its reveal; the city panel name does to
   await expect(dlg.locator("#wr-name")).toHaveText(name);
   await expect(dlg).toHaveClass(/is-ready/);
 });
+
+// 쌓아 올리기 (wonderbuild.js BUILD): blocks stack up into the model, then the turntable takes over on the same view
+test("a wonder with a build intro stacks blocks first, then turns; a tap skips it", async ({ page, errors }) => {
+  await openApp(page);
+  const { BUILD } = await page.evaluate(() => import("./js/wonderbuild.js"));
+  const man = await page.evaluate(() => fetch("data/wonders3d.json").then((r) => r.json()));
+  expect(BUILD.length).toBeGreaterThan(0);
+  for (const s of BUILD) expect(man.build.sites[s]?.file, s).toMatch(new RegExp(`assets/wonders/${s}-build\\.webp`));
+  const name = await page.evaluate(async (slug) => { const { SLUG } = await import("./js/wondermodels.js"); return Object.keys(SLUG).find((k) => SLUG[k] === slug); }, BUILD[0]);
+  const open = (n) => page.evaluate((n) => import("./js/wonder3d.js").then((m) => { m.openWonder({ name: n, year: 1995 }); }), n); // not awaited: the intro is what is tested
+  await open(name);
+  const dlg = page.locator("#wonder-dialog"), turn = dlg.locator(".wr-turn");
+  await expect(dlg).toHaveClass(/is-building/);
+  expect(await turn.evaluate((el) => el.style.backgroundImage)).toMatch(/-build\.webp/);
+  await expect(dlg).toHaveClass(/is-ready/, { timeout: 15_000 });
+  await expect(dlg).toHaveClass(/is-built/);
+  expect(await turn.evaluate((el) => el.style.backgroundImage)).not.toMatch(/-build\.webp/);
+  // opening again and tapping skips straight to the turntable
+  await page.keyboard.press("Escape");
+  await open(name);
+  await expect(dlg).toHaveClass(/is-building/);
+  await turn.click();
+  await expect(dlg).toHaveClass(/is-ready/, { timeout: 3_000 });
+});

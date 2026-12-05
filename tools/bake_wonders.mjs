@@ -24,6 +24,7 @@ const WEB = path.join(ROOT, "web");
 const OUT = path.join(WEB, "assets", "wonders");
 const MANIFEST = path.join(WEB, "data", "wonders3d.json");
 const FRAMES = 36, COLS = 6, FW = 480, FH = 360, QUALITY = 0.86;
+const BUILD_FRAMES = 36, BUILD_COLS = 6, BUILD_QUALITY = 0.78; // the stacking intro (wonderbuild.js), for slugs in BUILD
 const THREE_URL = "/vendor/three-0.170.0.module.min.js";
 
 const argv = process.argv.slice(2);
@@ -41,9 +42,23 @@ const BAKE_HTML = `<!doctype html><html><body style="margin:0;background:transpa
 <script type="module">
 import * as THREE from "${THREE_URL}";
 import { stageWonder, makeRenderer, SLUGS, MODEL_VERSION } from "/js/wondermodels.js";
+import { stageBuild, BUILD, BUILD_VERSION } from "/js/wonderbuild.js";
 const renderer = makeRenderer(THREE, document.getElementById("c"));
-renderer.setPixelRatio(1); renderer.setSize(${FW}, ${FH}, false);
-window.SLUGS = SLUGS; window.MODEL_VERSION = MODEL_VERSION;
+renderer.setPixelRatio(1); renderer.setSize(${FW}, ${FH}, false); renderer.localClippingEnabled = true;
+window.SLUGS = SLUGS; window.MODEL_VERSION = MODEL_VERSION; window.BUILD = BUILD; window.BUILD_VERSION = BUILD_VERSION;
+window.bakeBuild = (slug, frames, cols, q) => {
+  const { scene, camera, set, count } = stageBuild(THREE, slug, { aspect: ${FW} / ${FH} });
+  const rows = Math.ceil(frames / cols), sheet = document.createElement("canvas");
+  sheet.width = cols * ${FW}; sheet.height = rows * ${FH};
+  const g = sheet.getContext("2d");
+  for (let f = 0; f < frames; f++) {
+    set(f / (frames - 1));
+    renderer.render(scene, camera);
+    g.drawImage(renderer.domElement, (f % cols) * ${FW}, Math.floor(f / cols) * ${FH});
+  }
+  scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m?.map?.dispose(); m?.dispose(); }); });
+  return { url: sheet.toDataURL("image/webp", q), count };
+};
 window.bake = (slug, frames, cols, q) => {
   const { scene, camera, aim } = stageWonder(THREE, slug, { aspect: ${FW} / ${FH} });
   const rows = Math.ceil(frames / cols), sheet = document.createElement("canvas");
@@ -86,8 +101,12 @@ const t0 = Date.now();
 const { server, origin } = await serve();
 const { chromium } = loadPlaywright();
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-let manifest = { frames: FRAMES, cols: COLS, w: FW, h: FH, sites: {} };
-try { const old = JSON.parse(await readFile(MANIFEST, "utf8")); if (old.frames === FRAMES && old.cols === COLS && old.w === FW && old.h === FH) manifest.sites = old.sites || {}; } catch { /* first run */ }
+let manifest = { frames: FRAMES, cols: COLS, w: FW, h: FH, sites: {}, build: { frames: BUILD_FRAMES, cols: BUILD_COLS, sites: {} } };
+try {
+  const old = JSON.parse(await readFile(MANIFEST, "utf8"));
+  if (old.frames === FRAMES && old.cols === COLS && old.w === FW && old.h === FH) manifest.sites = old.sites || {};
+  if (old.build?.frames === BUILD_FRAMES && old.build?.cols === BUILD_COLS) manifest.build.sites = old.build.sites || {};
+} catch { /* first run */ }
 try {
   const page = await browser.newPage({ viewport: { width: FW, height: FH }, deviceScaleFactor: 1 });
   const errors = [];
@@ -96,6 +115,8 @@ try {
   await page.goto(`${origin}/__bake`);
   await page.waitForFunction(() => window.ready, null, { timeout: 30000 }).catch(() => { throw new Error(`bake page failed: ${errors.join("; ")}`); });
   const slugs = await page.evaluate(() => window.SLUGS), modelVersion = await page.evaluate(() => window.MODEL_VERSION);
+  const builds = await page.evaluate(() => window.BUILD);
+  manifest.build.version = await page.evaluate(() => window.BUILD_VERSION);
   const unknown = [...only].filter((s) => !slugs.includes(s));
   if (unknown.length) throw new Error(`unknown slug(s): ${unknown.join(", ")} (have: ${slugs.join(", ")})`);
   manifest.model = modelVersion;
@@ -112,8 +133,18 @@ try {
     manifest.sites[slug] = { file: `assets/wonders/${slug}.webp?v=${v}`, bytes: buf.length };
     firsts.push([slug, url]);
     console.log(`${slug.padEnd(12)} ${(buf.length / 1024).toFixed(0).padStart(5)} KB  ${((Date.now() - t) / 1000).toFixed(1)} s`);
+    if (builds.includes(slug)) {
+      const t1 = Date.now();
+      const { url: bu, count } = await page.evaluate(([s, f, c, q]) => window.bakeBuild(s, f, c, q), [slug, BUILD_FRAMES, BUILD_COLS, BUILD_QUALITY]);
+      if (errors.length) throw new Error(`${slug} build: ${errors.join("; ")}`);
+      const bb = Buffer.from(bu.split(",")[1], "base64");
+      await writeFile(path.join(OUT, `${slug}-build.webp`), bb);
+      manifest.build.sites[slug] = { file: `assets/wonders/${slug}-build.webp?v=${createHash("sha1").update(bb).digest("hex").slice(0, 8)}`, bytes: bb.length, blocks: count };
+      console.log(`${"  + build".padEnd(12)} ${(bb.length / 1024).toFixed(0).padStart(5)} KB  ${((Date.now() - t1) / 1000).toFixed(1)} s  ${count} blocks`);
+    }
   }
   manifest.sites = Object.fromEntries(Object.entries(manifest.sites).filter(([s]) => slugs.includes(s)).sort());
+  manifest.build.sites = Object.fromEntries(Object.entries(manifest.build.sites).filter(([s]) => builds.includes(s)).sort());
   await writeFile(MANIFEST, JSON.stringify(manifest, null, 1) + "\n");
   if (still && firsts.length) { // contact sheet: the first frame of each sheet baked this run
     const html = `<body style="margin:0;background:#1c1915;display:grid;grid-template-columns:repeat(4,${FW}px)">${firsts.map(([s, u]) => `<div style="width:${FW}px;height:${FH}px;background:url(${u}) 0 0/${COLS * FW}px auto;position:relative"><b style="position:absolute;left:8px;top:6px;color:#f2ead8;font:14px sans-serif">${s}</b></div>`).join("")}</body>`;

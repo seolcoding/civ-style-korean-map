@@ -558,7 +558,7 @@ export function stageWonder(THREE, slug, { aspect = 4 / 3 } = {}) {
     camera.lookAt(0, view.ty, 0);
   }
   aim(0);
-  return { scene, camera, aim, view };
+  return { scene, camera, aim, view, root: K.root };
 }
 
 // the renderer settings both the bake and the live view use
