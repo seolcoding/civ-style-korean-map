@@ -50,3 +50,46 @@ test("clicking a wonder on the map opens its reveal; the city panel name does to
   await expect(dlg.locator("#wr-name")).toHaveText(name);
   await expect(dlg).toHaveClass(/is-ready/);
 });
+
+// 쌓아 올리기 (wonderbuild.js BUILD): blocks stack up into the model, then the turntable takes over on the same view
+test("a wonder with a build intro stacks blocks first, then turns; a tap skips it", async ({ page, errors }) => {
+  await openApp(page);
+  const { BUILD } = await page.evaluate(() => import("./js/wonderbuild.js"));
+  const man = await page.evaluate(() => fetch("data/wonders3d.json").then((r) => r.json()));
+  expect(BUILD.length).toBeGreaterThan(0);
+  for (const s of BUILD) expect(man.build.sites[s]?.file, s).toMatch(new RegExp(`assets/wonders/${s}-build\\.webp`));
+  const name = await page.evaluate(async (slug) => { const { SLUG } = await import("./js/wondermodels.js"); return Object.keys(SLUG).find((k) => SLUG[k] === slug); }, BUILD[0]);
+  const open = (n) => page.evaluate((n) => import("./js/wonder3d.js").then((m) => { m.openWonder({ name: n, year: 1995 }); }), n); // not awaited: the intro is what is tested
+  await open(name);
+  const dlg = page.locator("#wonder-dialog"), turn = dlg.locator(".wr-turn");
+  await expect(dlg).toHaveClass(/is-building/);
+  expect(await turn.evaluate((el) => el.style.backgroundImage)).toMatch(/-build\.webp/);
+  await expect(dlg).toHaveClass(/is-ready/, { timeout: 15_000 });
+  await expect(dlg).toHaveClass(/is-built/);
+  expect(await turn.evaluate((el) => el.style.backgroundImage)).not.toMatch(/-build\.webp/);
+  // opening again and tapping skips straight to the turntable
+  await page.keyboard.press("Escape");
+  await open(name);
+  await expect(dlg).toHaveClass(/is-building/);
+  await turn.click();
+  await expect(dlg).toHaveClass(/is-ready/, { timeout: 3_000 });
+});
+
+// 랜드마크·문화재 모형 (landmarks.js MODELED ↔ wondermodels.js LANDMARK_SLUG): baked with the build intro, opened
+// from the landmark's card in its city panel
+test("modelled landmarks are baked and open the same reveal from their city panel", async ({ page, errors }) => {
+  await openApp(page, "c=11140"); // 서울 중구: 숭례문
+  const r = await page.evaluate(async () => {
+    const [{ MODELED }, { LANDMARK_SLUG, SLUGS }, { BUILD }, man] = await Promise.all([import("./js/landmarks.js"), import("./js/wondermodels.js"), import("./js/wonderbuild.js"), fetch("data/wonders3d.json").then((x) => x.json())]);
+    return { modeled: [...MODELED].sort(), slugs: Object.keys(LANDMARK_SLUG).sort(), missing: Object.values(LANDMARK_SLUG).filter((s) => !SLUGS.includes(s) || !BUILD.includes(s) || !man.sites[s] || !man.build.sites[s]) };
+  });
+  expect(r.modeled).toEqual(r.slugs);
+  expect(r.missing).toEqual([]);
+  const btn = page.locator('#sec-landmarks [data-lm3d]').first();
+  await expect(btn).toBeVisible();
+  await btn.click();
+  const dlg = page.locator("#wonder-dialog");
+  await expect(dlg.locator("#wr-name")).toHaveText("숭례문");
+  await expect(dlg.locator(".wr-eyebrow")).toContainText("중구");
+  await expect(dlg).toHaveClass(/is-ready/, { timeout: 15_000 });
+});

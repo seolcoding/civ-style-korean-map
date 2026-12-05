@@ -1,4 +1,4 @@
-// 지도 도우미: a small chat about what is on the map, answered at the chosen grade's level by Claude through
+// 지도 도우미: a small chat about what is on the map, answered at the chosen grade's level by Grok (or Claude) through
 // /api/chat (functions/api/chat.js). The page sends the question, the last few turns and a short description of the
 // screen (the lens, the open city, the grade's units); nothing is stored on the server. Until the site owner turns
 // it on (site.json chat_endpoint), the sheet still opens with questions to explore on the map by hand.
@@ -21,7 +21,17 @@ export function initChat({ button, site, getContext, getGrade, suggestions }) {
     <p class="ch-note muted">AI가 만든 답이라 틀릴 수 있어요. 이름·학교·주소 같은 개인정보는 적지 마세요.</p></div>`;
   document.body.append(dlg);
   const log = dlg.querySelector(".ch-log"), form = dlg.querySelector(".ch-form"), input = dlg.querySelector("#ch-input"), sugg = dlg.querySelector(".ch-sugg");
-  const endpoint = () => site.chat_endpoint || "";
+  // live: null until GET /api/chat answers; false when the server has no API key (then the sheet acts as if off)
+  let live = null, provider = null;
+  const endpoint = () => (live === false ? "" : site.chat_endpoint || "");
+  async function probe() {
+    if (!site.chat_endpoint || live !== null) return;
+    try {
+      const r = await fetch(site.chat_endpoint, { headers: { accept: "application/json" } });
+      const j = r.ok ? await r.json() : {};
+      live = !!j.ready; provider = j.provider || null;
+    } catch { live = false; }
+  }
 
   function add(role, text, cls = "") {
     const li = document.createElement("li");
@@ -36,13 +46,15 @@ export function initChat({ button, site, getContext, getGrade, suggestions }) {
     const qs = (suggestions?.() || []).slice(0, 4);
     sugg.innerHTML = qs.map((q) => `<button type="button" class="unit-ask" data-q="${esc(q)}">${lucide("messages-square", "currentColor", 13)}${esc(q)}</button>`).join("");
     form.hidden = !endpoint();
+    const note = dlg.querySelector(".ch-note");
+    note.textContent = (provider === "grok" ? "xAI Grok이 만든 답이라 틀릴 수 있어요." : "AI가 만든 답이라 틀릴 수 있어요.") + " 이름·학교·주소 같은 개인정보는 적지 마세요.";
   }
   sugg.onclick = (e) => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); };
 
   async function ask(q) {
     q = String(q || "").trim().slice(0, MAX_Q);
     if (!q || busy) return;
-    if (!dlg.open) open();
+    if (!dlg.open) await open();
     add("user", q);
     if (!endpoint()) { add("bot", "도우미가 아직 켜져 있지 않아요. 왼쪽 주제 목록에서 이 질문과 이어지는 주제를 눌러 지도에서 찾아보세요.", "off"); return; }
     turns.push({ role: "user", content: q });
@@ -61,7 +73,7 @@ export function initChat({ button, site, getContext, getGrade, suggestions }) {
   form.onsubmit = (e) => { e.preventDefault(); const q = input.value; input.value = ""; ask(q); };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
 
-  function open() { header(); if (!dlg.open) dlg.showModal(); (endpoint() ? input : dlg.querySelector("h2")).focus(); }
+  async function open() { await probe(); header(); if (!dlg.open) dlg.showModal(); (endpoint() ? input : dlg.querySelector("h2")).focus(); }
   button.innerHTML = `${lucide("messages-square", "currentColor", 16)}<span class="lbl">도우미</span>`;
   button.onclick = open;
   return { open, ask };

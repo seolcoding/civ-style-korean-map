@@ -528,6 +528,34 @@ const SITES = {
     K.scatter(20, 0, 10, () => K.rock(0.25, "#9b8c78"), { avoid: (x, z) => strm(x, z) > 1.4 });
     return { el: 0.42, ty: 1.2 };
   },
+  // ---- 랜드마크·문화재 (landmarks.json): same kit, opened from the landmark on the map or its card in a city panel ----
+  // 숭례문: the stone gate platform with its 홍예 arch and the two-storey 우진각 pavilion, short stretches of 한양도성
+  // wall on either side, on its grassy island with the roads of the city running round it
+  sungnyemun(K) {
+    const road = (x, z) => { const e = Math.hypot(x / 7.4, z / 5.6); return e > 0.86 && e < 1.08; };
+    const h = (x, z) => 0.02 * noise2(x, z) + (Math.hypot(x / 6.4, z / 4.6) < 1 ? 0.18 : 0);
+    K.terrain(h, { color: (x, y, z) => (road(x, z) ? (Math.abs(Math.hypot(x / 7.4, z / 5.6) - 0.97) < 0.012 ? "#e9d98a" : "#55585c") : Math.hypot(x / 7.4, z / 5.6) >= 1.08 ? (noise2(x, z) > 0.3 ? "#b9b2a4" : "#c7c0b1") : null) });
+    // the gate: a granite platform with one arch, the pavilion of two storeys on it
+    const G = K.gate({ w: 2.7, d: 1.45, h: 1.0, tiers: 0 }); // the platform and arch only
+    const P = K.hall({ w: 2.55, d: 1.2, col: 0.62, roofH: 0.62, base: 0, tiers: 2, over: 0.42, lift: 0.2 }); P.position.y = 1.0; G.add(P);
+    K.place(G, 0, 0, { y: 0.16, s: 1.75 });
+    // 한양도성 stubs either side, rising a little as on the real hill-side
+    K.wall([[-2.6, 0], [-4.2, -0.2], [-5.3, -0.9]], { h: 0.75, t: 0.42 });
+    K.wall([[2.6, 0], [4.2, -0.2], [5.3, -0.9]], { h: 0.75, t: 0.42 });
+    // the stone path through the arch, lawn, pines and the city round it
+    for (let z = 1.6; z <= 4.2; z += 0.55) K.place(K.box(1.1, 0.05, 0.5, COL.granite), 0, z, { y: K.at(0, z) });
+    for (let z = -4.2; z <= -1.6; z += 0.55) K.place(K.box(1.1, 0.05, 0.5, COL.granite), 0, z, { y: K.at(0, z) });
+    K.scatter(26, 2.2, 6, () => K.pine(0.75), { avoid: (x, z) => Math.abs(x) < 1.1 || Math.abs(z) < 1.6 && Math.abs(x) < 6 || Math.hypot(x / 6.4, z / 4.6) > 0.94 });
+    const R = K.R;
+    for (let i = 0; i < 18; i++) { // the city: low blocks of offices beyond the road
+      const a = (i / 18) * Math.PI * 2 + 0.1, r = 8.3 + R() * 0.6, x = Math.cos(a) * r * 1.02, z = Math.sin(a) * r * 0.86;
+      if (!K.inHex(x, z, 9.6)) continue;
+      const w = 0.9 + R() * 0.7, hh = (0.6 + R() * 1.6) * (z > 3 ? 0.35 : 1); // low on the camera side, so the gate shows
+      K.place(K.group(K.box(w, hh, w * 0.8, R() < 0.5 ? "#9aa3a8" : "#c9c3b6"), K.box(w * 0.9, 0.06, w * 0.72, "#6b7378", 0, hh)), x, z, { rot: -a });
+    }
+    for (const [x, z, r] of [[-6.2, 3.6, 0.6], [6.4, 3.2, 1.4], [-6.6, -2.8, 2.4], [6.1, -3.4, 0.3]]) K.place(K.group(K.box(0.7, 0.32, 0.36, r > 1 ? "#d24a3a" : "#3f6fb0"), K.box(0.5, 0.18, 0.32, "#2a2e33", 0.02, 0.32)), x, z, { rot: r }); // cars
+    return { el: 0.46, ty: 1.2, dist: 30 };
+  },
 };
 
 // every 세계유산 on the map (layers.json name) → its model
@@ -537,6 +565,8 @@ export const SLUG = {
   "한국의 역사마을: 하회와 양동": "village", "남한산성": "namhan", "백제역사유적지구": "baekje", "산사, 한국의 산지승원": "sansa",
   "한국의 서원": "seowon", "한국의 갯벌": "mudflat", "가야고분군": "gaya", "반구천의 암각화": "petroglyph",
 };
+// landmarks (landmarks.json name) that have a model; each is added with its build intro (wonderbuild.js BUILD)
+export const LANDMARK_SLUG = { "숭례문": "sungnyemun" };
 export const SLUGS = Object.keys(SITES);
 
 // lights, the model and a camera that orbits it. angle in radians around the y axis; el in radians above the horizon.
@@ -558,7 +588,7 @@ export function stageWonder(THREE, slug, { aspect = 4 / 3 } = {}) {
     camera.lookAt(0, view.ty, 0);
   }
   aim(0);
-  return { scene, camera, aim, view };
+  return { scene, camera, aim, view, root: K.root };
 }
 
 // the renderer settings both the bake and the live view use

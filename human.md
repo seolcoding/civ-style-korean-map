@@ -29,9 +29,9 @@ Claude 가 자동화할 수 없는 일(계정·결제·외부 서비스 설정·
 
 학년 모드와 탐구 질문은 바로 동작합니다. AI 도우미 답변만 키가 있어야 켜집니다. 자세한 절차는 [docs/CURRICULUM.md](docs/CURRICULUM.md).
 
-- [ ] **Anthropic API 키 만들기와 월 한도 걸기** (유료, 사용량 과금)
-- [ ] **Cloudflare Pages 에 `ANTHROPIC_API_KEY` 비밀값 추가** (Production, Preview)
-- [ ] **`web/site.json` 의 `chat_endpoint` 를 `"/api/chat"` 으로** (Claude 에게 "도우미 켜 줘" 라고 해도 됩니다)
+- [ ] **xAI(Grok) API 키 만들기와 월 한도 걸기** ([console.x.ai](https://console.x.ai), 유료, 사용량 과금)
+- [ ] **Cloudflare Pages 에 `XAI_API_KEY` 비밀값 추가** (Production, Preview). 넣는 즉시 도우미가 Grok 으로 켜집니다(재배포 불필요)
+- [x] `web/site.json` 의 `chat_endpoint` 를 `"/api/chat"` 으로 (2026-12-05, 키가 없으면 화면이 알아서 꺼진 상태로 보임)
 - [ ] **(권장) Cloudflare Rate limiting 규칙으로 `/api/chat` 연타 막기**
 - [ ] **(선택) 1~2학년 통합교과 성취기준 원문 대조**: 교육부 고시 제2022-33호 [별책 3] 과 `scripts/curriculum/standards_2022.json` 의 `[2슬02-01]` 등 4개 문장
 

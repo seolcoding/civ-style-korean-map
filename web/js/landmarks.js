@@ -11,6 +11,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "
 // zoom (zs: px per 2.5 km) from which a tier shows, and from which names show
 // tier 3 = places a 시군구 features on its own tourism pages (scripts/local_attractions.json): only once you are close
 const SHOW = { 1: 4.5, 2: 9, 3: 12 }, NAMES = 13;
+// landmarks with a 3D model and the stacking reveal (wondermodels.js LANDMARK_SLUG; the spec keeps the two in step).
+// Listed here so the map knows without loading the model code; the list grows one landmark at a time.
+export const MODELED = new Set(["숭례문"]);
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 export function makeLandmarks(doc, cityName = () => "") {
@@ -141,8 +144,10 @@ export function makeLandmarks(doc, cityName = () => "") {
     if (lm.wonder) parts.push(`세계유산 「${lm.wonder}」의 하나`);
     const src = lm.src ? `<div class="t-sub" style="margin-top:4px">출처: ${esc(host(lm.src))} (지자체 누리집)</div>` : "";
     // a real photo and the official description (media.js) where scripts/media found them
-    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>${mediaTip(mediaOf(lm.name), { facts: false })}${src}`;
+    return `<div class="t-head">${esc(lm.name)}</div><div class="t-sub">${parts.filter(Boolean).map(esc).join(" · ")}</div><div style="margin-top:4px">${esc(lm.blurb)}</div>${mediaTip(mediaOf(lm.name), { facts: false })}${src}${MODELED.has(lm.name) ? `<div class="t-sub" style="margin-top:4px">눌러서 3D 모형 보기</div>` : ""}`;
   }
+  // what the 3D reveal (wonder3d.js) shows for a landmark
+  const reveal = (lm) => ({ name: lm.name, blurb: lm.blurb, eyebrow: [cats[lm.cat], cityName(lm.city)].filter(Boolean).join(" · "), anchor: "" });
 
   const ofCity = (id) => items.filter((lm) => lm.city === id);
   // the city panel's "명소" section: each landmark of the city as a small picture with its name and a line about it
@@ -167,12 +172,13 @@ export function makeLandmarks(doc, cityName = () => "") {
       const m = mediaOf(lm.name);
       const pic = m?.p ? `<img class="lm-photo" src="${esc(m.p)}" alt="" width="64" height="48" loading="lazy" decoding="async">` : thumb(lm) ? `<img src="${thumb(lm)}" alt="" width="52" height="45">` : "";
       const credit = mediaCredit(m);
-      return `<div class="lm-item"><button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${pic}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(m?.d || lm.blurb)}</span></span></button>${credit ? `<p class="lm-credit">${credit}</p>` : ""}</div>`;
+      return `<div class="lm-item"><button type="button" class="lm-card" data-lm="${esc(lm.id)}" title="지도에서 보기">${pic}<span><b>${esc(lm.name)}</b><small>${esc(cats[lm.cat] || "")}</small><span class="lm-blurb">${esc(m?.d || lm.blurb)}</span></span></button>${MODELED.has(lm.name) ? `<button type="button" class="lm-3d" data-lm3d="${esc(lm.id)}">3D 모형 보기</button>` : ""}${credit ? `<p class="lm-credit">${credit}</p>` : ""}</div>`;
     };
     return `<section class="cp-section" id="sec-landmarks"><h3>명소 <small>다리·한옥·산업·특산·지자체 추천 명소</small></h3><div class="lm-grid">${list.map(card).join("")}</div>${foot}</section>`;
   }
   const byId = (id) => items.find((lm) => lm.id === id) || null;
-  return { items, cats, draw, tip, ofCity, citySection, byId, source: doc?.source || null };
+  const hasModel = (lm) => MODELED.has(lm?.name);
+  return { items, cats, draw, tip, ofCity, citySection, byId, hasModel, reveal, source: doc?.source || null };
 }
 
 // A bridge in 도시 뷰: its deck along the real line, a little past both banks, standing on piers above the water, with
