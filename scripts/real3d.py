@@ -1,6 +1,7 @@
 """실사 3D 바닥판: 해운대 일대의 땅·모래사장·녹지·물·길을 OpenStreetMap(ODbL)에서 받아
 web/data/real3d/<spot>.json 으로 만든다. 건물은 브라우저가 브이월드 3D 타일에서 바로 받으므로 여기서는
-그 아래 깔리는 바닥만 만든다 (브이월드 3D 타일에는 지형·바다가 없다).
+그 아래 깔리는 바닥만 만든다 (브이월드 3D 타일에는 지형·바다가 없다). 땅 높이는 Terrarium 고도 타일(SRTM)에서
+DEM_STEP 간격 격자로 뽑아, 언덕 위 건물이 떠 보이지 않게 바닥을 같이 올린다.
 
 좌표는 원점(o) 기준 동쪽 x, 북쪽 y (m), 0.5 m 단위로 반올림. 해안선은 OSM 관례(육지가 왼쪽)대로
 경계 상자를 해안선으로 잘라 육지 조각을 고른다.
@@ -9,7 +10,10 @@ web/data/real3d/<spot>.json 으로 만든다. 건물은 브라우저가 브이�
   uv run python scripts/real3d.py --cached   # 받아 둔 원본만 변환
 """
 import json, math, pathlib, sys, time
+import io
+import numpy as np
 import requests
+from PIL import Image
 from shapely.geometry import LineString, Polygon, MultiPolygon, box, Point
 from shapely.ops import linemerge, split, unary_union
 
@@ -44,6 +48,40 @@ SPOTS = {
         "view": {"target": [0, 0, 150], "azimuth": 345, "tilt": 60, "distance": 2600},
     },
 }
+
+DEM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+DEM_Z, DEM_STEP = 15, 20  # Terrarium zoom, ground grid spacing (m)
+
+
+def dem_sampler(bbox):
+    """Terrarium 고도 타일(SRTM 기반, AWS Open Data)을 이어 붙여 (위도, 경도) → 높이(m) 를 쌍선형으로 돌려준다."""
+    S, W, N, E = bbox
+    n = 2 ** DEM_Z
+    tx = lambda lon: (lon + 180) / 360 * n
+    ty = lambda lat: (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
+    x0, x1, y0, y1 = int(tx(W)), int(tx(E)), int(ty(N)), int(ty(S))
+    cache = RAW.parent / "terrarium"
+    cache.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for y in range(y0, y1 + 1):
+        row = []
+        for x in range(x0, x1 + 1):
+            f = cache / f"{DEM_Z}_{x}_{y}.png"
+            if not f.exists():
+                f.write_bytes(requests.get(DEM_URL.format(z=DEM_Z, x=x, y=y), timeout=60).content)
+            a = np.asarray(Image.open(f).convert("RGB"), dtype=np.float64)
+            row.append(a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768)
+        rows.append(np.hstack(row))
+    H = np.vstack(rows)
+
+    def at(lat, lon):
+        px, py = (tx(lon) - x0) * 256 - 0.5, (ty(lat) - y0) * 256 - 0.5
+        i, j = int(math.floor(py)), int(math.floor(px))
+        fy, fx = py - i, px - j
+        i, j = max(0, min(H.shape[0] - 2, i)), max(0, min(H.shape[1] - 2, j))
+        return (H[i, j] * (1 - fx) + H[i, j + 1] * fx) * (1 - fy) + (H[i + 1, j] * (1 - fx) + H[i + 1, j + 1] * fx) * fy
+    return at
+
 
 ROADS = {"motorway": 3, "trunk": 3, "primary": 3, "secondary": 2, "tertiary": 2, "residential": 1,
          "unclassified": 1, "living_street": 1, "service": 0, "pedestrian": 0, "footway": 0}
@@ -207,16 +245,29 @@ def build(spot, s):
             lab["view"] = {"target": [round(x), 0, round(y)], **L["view"]}
         labels.append(lab)
     x0, y0, x1, y1 = frame.bounds
+    # 땅 높이: DEM_STEP 간격 격자, 0.5 m 단위 정수. 바다(육지 밖) 점은 -6 으로 눌러 바다 밑으로 보낸다.
+    from shapely import prepared
+    at = dem_sampler(s["bbox"])
+    land_p = prepared.prep(land.buffer(DEM_STEP * 0.75))
+    gw, gh = int((x1 - x0) // DEM_STEP) + 1, int((y1 - y0) // DEM_STEP) + 1
+    z = []
+    for r in range(gh):  # north → south rows
+        y = y1 - r * DEM_STEP
+        for c in range(gw):
+            x = x0 + c * DEM_STEP
+            h = max(0.5, at(lat0 + y / ky, lon0 + x / kx)) if land_p.contains(Point(x, y)) else -6
+            z.append(int(round(h * 2)))
     return {
         "spot": spot, "name": s["name"], "city": s["city"],
         "origin": {"lat": lat0, "lon": lon0},
         "extent": [round(x0), round(y0), round(x1), round(y1)],
         "view": s["view"],
+        "dem": {"x0": round(x0), "y1": round(y1), "step": DEM_STEP, "w": gw, "h": gh, "unit": 0.5, "z": z},
         "land": rings(land), "beach": rings(beach), "green": rings(green, 1.5, 300), "water": rings(water),
         "pitch": rings(pitch, 1, 200), "piers": pier_lines, "roads": roads, "labels": labels,
         "attribution": {
             "buildings": "3D 건물: 브이월드 (국토교통부 공간정보 오픈플랫폼)",
-            "ground": "바닥(해안선·모래사장·녹지·길): © OpenStreetMap 기여자 (ODbL)",
+            "ground": "바닥(해안선·모래사장·녹지·길): © OpenStreetMap 기여자 (ODbL) · 땅 높이: Terrarium 고도 타일 (SRTM, AWS Open Data)",
         },
     }
 
