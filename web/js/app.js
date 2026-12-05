@@ -1573,7 +1573,7 @@ export async function main() {
   // ---- share: PNG of the current view ----
   const shareBtn = $("#btn-share"), shareMenu = $("#share-menu"), shareMore = $("#btn-share-more");
   shareBtn.insertAdjacentHTML("afterbegin", lucide("download", "currentColor", 16));
-  shareMenu.innerHTML = `<button type="button" role="menuitem" data-link>${lucide("link", "currentColor", 16)}링크 복사 · 보내기</button><hr><div class="menu-title">지도를 PNG로 저장</div><button type="button" role="menuitem" data-format="">${lucide("image", "currentColor", 16)}지금 화면 그대로</button>` +
+  shareMenu.innerHTML = `<button type="button" role="menuitem" data-link>${lucide("link", "currentColor", 16)}링크 복사 · 보내기</button><button type="button" role="menuitem" data-x>${lucide("share-2", "currentColor", 16)}X에 올리기</button><hr><div class="menu-title">지도를 PNG로 저장</div><button type="button" role="menuitem" data-format="">${lucide("image", "currentColor", 16)}지금 화면 그대로</button>` +
     Object.entries(SHARE_FORMATS).map(([k, f]) => `<button type="button" role="menuitem" data-format="${k}">${lucide("image", "currentColor", 16)}${f.label}</button>`).join("");
   async function sharePng(format = null) {
     const L = view;
@@ -1609,6 +1609,20 @@ export async function main() {
     const r = await shareLink({ url, title: SITE.name, text: `${SITE.name} — ${what}` });
     if (r === "copied") toast("링크 복사됨"); else if (r === "failed") toast("복사하지 못했다. 주소창의 주소를 복사해 주세요");
     return r;
+  }
+  // "X에 올리기": the view title (city · topic, or the scene title) and the hashtag. The link is shareUrl() — the same
+  // address as 링크 복사, hash included when the view is not a bare city or scene page. No via, utm, or other params.
+  // window.open stays in this turn so the popup is allowed; share.js is loaded only for the clipboard and the PNG.
+  function xPostText() {
+    const L = curLens();
+    const title = state.scene ? state.scene.title : [state.selected?.name || state.province?.name, L?.name].filter(Boolean).join(" · ");
+    return `${title} #칸칸대한민국`.trim();
+  }
+  function postToX() {
+    const u = new URL("https://x.com/intent/post");
+    u.searchParams.set("text", xPostText());
+    u.searchParams.set("url", shareUrl());
+    window.open(u.href, "_blank", "noopener,noreferrer");
   }
   // ---- 정보: attribution, disclaimer, report (also logo removal), corrections ----
   function reportText() {
@@ -1702,6 +1716,7 @@ export async function main() {
   }
   shareMenu.onclick = (e) => {
     if (e.target.closest("[data-kakao]")) { toggleShareMenu(false); shareKakao(); return; }
+    if (e.target.closest("[data-x]")) { toggleShareMenu(false); postToX(); return; }
     if (e.target.closest("[data-link]")) { toggleShareMenu(false); copyLink(); return; }
     const b = e.target.closest("[data-format]");
     if (b) { toggleShareMenu(false); sharePng(b.dataset.format || null).catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }); }
