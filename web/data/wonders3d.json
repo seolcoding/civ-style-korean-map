@@ -73,5 +73,17 @@
    "bytes": 723344
   }
  },
+ "build": {
+  "frames": 36,
+  "cols": 6,
+  "sites": {
+   "bulguksa": {
+    "file": "assets/wonders/bulguksa-build.webp?v=11ccd277",
+    "bytes": 887324,
+    "blocks": 11844
+   }
+  },
+  "version": 1
+ },
  "model": 1
 }

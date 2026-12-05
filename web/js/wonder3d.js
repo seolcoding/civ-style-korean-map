@@ -1,6 +1,9 @@
 // 세계유산 공개 화면: clicking a 세계유산 on the map (or its name in a city panel) opens a full-screen reveal with the
 // site's 3D diorama turning slowly on a gold-lit stage, its name, year and a line about it.
 //
+// Models listed in wonderbuild.js BUILD first play a short intro baked the same way (<slug>-build.webp): blocks tumble
+// in and stack up into the site, then the real model rises through them.
+//
 // The model is rendered ahead of time (tools/bake_wonders.mjs → assets/wonders/<slug>.webp, a sprite sheet of
 // FRAMES views around it), so opening it costs one picture and no 3D work on the phone. Dragging steps through the
 // frames. "직접 돌려보기" loads three.js and wondermodels.js and draws the same model live (any angle, zoom); a site
@@ -31,7 +34,7 @@ function build() {
     <div class="wr-stage">
       <div class="wr-rays" aria-hidden="true"></div>
       <div class="wr-turn" role="img" tabindex="0"></div>
-      <p class="wr-hint" aria-hidden="true">끌어서 돌려 보기</p>
+      <p class="wr-hint" aria-hidden="true"><span class="wr-h-turn">끌어서 돌려 보기</span><span class="wr-h-skip">블록을 쌓는 중 · 누르면 건너뜁니다</span></p>
       <p class="wr-status" role="status"></p>
     </div>
     <div class="wr-card">
@@ -65,11 +68,40 @@ function build() {
   });
 }
 
+// point the stage at a sprite sheet (sets the picture once) and at frame f of it
+function paint(el, sheet, f) {
+  const rows = Math.ceil(sheet.frames / sheet.cols);
+  if (el.dataset.sheet !== sheet.url) {
+    el.dataset.sheet = sheet.url;
+    el.style.backgroundImage = `url("${sheet.url}")`; el.style.backgroundSize = `${sheet.cols * 100}% ${rows * 100}%`;
+  }
+  const c = f % sheet.cols, r = Math.floor(f / sheet.cols);
+  el.style.backgroundPosition = `${sheet.cols > 1 ? (c / (sheet.cols - 1)) * 100 : 0}% ${rows > 1 ? (r / (rows - 1)) * 100 : 0}%`;
+}
 function show(f) {
-  const s = cur.sheet, n = s.frames;
+  const n = cur.sheet.frames;
   cur.frame = ((f % n) + n) % n;
-  const c = cur.frame % s.cols, r = Math.floor(cur.frame / s.cols), rows = Math.ceil(n / s.cols);
-  cur.turn.style.backgroundPosition = `${s.cols > 1 ? (c / (s.cols - 1)) * 100 : 0}% ${rows > 1 ? (r / (rows - 1)) * 100 : 0}%`;
+  paint(cur.turn, cur.sheet, cur.frame);
+}
+const decode = (url) => { const img = new Image(); img.decoding = "async"; img.src = url; return img.decode().then(() => true, () => false); };
+
+// 쌓아 올리기: play the build sheet once (blocks tumble in and stack, then the model rises through them). Its last
+// frame is the turntable's first view, so the turntable takes over without a jump. A tap or a key skips it.
+function playBuild(me, sheet) {
+  return new Promise((done) => {
+    let f = 0, last = 0, over = false;
+    const finish = () => { if (over) return; over = true; cancelAnimationFrame(me.raf); me.turn.removeEventListener("pointerdown", finish); dlg.removeEventListener("keydown", finish); dlg.classList.remove("is-building"); done(); };
+    me.turn.addEventListener("pointerdown", finish); dlg.addEventListener("keydown", finish);
+    dlg.classList.add("is-building");
+    paint(me.turn, sheet, 0);
+    const tick = (t) => {
+      if (!me.alive || cur !== me) return finish();
+      if (!last) last = t;
+      if (t - last >= 95) { last = t; if (++f >= sheet.frames) return finish(); paint(me.turn, sheet, f); }
+      me.raf = requestAnimationFrame(tick);
+    };
+    me.raf = requestAnimationFrame(tick);
+  });
 }
 
 function stop() {
@@ -92,8 +124,8 @@ export async function openWonder(w) {
   dlg.querySelector(".wr-where").textContent = w.anchor ? `지도 표시 위치: ${w.anchor}` : "";
   dlg.querySelector(".wr-live").hidden = !slug;
   turn.setAttribute("aria-label", `${w.name} 모형`);
-  turn.style.backgroundImage = ""; status.textContent = slug ? "모형을 불러오는 중…" : "이 유산의 모형은 아직 없습니다.";
-  dlg.classList.remove("is-ready");
+  turn.style.backgroundImage = ""; delete turn.dataset.sheet; status.textContent = slug ? "모형을 불러오는 중…" : "이 유산의 모형은 아직 없습니다.";
+  dlg.classList.remove("is-ready", "is-built", "is-building");
   if (!dlg.open) dlg.showModal();
   dlg.querySelector(".wr-name").focus({ preventScroll: true });
   if (!slug) return;
@@ -101,14 +133,24 @@ export async function openWonder(w) {
   if (cur !== me) return;
   if (!entry) return goLive(me);
   const url = new URL("../" + entry.file, import.meta.url).href;
-  const img = new Image(); img.decoding = "async"; img.src = url;
-  try { await img.decode(); } catch { if (cur === me) goLive(me); return; }
+  const turnP = decode(url); // starts the download now, alongside the build sheet
+  const b = !reduce() && m.build?.sites?.[slug];
+  if (b) {
+    const burl = new URL("../" + b.file, import.meta.url).href;
+    if (await decode(burl)) {
+      if (cur !== me) return;
+      status.textContent = "";
+      await playBuild(me, { url: burl, frames: m.build.frames, cols: m.build.cols });
+      if (cur !== me) return;
+      dlg.classList.add("is-built");
+    }
+  }
+  if (!(await turnP)) { if (cur === me) goLive(me); return; }
   if (cur !== me) return;
-  me.sheet = { frames: m.frames, cols: m.cols };
-  const rows = Math.ceil(m.frames / m.cols);
-  turn.style.backgroundImage = `url("${url}")`; turn.style.backgroundSize = `${m.cols * 100}% ${rows * 100}%`;
+  me.sheet = { url, frames: m.frames, cols: m.cols };
   show(0); status.textContent = ""; dlg.classList.add("is-ready");
   if (reduce()) return;
+  if (b) me.idle = performance.now() + 1200; // let the finished model stand a moment before it turns
   let last = 0;
   const tick = (t) => {
     if (!me.alive || me.live) return;
