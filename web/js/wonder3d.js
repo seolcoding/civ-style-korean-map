@@ -112,13 +112,13 @@ function stop() {
 }
 
 export async function openWonder(w) {
-  const { SLUG } = await import("./wondermodels.js").catch(() => ({ SLUG: {} })); // small; three.js itself is not loaded here
+  const { SLUG, LANDMARK_SLUG } = await import("./wondermodels.js").catch(() => ({ SLUG: {}, LANDMARK_SLUG: {} })); // small; three.js itself is not loaded here
   if (!dlg) build();
   stop();
-  const slug = SLUG[w.name];
+  const slug = SLUG[w.name] || LANDMARK_SLUG?.[w.name]; // a 세계유산, or a landmark with a model (w.eyebrow set)
   const turn = dlg.querySelector(".wr-turn"), status = dlg.querySelector(".wr-status");
   cur = { w, slug, turn, frame: 0, idle: 0, alive: true, raf: 0 };
-  dlg.querySelector(".wr-eyebrow").textContent = `유네스코 세계유산 · ${w.year}년 등재`;
+  dlg.querySelector(".wr-eyebrow").textContent = w.eyebrow ?? `유네스코 세계유산 · ${w.year}년 등재`;
   dlg.querySelector(".wr-name").textContent = w.name;
   dlg.querySelector(".wr-blurb").textContent = w.blurb || "";
   dlg.querySelector(".wr-where").textContent = w.anchor ? `지도 표시 위치: ${w.anchor}` : "";

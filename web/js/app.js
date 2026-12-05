@@ -801,6 +801,8 @@ export async function main() {
       const b = bannerAt(mx, my);
       const wonder = !b && iconAt(mx, my)?.wonder;
       if (wonder) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(wonder)); drag = null; return; } // 세계유산: its 3D reveal (wonder3d.js)
+      const lmh = !b && iconAt(mx, my)?.lm;
+      if (lmh && LMK?.hasModel(lmh)) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(LMK.reveal(lmh))); drag = null; return; } // a modelled landmark: the same 3D reveal
       if (!b && iconAt(mx, my)?.dokdo) { hint?.dismiss(); hideTip(); openDokdo(); drag = null; return; } // 독도: its feature page (dokdo.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
@@ -1164,7 +1166,11 @@ export async function main() {
     panel.querySelector("#sec-dong")?.insertAdjacentHTML("beforebegin", LMK.citySection(c.id));
     const lms = panel.querySelector("#sec-landmarks");
     if (!lms) return;
-    lms.onclick = (e) => { const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y); };
+    lms.onclick = (e) => {
+      const m3 = e.target.closest("[data-lm3d]"), x3 = m3 && LMK.byId(m3.dataset.lm3d);
+      if (x3) { need("wonder3d").then((m) => m.openWonder(LMK.reveal(x3))); return; } // its 3D reveal (wonder3d.js)
+      const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y);
+    };
     const nav = panel.querySelector(".cp-nav");
     if (nav && !nav.querySelector('[data-to="sec-landmarks"]')) nav.querySelector('[data-to="sec-similar"]')?.insertAdjacentHTML("afterend", `<button type="button" data-to="sec-landmarks">명소</button>`);
   }
