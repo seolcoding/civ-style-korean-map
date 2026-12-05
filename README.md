@@ -22,6 +22,11 @@ Andrej Karpathy 의 [usaciv](https://karpathy.ai/usaciv/) (미국 공공데이�
 | 추천 장면 | 위쪽 **장면** 메뉴: 서울 아파트값, 강남 통근권, 시도 출산율, 반도체 도시 등 |
 | 공유 | 🔗 링크 복사, 카드 이미지(9:16 스토리, 4:5 피드) 저장. 받은 사람은 같은 화면을 봅니다 |
 | 더 보기 | 조언자(지역별 해설), 도시 일람(230개 시군구를 표와 산점도로) |
+| 지도 도우미 | 위쪽 **도우미**: 지금 보는 지도를 바탕으로 학년 눈높이에 맞춰 AI(xAI Grok)가 답합니다 |
+
+| 도시 뷰 (디오라마) | 세계유산 3D | 해양수도 부산 |
+| --- | --- | --- |
+| ![도시 뷰](docs/media/cityview.png) | ![세계유산 3D](docs/media/wonder3d.png) | ![부산](docs/media/busan.png) |
 
 | 도시 패널 | 시간 여행 |
 | --- | --- |
@@ -73,7 +78,7 @@ python3 -m http.server 8765
 cd tests
 npm ci
 npx playwright install chromium
-npx playwright test            # web/ 를 포트 8799 로 띄워서 약 110개 테스트
+npx playwright test            # web/ 를 포트 8799 로 띄워서 약 250개 테스트
 CIV_URL=https://kankan-korea.pages.dev npx playwright test   # 배포된 사이트 점검
 ```
 
