@@ -93,6 +93,7 @@ function start(me, G, L) {
   const renderer = new THREE.WebGLRenderer({ antialias: !small, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.localClippingEnabled = true;
   renderer.domElement.className = "r3-canvas";
   stage.prepend(renderer.domElement);
 
@@ -117,6 +118,9 @@ function start(me, G, L) {
     const mesh = new THREE.Mesh(g, m); ground.add(mesh); return mesh;
   };
   const [x0, y0, x1, y1] = G.extent, pad = 6000;
+  // the buildings are cut at the ground's edges, so the place stands as one model on the sea
+  const clip = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), y1), new THREE.Plane(new THREE.Vector3(0, 0, -1), -y0)];
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + pad * 2, y1 - y0 + pad * 2), mat(COL.sea, 0));
   sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, -3, -(y0 + y1) / 2); ground.add(sea);
   // land as a slab with its coast walls showing, like the map's raised city
@@ -165,7 +169,7 @@ function start(me, G, L) {
   let loaded = 0, failed = 0, firstAt = 0;
   tiles.addEventListener("load-model", ({ scene: s }) => {
     loaded++; firstAt ||= performance.now();
-    s.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { m.fog = true; }); } });
+    s.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { m.fog = true; m.clippingPlanes = clip; }); } });
   });
   tiles.addEventListener("load-error", (e) => { failed++; if (failed < 4) console.warn("vworld tile", e.url || "", e.error?.message || e.error); });
 
