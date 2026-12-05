@@ -1,19 +1,22 @@
 // @smoke — run against a deployed site right after each deploy (ci.yml "배포 후 스모크 테스트"):
 //   CIV_URL=https://kankan-korea.pages.dev CIV_BUILD=<hash> npx playwright test --grep @smoke
 // Excluded from the normal run (playwright.config.js grepInvert). Reads only; no network mocks.
-const { test, expect } = require("../fixtures");
+const { test, expect, wholeCountry } = require("../fixtures");
 const BASE = process.env.CIV_URL, BUILD = process.env.CIV_BUILD;
 
 test.describe("@smoke 운영 사이트", () => {
   test.skip(!BASE, "CIV_URL 이 없으면 건너뜀");
 
-  test("@smoke 첫 화면: 새 빌드, 콘솔 오류 없음, 서울·부산 이름표", async ({ page, errors }) => {
+  test("@smoke 첫 화면: 새 빌드, 콘솔 오류 없음, 부산 이름표 (전체 보기: 서울·부산)", async ({ page, errors }) => {
     await page.goto("/?smoke=1");
     await page.waitForFunction(() => window.__app && !document.getElementById("loading"), null, { timeout: 30_000 });
     if (BUILD) expect(await page.evaluate(() => document.documentElement.dataset.build)).toBe(BUILD);
     await page.waitForLoadState("networkidle"); await page.waitForTimeout(800);
-    const names = await page.evaluate(() => window.__app.placer.boxes.filter((b) => b.kind === "banner").map((b) => b.name));
-    expect(names).toEqual(expect.arrayContaining(["서울", "부산"]));
+    const banners = () => page.evaluate(() => window.__app.placer.boxes.filter((b) => b.kind === "banner").map((b) => b.name));
+    // the first screen is 부산 (world.js homeCamera); 전체 보기 names the big cities
+    expect((await banners()).filter((n) => n.startsWith("부산")).length).toBeGreaterThan(0);
+    await wholeCountry(page);
+    expect(await banners()).toEqual(expect.arrayContaining(["서울", "부산"]));
     expect(await page.evaluate(() => window.__app.cities.length)).toBeGreaterThan(200);
   });
 
