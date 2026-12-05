@@ -45,7 +45,7 @@ const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
   logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
-  wonder3d: () => import("./wonder3d.js"), dokdo: () => import("./dokdo.js"), busan: () => import("./busan.js"),
+  wonder3d: () => import("./wonder3d.js"), real3d: () => import("./real3d.js"), dokdo: () => import("./dokdo.js"), busan: () => import("./busan.js"),
 };
 // 독도's feature page (dokdo.js) plays music; the AudioContext is made here, inside the click, so every browser lets it sound
 const openDokdo = () => {
@@ -55,6 +55,8 @@ const openDokdo = () => {
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
+// 실사 3D spots (real3d.js, data/real3d/<spot>.json): 시군구 id → spot
+const REAL3D = { 26350: "haeundae" };
 const SURROUND_LAND = "#3d5049"; // neighbouring land without data: between sea and terrain, deliberately quiet
 const $ = (s) => document.querySelector(s);
 
@@ -940,6 +942,7 @@ export async function main() {
     flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
   const quiz = initQuiz({ cities, provName: (c) => provById[c.province].short, flyTo: (c) => flyTo(c), site: SITE, button: $("#btn-quiz") });
   if (location.hash === "#quiz") quiz.open(); // the link a shared score carries
+  { const m = /^#real3d=(\w+)$/.exec(location.hash); if (m && Object.values(REAL3D).includes(m[1])) need("real3d").then((r) => r.openReal3d(m[1])).catch((e) => console.error(e)); }
   // 스튜디오 (studio.js): the owner's card-news and short-video maker. Linked from nowhere and fetched only for
   // #studio=<key> (or #studio on a browser that was unlocked once), so visitors never load it.
   if (/^#studio(=|$)/.test(location.hash)) { const h = location.hash; import("./studio.js").then((m) => m.openStudio(h)).catch((e) => console.error(e)); }
@@ -1029,6 +1032,7 @@ export async function main() {
     };
     addLandmarks(c);
     addBusan(c);
+    addReal3d(c);
     const NAV = [["sec-busan", "해양수도"], ["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
@@ -1176,6 +1180,16 @@ export async function main() {
     wireBusan();
     const nav = panel.querySelector(".cp-nav");
     if (nav?.children.length && !nav.querySelector('[data-to="sec-busan"]')) nav.insertAdjacentHTML("afterbegin", `<button type="button" data-to="sec-busan">해양수도</button>`);
+  }
+  // 실사 3D (real3d.js): a 시군구 with a spot gets a button that opens its real buildings (브이월드 3D Tiles)
+  function addReal3d(c) {
+    const spot = REAL3D[c.id], acts = panel.querySelector(".cp-actions");
+    if (!spot || !acts || acts.querySelector("[data-real3d]")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ghost r3-btn"; b.dataset.real3d = spot; b.title = "브이월드 실사 3D 건물로 보기";
+    b.innerHTML = `${lucide("rotate-3d")}실사 3D`;
+    b.onclick = () => need("real3d").then((m) => m.openReal3d(spot)).catch((e) => console.error(e));
+    acts.prepend(b);
   }
   function wireBusan() {
     const sec = panel.querySelector("#sec-busan");

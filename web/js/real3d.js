@@ -1,0 +1,252 @@
+// 실사 3D: a full-screen view of one place in real 3D buildings. The buildings stream from 브이월드 (국토교통부 공간정보
+// 오픈플랫폼) as OGC 3D Tiles — cdn.vworld.kr/TDServer/services/map4/LoDALL.json, b3dm tiles whose glTF is Draco
+// meshes with KTX2 (Basis) photo textures, unlit — through 3d-tiles-renderer (web/vendor/tiles-*.module.min.js,
+// tools/vendor_tiles.sh). The tiles need no key and answer any origin (Access-Control-Allow-Origin: *), but they hold
+// buildings only: no ground and no sea. So the place's ground — land, beach, green, inland water, roads, piers — comes
+// from data/real3d/<spot>.json (scripts/real3d.py, OpenStreetMap) and is drawn flat under them.
+//
+// Nothing here loads until the button is pressed (three.js 0.7 MB, the tiles bundle 0.2 MB, Draco and Basis decoders
+// 0.9 MB, then the tiles themselves), and a phone gets a lower resolution and a looser detail target.
+//
+// Coordinates: three's +X is east, +Y up, -Z north, metres from the spot's origin (the ground file's x east, y north
+// → (x, 0, -y)). ReorientationPlugin puts the tileset's origin point at (0, 0, 0) with the same axes.
+import { lucide } from "./icons.js";
+
+const V = (p) => new URL(`../vendor/${p}`, import.meta.url).href;
+const TILESET = "https://cdn.vworld.kr/TDServer/services/map4/LoDALL.json";
+// the buildings' base sits this far above the ellipsoid here (geoid + ground), so the tiles are lowered by it
+const BASE_HEIGHT = { haeundae: 26 };
+const COL = {
+  sky: 0xc9dde8, fog: 0xc9dde8, sea: 0x2c6e98, seaDeep: 0x24597c, land: 0xd9d0bb, side: 0x9c8f74, green: 0x8fb27a,
+  beach: 0xf0dfae, water: 0x4d8fb8, pitch: 0x7fae6a, road: [0xf6f2ea, 0xfbf8f2, 0xfff6d8, 0xffe7a3], rail: 0x7d7a74, pier: 0xc8c2b4,
+};
+const ROAD_W = [3, 6, 10, 15, 4]; // m, by class (0 footway/service … 3 trunk, 4 rail)
+
+let dlg = null, cur = null, libs = null;
+const phone = () => matchMedia("(max-width: 760px), (pointer: coarse)").matches;
+const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function loadLibs() {
+  return (libs ||= Promise.all([import(V("three-0.170.0.module.min.js")), import(V("tiles-0.5.4.module.min.js"))])
+    .then(([THREE, T]) => ({ THREE, ...T })));
+}
+
+function build() {
+  dlg = document.createElement("dialog");
+  dlg.id = "real3d-dialog"; dlg.className = "real3d"; dlg.setAttribute("aria-labelledby", "r3-name");
+  dlg.innerHTML = `
+    <div class="r3-stage" role="img" aria-label="실사 3D 건물 화면">
+      <div class="r3-labels" aria-hidden="true"></div>
+    </div>
+    <header class="r3-head">
+      <div>
+        <p class="r3-eyebrow">실사 3D · 브이월드 3D 건물</p>
+        <h2 id="r3-name" class="r3-name" tabindex="-1"></h2>
+      </div>
+      <form method="dialog"><button class="r3-close" aria-label="닫기">${lucide("x", "currentColor")}<span>닫기</span></button></form>
+    </header>
+    <nav class="r3-views" aria-label="바라볼 곳"></nav>
+    <p class="r3-status" role="status"></p>
+    <p class="r3-hint" aria-hidden="true"></p>
+    <footer class="r3-credit"></footer>`;
+  document.body.append(dlg);
+  dlg.addEventListener("close", stop);
+  dlg.querySelector(".r3-hint").textContent = phone() ? "한 손가락으로 옮기고, 두 손가락으로 돌리고 확대" : "끌어서 옮기기 · 오른쪽 버튼(또는 Ctrl)으로 돌리기 · 휠로 확대";
+  return dlg;
+}
+
+export async function openReal3d(spot) {
+  if (!dlg) build();
+  stop();
+  const status = dlg.querySelector(".r3-status");
+  dlg.querySelector(".r3-name").textContent = "";
+  dlg.querySelector(".r3-views").innerHTML = "";
+  dlg.querySelector(".r3-credit").textContent = "";
+  status.textContent = "실사 3D를 준비하는 중…";
+  if (!dlg.open) dlg.showModal();
+  const me = (cur = { spot, alive: true });
+  let G, L;
+  try {
+    [G, L] = await Promise.all([fetch(new URL(`../data/real3d/${spot}.json`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), loadLibs()]);
+  } catch (e) {
+    console.error(e);
+    if (me === cur) status.textContent = "실사 3D를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.";
+    return;
+  }
+  if (me !== cur || !dlg.open) return;
+  dlg.querySelector(".r3-name").textContent = `${G.name} 실사 3D`;
+  dlg.querySelector(".r3-credit").innerHTML = `<span>${G.attribution.buildings}</span><span>${G.attribution.ground.replace("OpenStreetMap", '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>')}</span>`;
+  try { start(me, G, L); } catch (e) { console.error(e); status.textContent = "이 기기에서는 3D 화면을 열 수 없어요 (WebGL)."; }
+}
+
+function stop() {
+  if (!cur) return;
+  cur.alive = false;
+  cur.dispose?.();
+  cur = null;
+}
+
+function start(me, G, L) {
+  const { THREE } = L;
+  const stage = dlg.querySelector(".r3-stage"), status = dlg.querySelector(".r3-status"), labelsEl = dlg.querySelector(".r3-labels");
+  const small = phone();
+  const renderer = new THREE.WebGLRenderer({ antialias: !small, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.className = "r3-canvas";
+  stage.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(COL.sky);
+  scene.fog = new THREE.Fog(COL.fog, 3500, 9000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f78, 2.2));
+  const sun = new THREE.DirectionalLight(0xfff3dc, 1.2); sun.position.set(-1, 2, 1.2); scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(42, 1, 8, 9500);
+
+  // ── ground ──
+  const ground = new THREE.Group(); scene.add(ground);
+  const mat = (color, o, extra = {}) => new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o * 4, ...extra });
+  const shapes = (polys) => polys.map((rings) => {
+    const s = new THREE.Shape(rings[0].map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const h of rings.slice(1)) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+    return s;
+  });
+  const flat = (polys, m, y = 0) => {
+    if (!polys?.length) return;
+    const g = new THREE.ShapeGeometry(shapes(polys)); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
+    const mesh = new THREE.Mesh(g, m); ground.add(mesh); return mesh;
+  };
+  const [x0, y0, x1, y1] = G.extent, pad = 6000;
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + pad * 2, y1 - y0 + pad * 2), mat(COL.sea, 0));
+  sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, -3, -(y0 + y1) / 2); ground.add(sea);
+  // land as a slab with its coast walls showing, like the map's raised city
+  const landG = new THREE.ExtrudeGeometry(shapes(G.land), { depth: 3, bevelEnabled: false });
+  landG.rotateX(-Math.PI / 2); // extruded along +z → up after the turn; the top face ends at y = 3 → shift down
+  landG.translate(0, -3, 0);
+  ground.add(new THREE.Mesh(landG, [mat(COL.land, 1), mat(COL.side, 1)]));
+  flat(G.green, mat(COL.green, 2), 0.05);
+  flat(G.pitch, mat(COL.pitch, 3), 0.05);
+  flat(G.beach, mat(COL.beach, 2), 0.05);
+  flat(G.water, mat(COL.water, 3), 0.05);
+  // roads and piers: one ribbon mesh per colour
+  const ribbons = (lines, width) => {
+    const pos = [];
+    for (const { p, w } of lines) {
+      const h = (w ?? width) / 2;
+      for (let i = 0; i < p.length - 1; i++) {
+        const [ax, ay] = p[i], [bx, by] = p[i + 1], dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1, nx = (-dy / d) * h, ny = (dx / d) * h;
+        const A = [ax + nx, 0, -(ay + ny)], B = [ax - nx, 0, -(ay - ny)], C = [bx + nx, 0, -(by + ny)], D = [bx - nx, 0, -(by - ny)];
+        pos.push(...A, ...B, ...C, ...C, ...B, ...D);
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    return g;
+  };
+  for (let c = 0; c <= 4; c++) {
+    const ls = G.roads.filter((r) => r.c === c).map((r) => ({ p: r.p, w: ROAD_W[c] }));
+    if (ls.length) ground.add(new THREE.Mesh(ribbons(ls), mat(c === 4 ? COL.rail : COL.road[c], 4 + c, { side: THREE.DoubleSide })));
+  }
+  if (G.piers?.length) ground.add(new THREE.Mesh(ribbons(G.piers.map((p) => ({ p })), 6), mat(COL.pier, 4, { side: THREE.DoubleSide })));
+  ground.position.y = 0.2;
+
+  // ── buildings: 브이월드 3D Tiles ──
+  const tiles = new L.TilesRenderer(TILESET);
+  tiles.errorTarget = small ? 24 : 10;
+  tiles.maxDepth = 30;
+  if (tiles.lruCache) { tiles.lruCache.minSize = small ? 300 : 600; tiles.lruCache.maxSize = small ? 500 : 1000; tiles.lruCache.maxBytesSize = (small ? 160 : 400) * 2 ** 20; }
+  const draco = new L.DRACOLoader().setDecoderPath(V("draco/"));
+  const ktx2 = new L.KTX2Loader().setTranscoderPath(V("basis/")).detectSupport(renderer);
+  tiles.registerPlugin(new L.GLTFExtensionsPlugin({ dracoLoader: draco, ktxLoader: ktx2, autoDispose: false }));
+  tiles.registerPlugin(new L.ReorientationPlugin({ lat: (G.origin.lat * Math.PI) / 180, lon: (G.origin.lon * Math.PI) / 180, height: BASE_HEIGHT[G.spot] ?? 0, azimuth: Math.PI, recenter: true }));
+  if (!reduce()) tiles.registerPlugin(new L.TilesFadePlugin());
+  tiles.setCamera(camera);
+  scene.add(tiles.group);
+  let loaded = 0, failed = 0, firstAt = 0;
+  tiles.addEventListener("load-model", ({ scene: s }) => {
+    loaded++; firstAt ||= performance.now();
+    s.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { m.fog = true; }); } });
+  });
+  tiles.addEventListener("load-error", (e) => { failed++; if (failed < 4) console.warn("vworld tile", e.url || "", e.error?.message || e.error); });
+
+  // ── camera and controls ──
+  const controls = new L.MapControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = false;
+  controls.minDistance = 120; controls.maxDistance = 6000; controls.maxPolarAngle = (80 * Math.PI) / 180;
+  controls.zoomToCursor = true;
+  const setView = (v, fly) => {
+    const az = (v.azimuth * Math.PI) / 180, tilt = (v.tilt * Math.PI) / 180, d = v.distance;
+    const t = new THREE.Vector3(v.target[0], 0, -v.target[2] || 0);
+    // azimuth: compass bearing the camera looks along (0 = north); tilt: from straight down
+    const p = new THREE.Vector3(t.x - Math.sin(az) * Math.sin(tilt) * d, Math.cos(tilt) * d, t.z + Math.cos(az) * Math.sin(tilt) * d);
+    if (!fly || reduce()) { camera.position.copy(p); controls.target.copy(t); controls.update(); return; }
+    const p0 = camera.position.clone(), t0 = controls.target.clone(), s = performance.now();
+    me.fly = (now) => {
+      const k = Math.min(1, (now - s) / 1400), e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+      camera.position.lerpVectors(p0, p, e); controls.target.lerpVectors(t0, t, e);
+      if (k >= 1) me.fly = null;
+    };
+  };
+  setView(G.view);
+  controls.addEventListener("start", () => { me.fly = null; dlg.querySelector(".r3-hint").classList.add("gone"); });
+  // keep the target over the place
+  const clampTarget = () => {
+    const t = controls.target, m = 400;
+    t.x = Math.min(x1 + m, Math.max(x0 - m, t.x)); t.z = Math.min(-y0 + m, Math.max(-y1 - m, t.z)); t.y = 0;
+  };
+
+  // ── preset views from the labels ──
+  const views = [{ name: G.name, view: G.view }, ...(G.labels || []).filter((l) => l.view).map((l) => ({ name: l.name, view: l.view }))];
+  const nav = dlg.querySelector(".r3-views");
+  nav.innerHTML = views.map((v, i) => `<button type="button" data-v="${i}"${i ? "" : ' aria-pressed="true"'}>${v.name}</button>`).join("");
+  nav.onclick = (e) => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    nav.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    setView(views[+b.dataset.v].view, true);
+  };
+
+  // ── place names over the scene ──
+  labelsEl.innerHTML = (G.labels || []).map((l) => `<span class="r3-label k-${l.kind}">${l.name}</span>`).join("");
+  const labelEls = [...labelsEl.children], lv = new THREE.Vector3();
+  const LABEL_Y = { tower: 420, hill: 60, bridge: 70 };
+
+  // ── loop ──
+  let w = 0, h = 0, raf = 0;
+  const size = () => {
+    const r = stage.getBoundingClientRect();
+    if (r.width === w && r.height === h) return;
+    w = r.width; h = r.height;
+    renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+    tiles.setResolutionFromRenderer(camera, renderer);
+  };
+  const frame = (now) => {
+    if (!me.alive) return;
+    raf = requestAnimationFrame(frame);
+    if (document.hidden) return;
+    size();
+    me.fly?.(now);
+    controls.update(); clampTarget();
+    camera.updateMatrixWorld();
+    tiles.update();
+    renderer.render(scene, camera);
+    (G.labels || []).forEach((l, i) => {
+      const el = labelEls[i], far = camera.position.distanceTo(lv.set(l.x, 0, -l.y)) > 5200;
+      lv.set(l.x, LABEL_Y[l.kind] ?? 30, -l.y).project(camera);
+      el.style.opacity = !far && lv.z < 1 && Math.abs(lv.x) < 1.05 && Math.abs(lv.y) < 1.05 ? "1" : "0";
+      el.style.transform = `translate(${((lv.x + 1) / 2) * w}px, ${((1 - lv.y) / 2) * h}px) translate(-50%, -100%)`;
+    });
+    const busy = tiles.loadProgress < 1;
+    status.textContent = failed && !loaded ? "브이월드 건물을 불러오지 못했어요 (바닥만 보여요)." : busy ? `건물 불러오는 중… ${Math.round(tiles.loadProgress * 100)}%` : "";
+    status.classList.toggle("busy", busy);
+  };
+  raf = requestAnimationFrame(frame);
+  me.dispose = () => {
+    cancelAnimationFrame(raf);
+    controls.dispose(); tiles.dispose(); draco.dispose(); ktx2.dispose();
+    ground.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); });
+    renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove();
+    labelsEl.innerHTML = "";
+  };
+  // for tests and the curious: window.__real3d
+  window.__real3d = { get loaded() { return loaded; }, get failed() { return failed; }, get progress() { return tiles.loadProgress; }, camera, controls, tiles, scene, setView };
+  dlg.querySelector(".r3-name").focus({ preventScroll: true });
+}
