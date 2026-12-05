@@ -556,6 +556,41 @@ const SITES = {
     for (const [x, z, r] of [[-6.2, 3.6, 0.6], [6.4, 3.2, 1.4], [-6.6, -2.8, 2.4], [6.1, -3.4, 0.3]]) K.place(K.group(K.box(0.7, 0.32, 0.36, r > 1 ? "#d24a3a" : "#3f6fb0"), K.box(0.5, 0.18, 0.32, "#2a2e33", 0.02, 0.32)), x, z, { rot: r }); // cars
     return { el: 0.46, ty: 1.2, dist: 30 };
   },
+  // 경복궁: 광화문 (three arches) at the front, 흥례문, the cloister round 근정전 on its two-tier stone terrace, 경회루
+  // standing in its pond to the west, and 북악산 rising behind
+  gyeongbok(K) {
+    const pond = (x, z) => Math.abs(x + 5.2) < 1.7 && Math.abs(z + 0.6) < 1.5;
+    const h = (x, z) => 0.03 * noise2(x, z) + smooth(-5, -9.5, z) * (2.6 + 0.8 * noise2(x * 0.4, z * 0.4)) + bump(x, z, 1, -9, 3.2, 1.6) - (pond(x, z) ? 0.5 : 0);
+    K.terrain(h, { water: -0.3, color: (x, y, z) => (Math.abs(x) < 3.6 && z > -4.6 && z < 6.4 && y < 0.3 && !pond(x, z) ? (Math.abs(x) < 0.45 ? "#c9c0ab" : "#d9cfb6") : null) });
+    // 광화문: a long granite platform with three arches and a two-storey pavilion
+    const GH = K.group(K.box(3.4, 1.0, 1.3, COL.granite));
+    for (const ax of [-0.9, 0, 0.9]) { const a = K.mesh(new K.THREE.CylinderGeometry(0.26, 0.26, 1.32, 10, 1, false, 0, Math.PI), COL.dark); a.rotation.x = Math.PI / 2; a.rotation.z = Math.PI / 2; a.position.set(ax, 0.52, 0); GH.add(a); GH.add(K.box(0.52, 0.52, 1.32, COL.dark, ax, 0, 0)); }
+    const gp = K.hall({ w: 2.7, d: 1.0, col: 0.5, roofH: 0.5, base: 0, tiers: 2, over: 0.35 }); gp.position.y = 1.0; GH.add(gp);
+    K.place(GH, 0, 6.3, { y: 0 });
+    K.wall([[-1.7, 6.3], [-4.6, 6.3]], { h: 0.55, t: 0.3, merlon: false, c: "#d8b7a0" }); K.wall([[1.7, 6.3], [4.6, 6.3]], { h: 0.55, t: 0.3, merlon: false, c: "#d8b7a0" });
+    // 흥례문
+    K.place(K.hall({ w: 2.2, d: 0.9, col: 0.55, roofH: 0.48, base: 0.18 }), 0, 3.4, { y: 0 });
+    // 근정전 courtyard: a cloister (회랑) of open halls on four sides
+    K.place(K.hall({ w: 7, d: 0.55, col: 0.45, roofH: 0.32, base: 0.06, over: 0.2, open: true }), 0, 1.9, { y: 0 });
+    K.place(K.hall({ w: 7, d: 0.55, col: 0.45, roofH: 0.32, base: 0.06, over: 0.2, open: true }), 0, -4.3, { y: 0 });
+    for (const sx of [-1, 1]) K.place(K.hall({ w: 0.55, d: 6.2, col: 0.45, roofH: 0.32, base: 0.06, over: 0.2, open: true }), sx * 3.5, -1.2, { y: 0 });
+    // 근정전: two-tier stone terrace (월대) with stairs, the great two-storey hall
+    K.place(K.box(4.2, 0.22, 3.2, COL.granite), 0, -1.5, { y: 0 }); K.place(K.box(3.4, 0.22, 2.5, COL.granite), 0, -1.6, { y: 0.22 });
+    K.place(K.box(0.6, 0.44, 0.7, COL.graniteDk), 0, 0.1, { y: 0 });
+    K.place(K.hall({ w: 2.8, d: 1.6, col: 0.85, roofH: 0.7, base: 0.12, tiers: 2, over: 0.45 }), 0, -1.8, { y: 0.44 });
+    for (let x = -1.3; x <= 1.31; x += 0.65) K.place(K.box(0.08, 0.12, 0.08, COL.graniteDk), x, 0.05, { y: 0.22 }); // 품계석
+    // 사정전 and 강녕전 behind
+    K.place(K.hall({ w: 2.4, d: 1.1, col: 0.55, roofH: 0.5, base: 0.15 }), 0, -5.6, { y: K.at(0, -5.6) });
+    K.place(K.hall({ w: 2.8, d: 1.2, col: 0.55, roofH: 0.5, base: 0.15, hip: false }), 0, -7.1, { y: K.at(0, -7.1) });
+    // 경회루: a wide pavilion on stone pillars in the pond
+    const KH = K.group(); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) KH.add(K.box(0.12, 0.7, 0.12, COL.granite, -1.05 + i * 0.42, 0, -0.6 + j * 0.4));
+    const kp = K.hall({ w: 2.3, d: 1.4, col: 0.42, roofH: 0.55, base: 0, open: true, over: 0.4 }); kp.position.y = 0.7; KH.add(kp);
+    K.place(KH, -5.2, -0.6, { y: -0.4 });
+    K.place(K.box(0.35, 0.06, 1.0, COL.granite), -3.4, -0.6, { y: -0.05 }); // its bridge
+    K.scatter(60, 6.5, 10, () => K.pine(0.85), { minY: 0.8 });
+    K.scatter(22, 4, 9.5, () => K.leafy(0.7, K.autumn()), { avoid: (x, z) => Math.abs(x) < 4 && z > -8 || pond(x, z) || z > 5.5, maxY: 0.9 });
+    return { el: 0.58, ty: 0.6 };
+  },
 };
 
 // every 세계유산 on the map (layers.json name) → its model
@@ -566,7 +601,7 @@ export const SLUG = {
   "한국의 서원": "seowon", "한국의 갯벌": "mudflat", "가야고분군": "gaya", "반구천의 암각화": "petroglyph",
 };
 // landmarks (landmarks.json name) that have a model; each is added with its build intro (wonderbuild.js BUILD)
-export const LANDMARK_SLUG = { "숭례문": "sungnyemun" };
+export const LANDMARK_SLUG = { "숭례문": "sungnyemun", "경복궁": "gyeongbok" };
 export const SLUGS = Object.keys(SITES);
 
 // lights, the model and a camera that orbits it. angle in radians around the y axis; el in radians above the horizon.

@@ -13,7 +13,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "
 const SHOW = { 1: 4.5, 2: 9, 3: 12 }, NAMES = 13;
 // landmarks with a 3D model and the stacking reveal (wondermodels.js LANDMARK_SLUG; the spec keeps the two in step).
 // Listed here so the map knows without loading the model code; the list grows one landmark at a time.
-export const MODELED = new Set(["숭례문"]);
+export const MODELED = new Set(["숭례문", "경복궁"]);
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 export function makeLandmarks(doc, cityName = () => "") {
