@@ -171,7 +171,6 @@ function start(me, G, L) {
   const ktx2 = new L.KTX2Loader().setTranscoderPath(dec + "basis/").detectSupport(renderer);
   tiles.registerPlugin(new L.GLTFExtensionsPlugin({ dracoLoader: draco, ktxLoader: ktx2, autoDispose: false }));
   tiles.registerPlugin(new L.ReorientationPlugin({ lat: (G.origin.lat * Math.PI) / 180, lon: (G.origin.lon * Math.PI) / 180, height: BASE_HEIGHT[G.spot] ?? 0, azimuth: Math.PI, recenter: true }));
-  if (!reduce()) tiles.registerPlugin(new L.TilesFadePlugin());
   tiles.setCamera(camera);
   scene.add(tiles.group);
   let loaded = 0, failed = 0, firstAt = 0;
