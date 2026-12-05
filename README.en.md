@@ -4,9 +4,15 @@
 
 Population, jobs, housing prices, fertility and commuting flows. Public data from Statistics Korea (KOSIS, SGIS), the Bank of Korea and other agencies is packed into **~40,000 one-kilometre hexagons**, so you can browse South Korea like a strategy-game map.
 
-Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt from scratch with Korean public data.
+Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt from scratch with Korean public data. Built and shipped solo in about a week (first commit 2026-11-30).
 
 ![demo](docs/media/demo.gif)
+
+> Full-quality video (48 s): [docs/media/demo.mp4](docs/media/demo.mp4)
+
+| City view (diorama) | World Heritage in 3D | Busan, the maritime capital |
+| --- | --- | --- |
+| ![City view](docs/media/cityview.png) | ![World Heritage 3D](docs/media/wonder3d.png) | ![Busan](docs/media/busan.png) |
 
 ## What you can do
 
@@ -17,6 +23,9 @@ Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt 
 | Change the metric | Pick a **lens** on the left: density, apartment prices, fertility, depopulation risk, commuting flows… |
 | Time travel | Time lenses add a year slider; ▶ plays it, "변화" shows change since the first year |
 | Share | Copy a link or save a 9:16 / 4:5 card; the recipient sees the same view |
+| City view | Open any district as a tilted diorama with its own landmarks, traffic and boats |
+| World Heritage | Click a heritage site to see a 3D model being built block by block, then turn it |
+| Ask the map | The **도우미** (map assistant) answers questions about what is on screen, at a chosen school-grade level, powered by **xAI Grok** (`grok-4.7`) |
 
 ## Data → game concepts
 
@@ -31,7 +40,9 @@ Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt 
 
 ## How it works
 
-No server-side computation. A Python pipeline (`scripts/`) turns public APIs into static files (`web/data/`); the browser draws them with plain Canvas 2D and no build step. First paint ~1 s, interactive ~3 s. About 110 Playwright tests cover data integrity, lenses, mobile and sharing.
+No server-side computation for the map. A Python pipeline (`scripts/`) turns public APIs into static files (`web/data/`); the browser draws them with plain Canvas 2D and no build step. First paint ~1 s, interactive ~3 s. About 250 Playwright tests cover data integrity, lenses, mobile and sharing, and every merge auto-deploys to Cloudflare Pages after the tests and a post-deploy smoke test.
+
+The only server code is the map assistant, a Cloudflare Pages Function (`functions/api/chat.js`) that sends the question plus a short text description of the current screen to the xAI Responses API (`store: false`). It turns on as soon as `XAI_API_KEY` is set; Claude is supported as a fallback.
 
 ```bash
 git clone https://github.com/seolcoding/civ-style-korean-map.git

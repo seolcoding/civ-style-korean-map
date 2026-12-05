@@ -85,6 +85,7 @@ test("학년 지도: 중학교와 고등학교는 하나로 묶여 있고, #g=h 
 });
 
 test("지도 도우미: without an endpoint it opens with questions to explore, and asks nothing of the network", async ({ page, errors }) => {
+  await page.route("**/site.json", async (route) => { const r = await route.fetch(); const j = await r.json(); route.fulfill({ json: { ...j, chat_endpoint: "" } }); });
   const calls = [];
   page.on("request", (r) => { if (r.url().includes("/api/chat")) calls.push(r.url()); });
   await page.addInitScript(() => localStorage.setItem("kankan.profile", JSON.stringify({ grade: 4 })));
@@ -102,7 +103,10 @@ test("지도 도우미: without an endpoint it opens with questions to explore, 
 test("지도 도우미: with an endpoint it sends the grade, the screen and the question, and shows the answer", async ({ page, errors }) => {
   let sent = null;
   await page.route("**/site.json", async (route) => { const r = await route.fetch(); const j = await r.json(); route.fulfill({ json: { ...j, chat_endpoint: "/api/chat" } }); });
-  await page.route("**/api/chat", (route) => { sent = route.request().postDataJSON(); route.fulfill({ json: { answer: "서울은 한강을 끼고 있어요." } }); });
+  await page.route("**/api/chat", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { ready: true, provider: "grok" } });
+    sent = route.request().postDataJSON(); route.fulfill({ json: { answer: "서울은 한강을 끼고 있어요.", provider: "grok" } });
+  });
   await page.addInitScript(() => localStorage.setItem("kankan.profile", JSON.stringify({ grade: 6 })));
   await openApp(page, "density");
   await page.click("#btn-chat");
@@ -113,4 +117,20 @@ test("지도 도우미: with an endpoint it sends the grade, the screen and the 
   expect(sent.grade).toBe("6");
   expect(sent.context).toContain("인구밀도");
   expect(sent.messages.at(-1)).toEqual({ role: "user", content: "서울은 왜 사람이 많아요?" });
+  await expect(d.locator(".ch-note")).toContainText("Grok");
+});
+
+test("지도 도우미: when the server has no API key yet, the sheet stays in explore-by-hand mode", async ({ page, errors }) => {
+  const posts = [];
+  await page.route("**/site.json", async (route) => { const r = await route.fetch(); const j = await r.json(); route.fulfill({ json: { ...j, chat_endpoint: "/api/chat" } }); });
+  await page.route("**/api/chat", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { ready: false, provider: null } });
+    posts.push(1); route.fulfill({ status: 503, json: { error: "not_configured" } });
+  });
+  await openApp(page);
+  await page.click("#btn-chat");
+  const d = page.locator("#chat-dialog");
+  await expect(d.locator(".ch-who")).toContainText("준비 중");
+  await expect(d.locator(".ch-form")).toBeHidden();
+  expect(posts).toEqual([]);
 });
