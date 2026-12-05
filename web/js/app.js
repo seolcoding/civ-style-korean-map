@@ -122,6 +122,7 @@ export async function main() {
   const cityOfOwner = (o) => (o >= 0 ? cityByIdx[cityIds[o]] : null);
 
   // unitPref: the 비교 단위 chosen by hand ("p" 시도, "c" 시군구, "h" 칸) or "auto" (by zoom)
+  let tour = null; // 틀어 두기 (tour.js), made on first use
   const state = { lens: "terrain", hover: -1, selected: null, province: null, showRoads: true, showLandmarks: true, scene: null, highlight: null, sceneCam: null, unitPref: "auto" };
   const cityByOwner = cityIds.map((id) => cityByIdx[id]), provByIdx = provIdx.map((id) => provById[id]);
   const UNIT = { p: { key: "p", name: "시도", recs: provByIdx, idx: W.province }, c: { key: "c", name: "시군구", recs: cityByOwner, idx: W.owner } };
@@ -1439,7 +1440,7 @@ export async function main() {
   }
   function openScene(id) {
     if (!scenes.some((x) => x.id === id)) return false;
-    intro.dismiss();
+    intro.dismiss(); tour?.stop();
     hash.restore({ s: id }); hash.push();
     return true;
   }
@@ -1478,7 +1479,7 @@ export async function main() {
   try { hintOn = !localStorage.getItem(HINT_KEY); } catch { /* private mode: no hint */ }
   hint = {
     render() {
-      if (!hintOn || state.scene || !hintAfterStages) { hintEl.hidden = true; return; } // (the loading line holds its place until it has gone)
+      if (!hintOn || state.scene || tour?.on || !hintAfterStages) { hintEl.hidden = true; return; } // (the loading line holds its place until it has gone)
       const where = isPhone() ? "아래" : "왼쪽", r = state.selected || state.province;
       hintEl.innerHTML = `<p>${r ? `<b>${r.isProv ? r.short : cityShort(r)}</b>의 통계를 열었다. ${where} 주제를 누르면 지도가 인구·집값·출산율로 바뀐다.`
         : isPhone() ? "도시를 누르면 순위·통계, 아래 주제를 누르면 다른 지도" // (phones: one line, the map needs the room)
@@ -1537,7 +1538,7 @@ export async function main() {
   mods.help.initHelp({ button: $("#btn-help"), foot: [SITE.disclaimer, SITE.not_affiliated].filter(Boolean).join(" "), groups: [
     { title: "찾기와 보기", rows: [
       { keys: ["/"], show: ["/"], label: "우리 동네 찾기", run: () => input.focus() },
-      { keys: ["Escape"], show: ["Esc"], label: "도시 뷰에서 나가기, 도시 패널이나 대화상자 닫기", run: () => cityView.exit() || closeCity() },
+      { keys: ["Escape"], show: ["Esc"], label: "틀어 두기 그만 보기, 도시 뷰에서 나가기, 도시 패널이나 대화상자 닫기", run: () => tour?.stop() || cityView.exit() || closeCity() },
       { keys: ["0"], show: ["0"], label: "지도를 처음 크기로 (전체 보기)", run: () => { fit(); draw(); } },
       { keys: ["+", "=", "-", "_"], show: ["+", "−"], label: "확대 · 축소", run: (e) => zoomAt(vw / 2, vh / 2, e.key === "+" || e.key === "=" ? 1.3 : 1 / 1.3) },
       { show: ["←", "→", "↑", "↓"], label: "지도에 초점이 있을 때 지도 옮기기" },
@@ -1710,6 +1711,42 @@ export async function main() {
     toggleScenes(sceneMenu.hidden);
   };
   sceneMenu.onclick = (e) => { const b = e.target.closest("[data-scene]"); if (b) { toggleScenes(false); openScene(b.dataset.scene); } };
+  // 틀어 두기 (tour.js): 드라이브 and 이야기 play the map by themselves, from rules over the data already loaded
+  const tourMenu = $("#tour-menu"), toggleTour = initMenu($("#btn-tour"), tourMenu);
+  $("#btn-tour").insertAdjacentHTML("afterbegin", lucide("tv", "currentColor", 16));
+  async function getTour() {
+    if (tour) return tour;
+    const { makeTour } = await import("./tour.js");
+    // the camera a step of the tour flies to, worked out by the same framing the scenes use
+    const target = (f) => { const was = { ...cam }; f(); const t = { ...cam }; Object.assign(cam, was); return t; };
+    tour ??= makeTour({ cities, G, cam, K, canvas, lenses: () => lenses, scenes: () => scenes, landmarks: () => LMK?.items || [], wonders: () => LY.wonders || [],
+      metrics: () => ({ vw, vh, panelW: panelW(), phone: vw <= 760 }), draw, cityView, lucide, reducedMotion, provName: (id) => provById[id]?.short || provById[id]?.name || "",
+      setLens: (id, unit) => hash.quietly(() => { if (state.scene) setScene(null); if (flows.mode) setFlow(null); if (state.unitPref !== (unit || "auto")) setUnit(unit || "auto"); if (state.lens !== id && lenses.some((l) => l.id === id)) setLens(id); }),
+      showLandmarks: () => { if (!state.showLandmarks) { state.showLandmarks = true; const t = $("#tg-landmarks"); if (t) t.checked = true; } },
+      highlight: (ids) => { const h = ids ? new Set(ids.map((id) => cityIds.indexOf(id)).filter((o) => o >= 0)) : null; if (!h && !state.highlight) return; state.highlight = h; computeFills(); draw(); },
+      openCity, closeCity, frameTarget: (ids, pad) => target(() => frameCities(ids, pad)), fitTarget: () => target(() => (vw <= 760 ? Object.assign(cam, fitCam(phoneCover())) : fit())),
+      openWonder: (w) => need("wonder3d").then((m) => m.openWonder(w)), quietly: (f) => hash.quietly(f), afterStep: () => { autoLevel(true); draw(); hash.replace(); },
+      onState: (on) => { hint?.render(); renderStrip(); if (!on) { $("#btn-tour").focus({ preventScroll: true }); hash.replace(); } } });
+    return tour;
+  }
+  $("#btn-tour").onclick = async () => {
+    const t = await getTour(), L = (i) => lucide(i, "currentColor", 16);
+    tourMenu.innerHTML = `<div class="menu-title">켜 두면 지도가 알아서 돌아다닌다 · 지도를 만지면 잠시 멈춘다</div>
+      ${t.on ? `<button type="button" role="menuitem" data-tour="stop">${L("x")}<span><b>그만 보기</b></span></button>` : ""}
+      <button type="button" role="menuitem" class="scene-item" data-tour="drive">${L("car-front")}<span><b>드라이브</b><small>세계유산·명소·눈에 띄는 동네를 차례로 들르며 “이런 곳 어떠세요?”</small></span></button>
+      <button type="button" role="menuitem" class="scene-item" data-tour="story">${L("book-open")}<span><b>이야기 이어 보기</b><small>주제 하나를 1위부터 꼴찌까지 들려주고 다음 주제로 넘어간다</small></span></button>
+      <div class="menu-title">이야기 골라 보기</div>
+      ${t.stories().map((s) => `<button type="button" role="menuitem" data-tour="story:${s.id}">${L("play")}${s.title}</button>`).join("")}
+      ${upgraded ? "" : `<div class="menu-title" role="status">이야기를 더 불러오는 중…</div>`}`;
+    toggleTour(tourMenu.hidden);
+  };
+  tourMenu.onclick = async (e) => {
+    const b = e.target.closest("[data-tour]");
+    if (!b) return;
+    toggleTour(false); intro.dismiss();
+    const t = await getTour(), [m, id] = b.dataset.tour.split(":");
+    if (m === "stop") t.stop(); else t.start(m, id);
+  };
   // everything the narrow top bar has no room for
   const moreMenu = $("#more-menu"), toggleMore = initMenu($("#btn-more"), moreMenu);
   moreMenu.innerHTML = [["btn-grade", "graduation-cap", "학년별 지도 · 내 설정"], ["btn-chat", "messages-square", "지도 도우미"], ["btn-advisors", "messages-square", "참모 보고"], ["btn-explorer", "table-2", "도시 목록"], ["btn-quiz", "trophy", "도시 맞히기 게임"], ["btn-sources", "book-text", "연감 · 출처와 방법"], ["btn-news", "sparkles", "이달 바뀐 것"], ["btn-link", "link", "링크 복사 · 보내기"], ["btn-help", "circle-question-mark", "단축키"], ["btn-about", "info", "정보 · 문의 · 오류 신고"]]
@@ -1866,8 +1903,14 @@ export async function main() {
     sync(); addEventListener("hashchange", sync); setInterval(sync, 1000); // (the app replaces the hash without an event)
     $("#stage").append(a);
   }
+  // ?play=drive · ?play=story · ?play=story:chicken — a link (a shop window, a lobby screen) that starts 틀어 두기
+  const play = new URLSearchParams(location.search).get("play");
+  if (play && /^(drive|story)(:[\w-]+)?$/.test(play)) later().catch(() => null).then(async () => {
+    for (let i = 0; i < 40 && !(upgraded && LMK && fitted); i++) await new Promise((r) => setTimeout(r, 250)); // the stories need the catalog and the landmarks
+    const [m, id] = play.split(":"); (await getTour()).start(m, id);
+  });
   booted = true;
-  window.__app = { get egg() { return egg; }, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
+  window.__app = { get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };

@@ -70,6 +70,7 @@ export function initHashState({ read, apply }) {
     replace: () => write(false),
     later: () => { if (quiet) return; clearTimeout(timer); timer = setTimeout(() => write(false), 350); }, // camera moves
     restore,
+    quietly: (fn) => { const was = quiet; quiet = true; try { return fn(); } finally { quiet = was; } }, // changes that are not a step of history (틀어 두기)
     start: () => { quiet = false; },
   };
 }
