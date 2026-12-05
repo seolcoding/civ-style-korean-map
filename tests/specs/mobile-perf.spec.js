@@ -19,15 +19,19 @@ test.describe("phone", () => {
     const before = await page.evaluate(() => window.__app.fullDraws);
     const cam0 = await page.evaluate(() => ({ ...window.__app.cam }));
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 450 }] });
+    const at = [];
     for (let i = 1; i <= 24; i++) {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200 - i * 5, y: 450 - i * 3 }] });
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+      at.push(await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(performance.now())))));
     }
     const during = await page.evaluate(() => window.__app.fullDraws) - before;
+    // the map is drawn afresh when the finger rests 140 ms; on a busy test machine a step can take that long, and
+    // each such pause may add one honest redraw. Allow those, not one per frame.
+    const pauses = at.slice(1).filter((t, i) => t - at[i] > 140).length;
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     const cam1 = await page.evaluate(() => ({ ...window.__app.cam }));
     expect(cam1.x, "the drag moved the map").not.toBe(cam0.x);
-    expect(during, "few full drawings during a 24-frame drag").toBeLessThan(8);
+    expect(during, `few full drawings during a 24-frame drag (${pauses} slow steps)`).toBeLessThan(8 + pauses);
     await expect.poll(() => page.evaluate(() => window.__app.fullDraws)).toBeGreaterThan(before + during); // drawn afresh at rest
   });
 });
