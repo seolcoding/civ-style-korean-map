@@ -1736,6 +1736,12 @@ export async function main() {
     };
   }
   $("#btn-help").onclick = () => { wantHelp = true; toast("도움말을 불러오는 중…"); };
+  // "/" (우리 동네 찾기) works before help.js and its shortcut table arrive with the deferred data
+  window.addEventListener("keydown", (e) => {
+    if (helpOn || e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || document.querySelector("dialog[open]")) return;
+    const t = e.target; if (t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName || "")) return;
+    e.preventDefault(); input.focus();
+  });
   dock.el.insertAdjacentHTML("beforeend", `<p class="dock-more muted" role="status">주제와 오가는 길을 더 불러오는 중…</p>`);
   function upgrade([ly, fl, tr, vtj, catalog, tj, src, aggm, lg]) {
     if (upgraded) return; upgraded = true;
