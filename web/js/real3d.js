@@ -18,7 +18,7 @@ const TILESET = "https://cdn.vworld.kr/TDServer/services/map4/LoDALL.json";
 // the tiles need no shift; a spot whose buildings float or sink can set its own offset here
 const BASE_HEIGHT = { haeundae: 0 };
 const COL = {
-  sky: 0xc9dde8, fog: 0xc9dde8, sea: 0x2c6e98, seaDeep: 0x24597c, land: 0xd9d0bb, side: 0x9c8f74, green: 0x8fb27a,
+  sky: 0xc9dde8, block: 0xe6dfd2, fog: 0xc9dde8, sea: 0x2c6e98, seaDeep: 0x24597c, land: 0xd9d0bb, side: 0x9c8f74, green: 0x8fb27a,
   beach: 0xf0dfae, water: 0x4d8fb8, pitch: 0x7fae6a, road: [0xf6f2ea, 0xfbf8f2, 0xfff6d8, 0xffe7a3], rail: 0x7d7a74, pier: 0xc8c2b4,
 };
 const ROAD_W = [3, 6, 10, 15, 4]; // m, by class (0 footway/service … 3 trunk, 4 rail)
@@ -173,10 +173,19 @@ function start(me, G, L) {
   tiles.registerPlugin(new L.ReorientationPlugin({ lat: (G.origin.lat * Math.PI) / 180, lon: (G.origin.lon * Math.PI) / 180, height: BASE_HEIGHT[G.spot] ?? 0, azimuth: Math.PI, recenter: true }));
   tiles.setCamera(camera);
   scene.add(tiles.group);
-  let loaded = 0, failed = 0, firstAt = 0;
-  tiles.addEventListener("load-model", ({ scene: s }) => {
-    loaded++; firstAt ||= performance.now();
-    s.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { m.fog = true; m.clippingPlanes = clip; }); } });
+  let loaded = 0, failed = 0;
+  // LoD4 (photo-textured models) are unlit, as 브이월드 made them. LoD1 (TG9EMURJRkY = "LoD1DIFF": the plain blocks
+  // for buildings without a model, 엘시티 among them) come white and unlit, so they would read as flat cut-outs:
+  // they get one shared lit material instead, a pale stone that shows its faces in the sun
+  const block = new THREE.MeshLambertMaterial({ color: COL.block, clippingPlanes: clip, side: THREE.DoubleSide });
+  tiles.addEventListener("load-model", ({ scene: s, url }) => {
+    loaded++;
+    const lod1 = /TG9EMURJRkY/.test(url || "");
+    s.traverse((o) => {
+      if (!o.isMesh) return;
+      if (lod1) { o.material.dispose?.(); o.material = block; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); return; }
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) { m.fog = true; m.clippingPlanes = clip; m.side = THREE.DoubleSide; }
+    });
   });
   tiles.addEventListener("load-error", (e) => { failed++; if (failed < 4) console.warn("vworld tile", e.url || "", e.error?.message || e.error); });
 
@@ -254,7 +263,7 @@ function start(me, G, L) {
   raf = requestAnimationFrame(frame);
   me.dispose = () => {
     cancelAnimationFrame(raf);
-    controls.dispose(); tiles.dispose(); draco.dispose(); ktx2.dispose();
+    controls.dispose(); tiles.dispose(); draco.dispose(); ktx2.dispose(); block.dispose();
     ground.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m?.map?.dispose(); m?.dispose?.(); }); });
     renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove();
     labelsEl.innerHTML = "";
