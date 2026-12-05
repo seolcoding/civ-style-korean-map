@@ -38,3 +38,13 @@ node tools/bake_wonders.mjs --only jongmyo,hwaseong --still /tmp/contact.png   #
 ```sh
 node tools/bake_wonders.mjs --only bulguksa   # 회전판 + 쌓아 올리기 시트
 ```
+
+## 랜드마크·문화재 모형
+
+세계유산이 아닌 명소도 같은 키트로 모형을 만들어 같은 화면(쌓아 올리기 → 회전판)으로 연다. 하나씩 늘린다.
+
+1. `wondermodels.js`의 `SITES`에 모형을, `LANDMARK_SLUG`에 `landmarks.json` 이름 → slug를 넣는다.
+2. `landmarks.js`의 `MODELED`에 같은 이름을, `wonderbuild.js`의 `BUILD`에 slug를 넣는다.
+3. `node tools/bake_wonders.mjs --only <slug>`로 굽는다.
+
+지도에서 그 명소를 누르거나, 도시 패널 명소 카드의 「3D 모형 보기」를 누르면 열린다. 첫 대상은 숭례문.

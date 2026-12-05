@@ -9,7 +9,7 @@
 // it is added); models not in it open straight on the turntable as before.
 import { stageWonder } from "./wondermodels.js";
 
-export const BUILD = ["bulguksa", "hwaseong", "jongmyo", "changdeok", "gyeongju", "namhan", "baekje", "janggyeong", "dolmen", "jeju", "wangneung", "village", "sansa", "seowon", "mudflat", "gaya", "petroglyph"];
+export const BUILD = ["bulguksa", "hwaseong", "jongmyo", "changdeok", "gyeongju", "namhan", "baekje", "janggyeong", "dolmen", "jeju", "wangneung", "village", "sansa", "seowon", "mudflat", "gaya", "petroglyph", "sungnyemun", "gyeongbok"];
 export const BUILD_VERSION = 1; // bump when the effect changes so the sheets are rebaked
 
 function rng(seed) { // mulberry32, as in wondermodels.js

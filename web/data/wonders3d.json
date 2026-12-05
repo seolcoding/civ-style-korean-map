@@ -24,6 +24,10 @@
    "file": "assets/wonders/gaya.webp?v=ec89001f",
    "bytes": 544554
   },
+  "gyeongbok": {
+   "file": "assets/wonders/gyeongbok.webp?v=a5581bf1",
+   "bytes": 680222
+  },
   "gyeongju": {
    "file": "assets/wonders/gyeongju.webp?v=d97b788d",
    "bytes": 577352
@@ -64,6 +68,10 @@
    "file": "assets/wonders/seowon.webp?v=758041c9",
    "bytes": 720082
   },
+  "sungnyemun": {
+   "file": "assets/wonders/sungnyemun.webp?v=0acf672a",
+   "bytes": 674288
+  },
   "village": {
    "file": "assets/wonders/village.webp?v=acfb096e",
    "bytes": 700388
@@ -101,6 +109,11 @@
     "file": "assets/wonders/gaya-build.webp?v=d212a454",
     "bytes": 713490,
     "blocks": 9869
+   },
+   "gyeongbok": {
+    "file": "assets/wonders/gyeongbok-build.webp?v=64594c1e",
+    "bytes": 834876,
+    "blocks": 10345
    },
    "gyeongju": {
     "file": "assets/wonders/gyeongju-build.webp?v=82a2d41c",
@@ -151,6 +164,11 @@
     "file": "assets/wonders/seowon-build.webp?v=10af394e",
     "bytes": 913692,
     "blocks": 11307
+   },
+   "sungnyemun": {
+    "file": "assets/wonders/sungnyemun-build.webp?v=866eb1ed",
+    "bytes": 869230,
+    "blocks": 10152
    },
    "village": {
     "file": "assets/wonders/village-build.webp?v=6881e1c5",

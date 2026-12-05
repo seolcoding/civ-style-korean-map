@@ -60,6 +60,26 @@ try { // the province identities live with the app's palettes; the UI tokens abo
 
 // ---- facts on a city card ----
 const num = (v) => Math.round(v).toLocaleString("en-US");
+const jongseong = (word) => { const ch = String(word).charCodeAt(String(word).length - 1); return ch >= 0xac00 && ch <= 0xd7a3 ? (ch - 0xac00) % 28 : 0; };
+const eun = (word) => (jongseong(word) ? "은" : "는");
+// two or three sentences from figures already on the city (no new datasets): population, area, density, national rank
+function citySummary(c) {
+  if ([c.population, c.area_km2, c.density].some((v) => v == null || Number.isNaN(Number(v)))) return "";
+  const p = provById[c.province];
+  const n = cities.length;
+  const popRank = c.ranks?.population;
+  const denRank = c.ranks?.density;
+  const place = p && p.name !== c.name ? `${c.name}${eun(c.name)} ${p.name}의 시·군·구다.` : "";
+  const people = `${num(c.population)}명`;
+  const pop = place
+    ? (popRank ? `인구는 ${people}으로 전국 시·군·구 ${n}곳 가운데 ${popRank}위다.` : `인구는 ${people}이다.`)
+    : (popRank ? `${c.name}${eun(c.name)} 인구가 ${people}으로 전국 시·군·구 ${n}곳 가운데 ${popRank}위다.` : `${c.name}${eun(c.name)} 인구가 ${people}이다.`);
+  const area = Number(c.area_km2).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const land = denRank
+    ? `면적은 ${area}km², 인구밀도는 1km²당 ${num(c.density)}명이며 전국 ${denRank}위다.`
+    : `면적은 ${area}km², 인구밀도는 1km²당 ${num(c.density)}명이다.`;
+  return [place, pop, land].filter(Boolean).join(" ");
+}
 const manwon = (v) => { const n = Math.round(v), eok = Math.floor(n / 10000), rest = n % 10000; return eok ? `${eok}억${rest ? " " + num(rest) : ""}만원`.replace(/억만원$/, "억원") : `${num(n)}만원`; };
 const withData = (key) => cities.filter((c) => c[key] != null && !Number.isNaN(c[key])).length;
 const FACTS = [ // in order of preference; a card shows the first four that the city has
@@ -91,10 +111,14 @@ const sceneHash = (id) => `#s=${encodeURIComponent(id)}`;
 
 // ---- pages ----
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
-function pageHtml({ kind, id, heading, title, description, alt, hash, linkText, image }) {
+function pageHtml({ kind, id, heading, title, description, paragraphs, alt, hash, linkText, image }) {
   const url = abs(`/${kind}/${id}/`), app = abs("/") + hash, img = abs(image);
   // people go straight on to the app (keeping any ?utm… the link carried); crawlers do not run this and read the tags
   const go = `location.replace(${JSON.stringify(abs("/"))}+location.search+${JSON.stringify(hash)})`;
+  const blocks = paragraphs?.length ? paragraphs.filter(Boolean) : [description];
+  const paras = blocks.map((t, i) => `<p${blocks.length > 1 && i === 0 ? ' class="lead"' : ""}>${esc(t)}</p>`).join("\n");
+  // the lead colour is only on city pages, so scene pages stay byte-for-byte the same
+  const leadCss = blocks.length > 1 ? `p.lead{color:${palette.pearl}}` : "";
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -121,12 +145,12 @@ function pageHtml({ kind, id, heading, title, description, alt, hash, linkText, 
 <meta name="twitter:image:alt" content="${esc(alt)}">
 <meta name="theme-color" content="${palette.lacquer}">
 <script>${go}</script>
-<style>html{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:${palette.lacquer};color:${palette.pearl};font:16px/1.6 Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}main{max-width:34em;padding:24px}h1{font-size:24px;margin:0 0 8px}p{margin:0 0 16px;color:${palette.pearlDim}}a{color:${palette.nacre}}</style>
+<style>html{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:${palette.lacquer};color:${palette.pearl};font:16px/1.6 Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}main{max-width:34em;padding:24px}h1{font-size:24px;margin:0 0 8px}p{margin:0 0 16px;color:${palette.pearlDim}}${leadCss}a{color:${palette.nacre}}</style>
 </head>
 <body>
 <main>
 <h1>${esc(heading)}</h1>
-<p>${esc(description)}</p>
+${paras}
 <p><a href="${esc(app)}">${esc(linkText)}</a></p>
 </main>
 </body>
@@ -472,9 +496,11 @@ try {
     const image = await imageRef("c", c.id);
     if (!image) { notes.push(`${c.id} ${c.name}: no card image yet, page skipped (run without --pages)`); continue; }
     const where = provinceLine(c), figures = facts.map((f) => `${f.label} ${f.value}${f.short ? `(${f.short})` : ""}`).join(", ");
+    const factLine = `${where && !c.name.startsWith(provById[c.province]?.short || "\0") ? where + " " : ""}${c.name}${c.title?.name ? ` · ${c.title.name}` : ""}. ${figures}. 전국 시·군·구 ${cities.length}곳 가운데 순위.`;
+    const summary = citySummary(c);
     await put(path.join(WEB, "c", c.id, "index.html"), pageHtml({
       kind: "c", id: c.id, heading: c.name, title: ogTitle(c.name), image, hash: cityHash(c.id), linkText: `지도에서 ${c.name} 보기`,
-      description: `${where && !c.name.startsWith(provById[c.province]?.short || "\0") ? where + " " : ""}${c.name}${c.title?.name ? ` · ${c.title.name}` : ""}. ${figures}. 전국 시·군·구 ${cities.length}곳 가운데 순위.`,
+      description: summary || factLine, paragraphs: summary ? [summary, factLine] : undefined,
       alt: `${c.name} 카드: 지도 위 위치, ${facts.map((f) => f.label).join(", ")}`,
     }));
   }

@@ -45,7 +45,7 @@ const lazy = { // module → its import, started once
   panels: () => import("./panels.js"), timeline: () => import("./timeline.js"), flows: () => import("./flows.js"), help: () => import("./help.js"),
   almanac: () => import("./almanac.js"), share: () => import("./share.js"), sharecard: () => import("./sharecard.js"), province: () => import("./province.js"),
   logos: () => import("./logos.js"), scenes: () => import("./scenes.js"), landmarks: () => import("./landmarks.js"),
-  wonder3d: () => import("./wonder3d.js"), dokdo: () => import("./dokdo.js"), busan: () => import("./busan.js"),
+  wonder3d: () => import("./wonder3d.js"), real3d: () => import("./real3d.js"), dokdo: () => import("./dokdo.js"), busan: () => import("./busan.js"),
 };
 // 독도's feature page (dokdo.js) plays music; the AudioContext is made here, inside the click, so every browser lets it sound
 const openDokdo = () => {
@@ -55,6 +55,8 @@ const openDokdo = () => {
 };
 const mods = {}, modP = {};
 const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)));
+// 실사 3D spots (real3d.js, data/real3d/<spot>.json): 시군구 id → spot
+const REAL3D = { 26350: "haeundae" };
 const SURROUND_LAND = "#3d5049"; // neighbouring land without data: between sea and terrain, deliberately quiet
 const $ = (s) => document.querySelector(s);
 
@@ -802,6 +804,8 @@ export async function main() {
       const b = bannerAt(mx, my);
       const wonder = !b && iconAt(mx, my)?.wonder;
       if (wonder) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(wonder)); drag = null; return; } // 세계유산: its 3D reveal (wonder3d.js)
+      const lmh = !b && iconAt(mx, my)?.lm;
+      if (lmh && LMK?.hasModel(lmh)) { hint?.dismiss(); hideTip(); need("wonder3d").then((m) => m.openWonder(LMK.reveal(lmh))); drag = null; return; } // a modelled landmark: the same 3D reveal
       if (!b && iconAt(mx, my)?.dokdo) { hint?.dismiss(); hideTip(); openDokdo(); drag = null; return; } // 독도: its feature page (dokdo.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
@@ -941,6 +945,7 @@ export async function main() {
     flyTo: (c) => flyTo(c), onChange: () => { if (compare.size) hint?.dismiss(); hash?.push(); } });
   const quiz = initQuiz({ cities, provName: (c) => provById[c.province].short, flyTo: (c) => flyTo(c), site: SITE, button: $("#btn-quiz") });
   if (location.hash === "#quiz") quiz.open(); // the link a shared score carries
+  { const m = /^#real3d=(\w+)$/.exec(location.hash); if (m && Object.values(REAL3D).includes(m[1])) need("real3d").then((r) => r.openReal3d(m[1])).catch((e) => console.error(e)); }
   // 스튜디오 (studio.js): the owner's card-news and short-video maker. Linked from nowhere and fetched only for
   // #studio=<key> (or #studio on a browser that was unlocked once), so visitors never load it.
   if (/^#studio(=|$)/.test(location.hash)) { const h = location.hash; import("./studio.js").then((m) => m.openStudio(h)).catch((e) => console.error(e)); }
@@ -1030,6 +1035,7 @@ export async function main() {
     };
     addLandmarks(c);
     addBusan(c);
+    addReal3d(c);
     const NAV = [["sec-busan", "해양수도"], ["sec-yield", "산출"], ["sec-people", "사람"], ["sec-work", "일과 집"], ["sec-similar", "닮은 도시"], ["sec-landmarks", "명소"], ["sec-dong", "동네"], ["sec-trade", "오가는 길"], ["sec-trend", "추이"], ["sec-citizens", "시민"], ["sec-lq", "특화 산업"], ["sec-jobs", "일자리"], ["sec-infra", "시설"], ["sec-age", "연령"]];
     panel.querySelector(".cp-nav").innerHTML = NAV.filter(([id]) => panel.querySelector("#" + id)).map(([id, t]) => `<button type="button" data-to="${id}">${t}</button>`).join("");
     panel.querySelector(".cp-nav").onclick = (e) => { const b = e.target.closest("[data-to]"); if (b) panel.querySelector("#" + b.dataset.to)?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" }); };
@@ -1165,7 +1171,11 @@ export async function main() {
     panel.querySelector("#sec-dong")?.insertAdjacentHTML("beforebegin", LMK.citySection(c.id));
     const lms = panel.querySelector("#sec-landmarks");
     if (!lms) return;
-    lms.onclick = (e) => { const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y); };
+    lms.onclick = (e) => {
+      const m3 = e.target.closest("[data-lm3d]"), x3 = m3 && LMK.byId(m3.dataset.lm3d);
+      if (x3) { need("wonder3d").then((m) => m.openWonder(LMK.reveal(x3))); return; } // its 3D reveal (wonder3d.js)
+      const b = e.target.closest("[data-lm]"), lm = b && LMK.byId(b.dataset.lm); if (lm) flyToPoint(lm.x, lm.y);
+    };
     const nav = panel.querySelector(".cp-nav");
     if (nav && !nav.querySelector('[data-to="sec-landmarks"]')) nav.querySelector('[data-to="sec-similar"]')?.insertAdjacentHTML("afterend", `<button type="button" data-to="sec-landmarks">명소</button>`);
   }
@@ -1177,6 +1187,16 @@ export async function main() {
     wireBusan();
     const nav = panel.querySelector(".cp-nav");
     if (nav?.children.length && !nav.querySelector('[data-to="sec-busan"]')) nav.insertAdjacentHTML("afterbegin", `<button type="button" data-to="sec-busan">해양수도</button>`);
+  }
+  // 실사 3D (real3d.js): a 시군구 with a spot gets a button that opens its real buildings (브이월드 3D Tiles)
+  function addReal3d(c) {
+    const spot = REAL3D[c.id], acts = panel.querySelector(".cp-actions");
+    if (!spot || !acts || acts.querySelector("[data-real3d]")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ghost r3-btn"; b.dataset.real3d = spot; b.title = "브이월드 실사 3D 건물로 보기";
+    b.innerHTML = `${lucide("rotate-3d")}실사 3D`;
+    b.onclick = () => need("real3d").then((m) => m.openReal3d(spot)).catch((e) => console.error(e));
+    acts.prepend(b);
   }
   function wireBusan() {
     const sec = panel.querySelector("#sec-busan");
@@ -1568,7 +1588,7 @@ export async function main() {
   // ---- share: PNG of the current view ----
   const shareBtn = $("#btn-share"), shareMenu = $("#share-menu"), shareMore = $("#btn-share-more");
   shareBtn.insertAdjacentHTML("afterbegin", lucide("download", "currentColor", 16));
-  shareMenu.innerHTML = `<button type="button" role="menuitem" data-link>${lucide("link", "currentColor", 16)}링크 복사 · 보내기</button><hr><div class="menu-title">지도를 PNG로 저장</div><button type="button" role="menuitem" data-format="">${lucide("image", "currentColor", 16)}지금 화면 그대로</button>` +
+  shareMenu.innerHTML = `<button type="button" role="menuitem" data-link>${lucide("link", "currentColor", 16)}링크 복사 · 보내기</button><button type="button" role="menuitem" data-x>${lucide("share-2", "currentColor", 16)}X에 올리기</button><hr><div class="menu-title">지도를 PNG로 저장</div><button type="button" role="menuitem" data-format="">${lucide("image", "currentColor", 16)}지금 화면 그대로</button>` +
     Object.entries(SHARE_FORMATS).map(([k, f]) => `<button type="button" role="menuitem" data-format="${k}">${lucide("image", "currentColor", 16)}${f.label}</button>`).join("");
   async function sharePng(format = null) {
     const L = view;
@@ -1604,6 +1624,20 @@ export async function main() {
     const r = await shareLink({ url, title: SITE.name, text: `${SITE.name} — ${what}` });
     if (r === "copied") toast("링크 복사됨"); else if (r === "failed") toast("복사하지 못했다. 주소창의 주소를 복사해 주세요");
     return r;
+  }
+  // "X에 올리기": the view title (city · topic, or the scene title) and the hashtag. The link is shareUrl() — the same
+  // address as 링크 복사, hash included when the view is not a bare city or scene page. No via, utm, or other params.
+  // window.open stays in this turn so the popup is allowed; share.js is loaded only for the clipboard and the PNG.
+  function xPostText() {
+    const L = curLens();
+    const title = state.scene ? state.scene.title : [state.selected?.name || state.province?.name, L?.name].filter(Boolean).join(" · ");
+    return `${title} #칸칸대한민국`.trim();
+  }
+  function postToX() {
+    const u = new URL("https://x.com/intent/post");
+    u.searchParams.set("text", xPostText());
+    u.searchParams.set("url", shareUrl());
+    window.open(u.href, "_blank", "noopener,noreferrer");
   }
   // ---- 정보: attribution, disclaimer, report (also logo removal), corrections ----
   function reportText() {
@@ -1697,6 +1731,7 @@ export async function main() {
   }
   shareMenu.onclick = (e) => {
     if (e.target.closest("[data-kakao]")) { toggleShareMenu(false); shareKakao(); return; }
+    if (e.target.closest("[data-x]")) { toggleShareMenu(false); postToX(); return; }
     if (e.target.closest("[data-link]")) { toggleShareMenu(false); copyLink(); return; }
     const b = e.target.closest("[data-format]");
     if (b) { toggleShareMenu(false); sharePng(b.dataset.format || null).catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }); }
@@ -1911,7 +1946,7 @@ export async function main() {
   });
   booted = true;
   window.__app = { get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)
