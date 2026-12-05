@@ -154,8 +154,9 @@ function start(me, G, L) {
   tiles.errorTarget = small ? 24 : 10;
   tiles.maxDepth = 30;
   if (tiles.lruCache) { tiles.lruCache.minSize = small ? 300 : 600; tiles.lruCache.maxSize = small ? 500 : 1000; tiles.lruCache.maxBytesSize = (small ? 160 : 400) * 2 ** 20; }
-  const draco = new L.DRACOLoader().setDecoderPath(V("draco/"));
-  const ktx2 = new L.KTX2Loader().setTranscoderPath(V("basis/")).detectSupport(renderer);
+  const dec = globalThis.__real3dDecoders || V(""); // (a test may point the decoders elsewhere)
+  const draco = new L.DRACOLoader().setDecoderPath(dec + "draco/");
+  const ktx2 = new L.KTX2Loader().setTranscoderPath(dec + "basis/").detectSupport(renderer);
   tiles.registerPlugin(new L.GLTFExtensionsPlugin({ dracoLoader: draco, ktxLoader: ktx2, autoDispose: false }));
   tiles.registerPlugin(new L.ReorientationPlugin({ lat: (G.origin.lat * Math.PI) / 180, lon: (G.origin.lon * Math.PI) / 180, height: BASE_HEIGHT[G.spot] ?? 0, azimuth: Math.PI, recenter: true }));
   if (!reduce()) tiles.registerPlugin(new L.TilesFadePlugin());
