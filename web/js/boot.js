@@ -9,7 +9,7 @@
 //   stage 3  interactive: cities.json, provinces.json, nation.json and app.js with the modules a first view needs
 //   stage 4  after that, in app.js: layers, routes, time series, catalog lenses, logos, fonts, the remaining modules;
 //            per-lens tile arrays are fetched on first use and prefetched when the page is idle
-import { worldLoader, geometry, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, SQ3, pixelRatio, edgePath } from "./world.js";
+import { worldLoader, geometry, fitCamera, homeCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, SQ3, pixelRatio, edgePath } from "./world.js";
 import { TERRAIN_COLORS, PROV_COLORS } from "./palettes.js";
 import { makeMetros, bannerLabel, bannerTag, citySize, measureBanner, paintBanner, paintPin } from "./banner.js";
 import { stage, stageFail, handoff } from "./stages.js";
@@ -18,6 +18,7 @@ const data = worldLoader();
 const coreCities = data.json("cities_core", true);
 const canvas = document.getElementById("map");
 const UI_BOXES = ["#lens-dock", "#legend", "#scene-strip", "#minimap", "#timebar", "#btn-about", "#hint", "#city-panel"];
+const BARE = !location.hash.replace(/^#/, "");
 let W = null, G = null, cities = null, metros = null, queued = false, byColor = null;
 
 function paint() {
@@ -26,7 +27,8 @@ function paint() {
   const dpr = pixelRatio(), vw = canvas.clientWidth, vh = canvas.clientHeight;
   if (!vw || !vh) return;
   if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
-  const cam = clampCamera(fitCamera(G, vw, vh), G, vw, vh), s = cam.s, zs = s / (W.R / 2500), ctx = canvas.getContext("2d");
+  // a bare address opens on 부산 (homeCamera), as app.js will; a link with a view keeps the whole country until app.js restores it
+  const cam = clampCamera(BARE ? homeCamera(G, W, vw, vh) : fitCamera(G, vw, vh), G, vw, vh), s = cam.s, zs = s / (W.R / 2500), ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, vw, vh);
   ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
