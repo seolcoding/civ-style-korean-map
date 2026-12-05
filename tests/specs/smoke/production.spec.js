@@ -16,7 +16,7 @@ test.describe("@smoke 운영 사이트", () => {
     // the first screen is 부산 (world.js homeCamera); 전체 보기 names the big cities
     expect((await banners()).filter((n) => n.startsWith("부산")).length).toBeGreaterThan(0);
     await wholeCountry(page);
-    expect(await banners()).toEqual(expect.arrayContaining(["서울", "부산"]));
+    await expect.poll(banners, { timeout: 5000 }).toEqual(expect.arrayContaining(["서울", "부산"]));
     expect(await page.evaluate(() => window.__app.cities.length)).toBeGreaterThan(200);
   });
 
