@@ -53,8 +53,8 @@
    "bytes": 813926
   },
   "petroglyph": {
-   "file": "assets/wonders/petroglyph.webp?v=37ae313f",
-   "bytes": 579306
+   "file": "assets/wonders/petroglyph.webp?v=71b3e696",
+   "bytes": 579316
   },
   "sansa": {
    "file": "assets/wonders/sansa.webp?v=eea5125a",
@@ -92,6 +92,16 @@
     "bytes": 868794,
     "blocks": 10620
    },
+   "dolmen": {
+    "file": "assets/wonders/dolmen-build.webp?v=0928cb64",
+    "bytes": 745608,
+    "blocks": 9433
+   },
+   "gaya": {
+    "file": "assets/wonders/gaya-build.webp?v=d212a454",
+    "bytes": 713490,
+    "blocks": 9869
+   },
    "gyeongju": {
     "file": "assets/wonders/gyeongju-build.webp?v=82a2d41c",
     "bytes": 736320,
@@ -107,15 +117,50 @@
     "bytes": 872000,
     "blocks": 13702
    },
+   "jeju": {
+    "file": "assets/wonders/jeju-build.webp?v=282324bc",
+    "bytes": 686356,
+    "blocks": 8221
+   },
    "jongmyo": {
     "file": "assets/wonders/jongmyo-build.webp?v=9d18e548",
     "bytes": 801620,
     "blocks": 11352
    },
+   "mudflat": {
+    "file": "assets/wonders/mudflat-build.webp?v=59cc5ffc",
+    "bytes": 687856,
+    "blocks": 8770
+   },
    "namhan": {
     "file": "assets/wonders/namhan-build.webp?v=b28d9213",
     "bytes": 983372,
     "blocks": 11397
+   },
+   "petroglyph": {
+    "file": "assets/wonders/petroglyph-build.webp?v=a658233d",
+    "bytes": 883094,
+    "blocks": 11205
+   },
+   "sansa": {
+    "file": "assets/wonders/sansa-build.webp?v=03a53035",
+    "bytes": 1052368,
+    "blocks": 13180
+   },
+   "seowon": {
+    "file": "assets/wonders/seowon-build.webp?v=10af394e",
+    "bytes": 913692,
+    "blocks": 11307
+   },
+   "village": {
+    "file": "assets/wonders/village-build.webp?v=6881e1c5",
+    "bytes": 932830,
+    "blocks": 10852
+   },
+   "wangneung": {
+    "file": "assets/wonders/wangneung-build.webp?v=4a789e53",
+    "bytes": 842662,
+    "blocks": 11151
    }
   },
   "version": 1
