@@ -9,7 +9,7 @@
 // it is added); models not in it open straight on the turntable as before.
 import { stageWonder } from "./wondermodels.js";
 
-export const BUILD = ["bulguksa"];
+export const BUILD = ["bulguksa", "hwaseong"];
 export const BUILD_VERSION = 1; // bump when the effect changes so the sheets are rebaked
 
 function rng(seed) { // mulberry32, as in wondermodels.js
@@ -43,7 +43,8 @@ function voxelize(THREE, root, v) {
     e.r += color.r; e.g += color.g; e.b += color.b; e.n++;
   };
   root.traverse((o) => {
-    if (!o.isMesh || !o.visible) return;
+    // see-through parts (water blocks, clouds) are left to the real model: as cubes they would bury the ground in blue
+    if (!o.isMesh || !o.visible || o.material.transparent) return;
     const geo = o.geometry, pos = geo.attributes.position, idx = geo.index, vc = o.material.vertexColors && geo.attributes.color;
     const base = (o.material.map && textureColor(THREE, o.material.map)) || o.material.color;
     const n = idx ? idx.count : pos.count;
