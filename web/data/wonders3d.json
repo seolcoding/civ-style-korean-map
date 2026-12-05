@@ -64,6 +64,10 @@
    "file": "assets/wonders/seowon.webp?v=758041c9",
    "bytes": 720082
   },
+  "sungnyemun": {
+   "file": "assets/wonders/sungnyemun.webp?v=0acf672a",
+   "bytes": 674288
+  },
   "village": {
    "file": "assets/wonders/village.webp?v=acfb096e",
    "bytes": 700388
@@ -151,6 +155,11 @@
     "file": "assets/wonders/seowon-build.webp?v=10af394e",
     "bytes": 913692,
     "blocks": 11307
+   },
+   "sungnyemun": {
+    "file": "assets/wonders/sungnyemun-build.webp?v=866eb1ed",
+    "bytes": 869230,
+    "blocks": 10152
    },
    "village": {
     "file": "assets/wonders/village-build.webp?v=6881e1c5",
