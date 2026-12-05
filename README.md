@@ -20,8 +20,10 @@ Andrej Karpathy 의 [usaciv](https://karpathy.ai/usaciv/) (미국 공공데이�
 | 비교 단위 바꾸기 | 범례의 "비교 단위"에서 자동 / 시도 / 시군구 |
 | 시간 여행 | 시간 렌즈를 고르면 위에 연도 슬라이더가 나옵니다. ▶ 로 재생, "변화"를 켜면 첫 해 대비 증감 |
 | 추천 장면 | 위쪽 **장면** 메뉴: 서울 아파트값, 강남 통근권, 시도 출산율, 반도체 도시 등 |
-| 공유 | 🔗 링크 복사, 카드 이미지(9:16 스토리, 4:5 피드) 저장. 받은 사람은 같은 화면을 봅니다 |
+| 공유 | 🔗 링크 복사, X에 올리기, 카드 이미지(9:16 스토리, 4:5 피드) 저장. 받은 사람은 같은 화면을 봅니다 |
 | 더 보기 | 조언자(지역별 해설), 도시 일람(230개 시군구를 표와 산점도로) |
+| 틀어 두기 | 위쪽 **틀어 두기** → 드라이브(전국을 천천히 돌며 비춤) 또는 이야기(장면을 자막과 함께 차례로). 링크로 바로: [`?play=drive`](https://kankan-korea.pages.dev/?play=drive), [`?play=story`](https://kankan-korea.pages.dev/?play=story) |
+| 실사 3D | 해운대구 패널의 **실사 3D**: 브이월드 3D 건물로 해운대·마린시티를 돌려 봅니다 (브이월드가 한국 접속만 받아 해외에서는 건물이 뜨지 않습니다) |
 | 지도 도우미 | 위쪽 **도우미**: 지금 보는 지도를 바탕으로 학년 눈높이에 맞춰 AI(xAI Grok)가 답합니다 |
 
 | 도시 뷰 (디오라마) | 세계유산 3D | 해양수도 부산 |
@@ -127,7 +129,7 @@ node tools/build_share.mjs            # 공유 페이지·카드 (tests 의 Play
 
 ## 라이선스와 출처
 
-- **코드**: [MIT](LICENSE)
+- **코드**: [MIT](LICENSE). 소스 코드(web/js, web/css, web/index.html, scripts, tools, tests 등)에만 적용되고, `web/data` 의 데이터와 `web/assets/logos` 의 로고는 제외입니다.
 - **데이터**: 통계청 KOSIS·SGIS, 행정안전부, 공공데이터포털, 한국은행 ECOS, 기상청, 국가유산청 등 공공데이터(공공누리 제1유형, 출처 표시)와 © OpenStreetMap 기여자(ODbL). 자세한 내용은 [DATA_LICENSE.md](DATA_LICENSE.md).
 - **로고**: 지자체·대학·기업·기관 로고는 각 권리자의 저작물·상표이며 **MIT 에 포함되지 않습니다**. 식별 목적으로만 표시하며, 삭제 요청은 이슈로 받습니다.
 - **영감**: [usaciv](https://karpathy.ai/usaciv/) by Andrej Karpathy

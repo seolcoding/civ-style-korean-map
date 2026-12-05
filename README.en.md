@@ -22,9 +22,11 @@ Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt 
 | Find a place | Type a district name in the search box at the top. The city panel shows population, output and national rank |
 | Change the metric | Pick a **lens** on the left: density, apartment prices, fertility, depopulation risk, commuting flows… |
 | Time travel | Time lenses add a year slider; ▶ plays it, "변화" shows change since the first year |
-| Share | Copy a link or save a 9:16 / 4:5 card; the recipient sees the same view |
+| Share | Copy a link, post to X, or save a 9:16 / 4:5 card; the recipient sees the same view |
 | City view | Open any district as a tilted diorama with its own landmarks, traffic and boats |
 | World Heritage | Click a heritage site to see a 3D model being built block by block, then turn it |
+| Lean back | **틀어 두기** ("leave it playing") tours the map by itself: a slow drive around the country, or a captioned story through the featured scenes. Direct links: [`?play=drive`](https://kankan-korea.pages.dev/?play=drive), [`?play=story`](https://kankan-korea.pages.dev/?play=story) |
+| Real 3D | In the Haeundae district panel, **실사 3D** opens photo-textured 3D buildings from VWorld (Korea's national 3D map). VWorld only serves Korean IPs, so buildings do not load from abroad |
 | Ask the map | The **도우미** (map assistant) answers questions about what is on screen, at a chosen school-grade level, powered by **xAI Grok** (`grok-4.7`) |
 
 ## Data → game concepts
@@ -55,7 +57,7 @@ Partnerships, embeds for news stories, classroom use, custom maps: [open an inqu
 
 ## License
 
-- Code: [MIT](LICENSE)
+- Code: [MIT](LICENSE). It covers the source code only (web/js, web/css, web/index.html, scripts, tools, tests); the data in `web/data` and the logos in `web/assets/logos` are not MIT
 - Data: Korean public data under KOGL Type 1 (attribution), © OpenStreetMap contributors (ODbL). See [DATA_LICENSE.md](DATA_LICENSE.md)
 - Logos of local governments, universities and companies belong to their owners and are **not** covered by MIT
 

@@ -24,6 +24,10 @@
    "file": "assets/wonders/gaya.webp?v=ec89001f",
    "bytes": 544554
   },
+  "gyeongbok": {
+   "file": "assets/wonders/gyeongbok.webp?v=a5581bf1",
+   "bytes": 680222
+  },
   "gyeongju": {
    "file": "assets/wonders/gyeongju.webp?v=d97b788d",
    "bytes": 577352
@@ -105,6 +109,11 @@
     "file": "assets/wonders/gaya-build.webp?v=d212a454",
     "bytes": 713490,
     "blocks": 9869
+   },
+   "gyeongbok": {
+    "file": "assets/wonders/gyeongbok-build.webp?v=64594c1e",
+    "bytes": 834876,
+    "blocks": 10345
    },
    "gyeongju": {
     "file": "assets/wonders/gyeongju-build.webp?v=82a2d41c",
