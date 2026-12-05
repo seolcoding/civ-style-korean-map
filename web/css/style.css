@@ -1252,14 +1252,16 @@ dialog.real3d::backdrop { background: rgb(8 6 3 / .85); }
 .r3-name { margin: 2px 0 0; font-family: var(--font-title); font-size: clamp(20px, 2.6vw, 28px); color: #f1dc96; outline: none; }
 .r3-head form { margin: 0; }
 .r3-close { display: inline-flex; align-items: center; gap: 6px; }
-.r3-views { position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(var(--safe-b) + 44px); display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; }
+.r3-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); pointer-events: none; }
+.r3-foot > * { pointer-events: auto; }
+.r3-views { display: flex; gap: var(--s-2); padding: 0 var(--s-3); overflow-x: auto; scrollbar-width: none; }
 .r3-views button { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--float); color: var(--pearl); border: 1px solid var(--line-strong); font-size: var(--t-ui); }
 .r3-views button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .r3-status { position: absolute; top: calc(var(--safe-t) + 84px); left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--float); font-size: var(--t-small); color: var(--pearl-dim); pointer-events: none; }
 .r3-status:empty { display: none; }
-.r3-hint { position: absolute; left: 50%; bottom: calc(var(--safe-b) + 90px); transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 999px; background: rgb(28 25 21 / .7); font-size: var(--t-small); color: var(--pearl); pointer-events: none; transition: opacity .4s; white-space: nowrap; }
+.r3-hint { align-self: center; margin: 0; padding: 4px 12px; border-radius: 999px; background: rgb(28 25 21 / .7); font-size: var(--t-small); color: var(--pearl); pointer-events: none !important; transition: opacity .4s; text-align: center; }
 .r3-hint.gone { opacity: 0; }
-.r3-credit { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px var(--s-3) calc(var(--safe-b) + 6px); display: flex; flex-wrap: wrap; gap: 4px var(--s-4); font-size: var(--t-meta); color: var(--pearl-dim); background: rgb(18 14 9 / .72); }
+.r3-credit { padding: 6px var(--s-3) calc(var(--safe-b) + 6px); display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: var(--t-meta); color: var(--pearl-dim); background: rgb(18 14 9 / .72); }
 .r3-credit a { color: inherit; }
 @media (max-width: 760px) {
   .r3-head > div { padding: var(--s-1) var(--s-3); }

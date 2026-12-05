@@ -46,10 +46,12 @@ function build() {
       </div>
       <form method="dialog"><button class="r3-close" aria-label="닫기">${lucide("x", "currentColor")}<span>닫기</span></button></form>
     </header>
-    <nav class="r3-views" aria-label="바라볼 곳"></nav>
     <p class="r3-status" role="status"></p>
-    <p class="r3-hint" aria-hidden="true"></p>
-    <footer class="r3-credit"></footer>`;
+    <div class="r3-foot">
+      <p class="r3-hint" aria-hidden="true"></p>
+      <nav class="r3-views" aria-label="바라볼 곳"></nav>
+      <footer class="r3-credit"></footer>
+    </div>`;
   document.body.append(dlg);
   dlg.addEventListener("close", stop);
   dlg.querySelector(".r3-hint").textContent = phone() ? "한 손가락으로 옮기고, 두 손가락으로 돌리고 확대" : "끌어서 옮기기 · 오른쪽 버튼(또는 Ctrl)으로 돌리기 · 휠로 확대";
@@ -189,13 +191,23 @@ function start(me, G, L) {
   });
   tiles.addEventListener("load-error", (e) => { failed++; if (failed < 4) console.warn("vworld tile", e.url || "", e.error?.message || e.error); });
 
+  // the canvas follows the dialog's size
+  let w = 0, h = 0, raf = 0;
+  const size = () => {
+    const r = stage.getBoundingClientRect();
+    if (r.width === w && r.height === h) return;
+    w = r.width; h = r.height;
+    renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+    tiles.setResolutionFromRenderer(camera, renderer);
+  };
   // ── camera and controls ──
   const controls = new L.MapControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = false;
   controls.minDistance = 120; controls.maxDistance = 6000; controls.maxPolarAngle = (80 * Math.PI) / 180;
   controls.zoomToCursor = true;
   const setView = (v, fly) => {
-    const az = (v.azimuth * Math.PI) / 180, tilt = (v.tilt * Math.PI) / 180, d = v.distance;
+    // a narrow (phone) screen sees less across, so it stands further back
+    const az = (v.azimuth * Math.PI) / 180, tilt = (v.tilt * Math.PI) / 180, d = v.distance * Math.max(1, 1.5 / (camera.aspect + 0.5));
     const t = new THREE.Vector3(v.target[0], Math.max(0, heightAt(v.target[0], v.target[2])), -v.target[2] || 0);
     // azimuth: compass bearing the camera looks along (0 = north); tilt: from straight down
     const p = new THREE.Vector3(t.x - Math.sin(az) * Math.sin(tilt) * d, Math.cos(tilt) * d, t.z + Math.cos(az) * Math.sin(tilt) * d);
@@ -207,7 +219,7 @@ function start(me, G, L) {
       if (k >= 1) me.fly = null;
     };
   };
-  setView(G.view);
+  size(); setView(G.view);
   controls.addEventListener("start", () => { me.fly = null; dlg.querySelector(".r3-hint").classList.add("gone"); });
   // keep the target over the place
   const clampTarget = () => {
@@ -232,14 +244,6 @@ function start(me, G, L) {
   (G.labels || []).forEach((l) => { l.h = Math.max(0, heightAt(l.x, l.y)) + (LABEL_Y[l.kind] ?? 30); });
 
   // ── loop ──
-  let w = 0, h = 0, raf = 0;
-  const size = () => {
-    const r = stage.getBoundingClientRect();
-    if (r.width === w && r.height === h) return;
-    w = r.width; h = r.height;
-    renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
-    tiles.setResolutionFromRenderer(camera, renderer);
-  };
   const frame = (now) => {
     if (!me.alive) return;
     raf = requestAnimationFrame(frame);
