@@ -183,7 +183,7 @@ function start(me, G, L) {
     const lod1 = /TG9EMURJRkY/.test(url || "");
     s.traverse((o) => {
       if (!o.isMesh) return;
-      if (lod1) { o.material.dispose?.(); o.material = block; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); return; }
+      if (lod1) { o.material.map?.dispose(); o.material.dispose?.(); o.material = block; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); return; }
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) { m.fog = true; m.clippingPlanes = clip; m.side = THREE.DoubleSide; }
     });
   });
