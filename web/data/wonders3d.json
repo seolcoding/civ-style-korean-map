@@ -82,10 +82,20 @@
     "bytes": 887324,
     "blocks": 11844
    },
+   "changdeok": {
+    "file": "assets/wonders/changdeok-build.webp?v=bf3e7822",
+    "bytes": 868794,
+    "blocks": 10620
+   },
    "hwaseong": {
     "file": "assets/wonders/hwaseong-build.webp?v=afb040aa",
     "bytes": 823134,
     "blocks": 10015
+   },
+   "jongmyo": {
+    "file": "assets/wonders/jongmyo-build.webp?v=9d18e548",
+    "bytes": 801620,
+    "blocks": 11352
    }
   },
   "version": 1
