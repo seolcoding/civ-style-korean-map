@@ -272,8 +272,19 @@ def build(spot, s):
     }
 
 
+SOURCE = {
+    "id": "real3d", "name": "실사 3D: 브이월드 3D 건물 (OGC 3D Tiles, LoD4 실사 모델·LoD1 덩어리) · 바닥과 땅 높이",
+    "org": "국토교통부 공간정보 오픈플랫폼 브이월드 · OpenStreetMap 기여자 (ODbL) · Terrarium 고도 타일 (SRTM, AWS Open Data)",
+    "url": "https://www.vworld.kr",
+    "used_for": "해운대구 패널의 ‘실사 3D’. 건물은 브이월드에서 그때그때 받아 그리고(저장하지 않음), 바닥의 해안선·모래사장·녹지·길은 OSM, 땅 높이는 20 m 격자 DEM. scripts/real3d.py",
+}
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    sf = ROOT / "web" / "data" / "sources.json"
+    srcs = [x for x in json.loads(sf.read_text()) if x.get("id") != SOURCE["id"]] + [SOURCE]
+    sf.write_text(json.dumps(srcs, ensure_ascii=False))
     for spot, s in SPOTS.items():
         d = build(spot, s)
         f = OUT / f"{spot}.json"
