@@ -37,9 +37,15 @@ async function openApp(page, hash = "") {
   await page.waitForLoadState("networkidle");
 }
 
+// A bare address opens on 부산 (world.js homeCamera); tests about the whole country first press "0" (전체 보기)
+async function wholeCountry(page) {
+  // (draw() paints on the next frame; the placer's boxes are the new view's only after it)
+  await page.evaluate(() => { window.__app.fit(); window.__app.draw(); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
+}
+
 // Text with leaked JS placeholders, ignoring words such as "annulled".
 function badTokens(text) {
   return (text.match(new RegExp(BAD.source, "g")) || []);
 }
 
-module.exports = { test, expect: base.expect, openApp, badTokens };
+module.exports = { test, expect: base.expect, openApp, wholeCountry, badTokens };

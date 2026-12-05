@@ -22,7 +22,7 @@ import { SHARE_FORMATS } from "./formats.js";
 import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
-import { worldLoader, geometry, pickHex, fitCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3, pixelRatio, edgePath } from "./world.js";
+import { worldLoader, geometry, pickHex, fitCamera, homeCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3, pixelRatio, edgePath } from "./world.js";
 import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
@@ -147,6 +147,8 @@ export async function main() {
   // camera whichever of the two the first frames used)
   const fitCam = (cover) => clampCamera(fitCamera(G, vw, vh, cover), G, vw, vh, SUR?.bounds);
   function fit() { Object.assign(cam, fitCam()); }
+  // the first view of a bare address: 부산 in the middle (world.js homeCamera); "0" and 전체 보기 still fit the country
+  function goHomeView() { Object.assign(cam, clampCamera(homeCamera(G, W, vw, vh, provIdx.indexOf("26")), G, vw, vh, SUR?.bounds)); }
   // The view never leaves the drawn world: the surrounding land's extent once loaded, a margin around the grid before.
   // So zooming out stops when the map fills the screen, and panning stops at its edge — no empty band.
   const clampCam = () => clampCamera(cam, G, vw, vh, SUR?.bounds);
@@ -1818,7 +1820,7 @@ export async function main() {
   // Stage 4 is asked for now that the first view's own files are in. A link that needs deferred data (a time lens, a
   // catalog lens, a trade route, a scene) waits for it; any other view is shown at once, with a short grace so a fast
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
-  const initial = parseHash(location.hash);
+  const initial = parseHash(location.hash), bareStart = !location.hash.replace(/^#/, "");
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
   later(); loadSurround().then(loadNeighbors); loadRoutes(); loadSeabed();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
@@ -1838,6 +1840,7 @@ export async function main() {
     resize();
     if (!fitted && vw > 0 && vh > 0) {
       fit(); fitted = true; hash.restore(initial);
+      if (bareStart) { goHomeView(); autoLevel(true); }
       // a link to a city that carries no camera (the /c/<id>/ share pages): show where the city is, with its neighbours
       // around it, in the part of the map the panel leaves free
       if (state.selected && !initial.v && !state.scene && !cityView.on) { frameCities([state.selected.id], 2.1, 60, true); autoLevel(true); } // the city spans a little under half of the free map

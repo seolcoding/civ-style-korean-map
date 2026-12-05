@@ -1,5 +1,5 @@
 // The first screen, pinned down: fixed viewport, fixed clock, seeded Math.random, web fonts stubbed (fixtures.js).
-// What a first-time visitor sees must not regress: the big cities are named (서울 was once left out because 종묘 took
+// What a first-time visitor sees must not regress: 부산 in the middle (world.js homeCamera); at 전체 보기 the big cities are named (서울 was once left out because 종묘 took
 // its banner's place), the World Heritage icons still show, nothing overlaps, and on a phone the floating cards leave
 // most of the map free. A coarse colour fingerprint of the map (24×16 cells) is compared with the committed one, so a
 // change that repaints the first screen (palette, camera, layers) is caught; regenerate it on purpose with
@@ -11,12 +11,14 @@ const FIXED_TIME = new Date("2026-12-01T12:00:00+09:00");
 const SEED = `(() => { let a = 20261201; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();`;
 const FP_FILE = path.join(__dirname, "first-screen.fingerprint.json");
 
-async function openFirst(page) {
+// whole: after the first screen (부산, world.js homeCamera), the whole country as "0" (전체 보기) shows it
+async function openFirst(page, whole = false) {
   await page.clock.setFixedTime(FIXED_TIME);
   await page.addInitScript(SEED);
   await page.goto("/index.html");
   await page.waitForFunction(() => window.__app && !document.getElementById("loading"));
   await page.waitForLoadState("networkidle");
+  if (whole) await page.evaluate(() => { window.__app.fit(); window.__app.draw(); });
   // settled: the deferred layers (sea depth, surrounding land, emblems) have all landed when two looks 400 ms apart agree
   let last = null;
   for (let k = 0; k < 40; k++) {
@@ -55,16 +57,33 @@ function fingerprint(page, cols = 24, rows = 16) { return page.evaluate(([cols, 
 }, [cols, rows]); }
 
 const VIEWS = [
-  { id: "desktop-1440", use: { viewport: { width: 1440, height: 900 } }, must: ["서울", "부산", "인천", "대구", "대전", "광주", "울산", "수원시", "창원시", "고양시"], minWonders: 8 },
-  { id: "desktop-1280", use: { viewport: { width: 1280, height: 800 } }, must: ["서울", "부산", "인천", "대구", "대전", "광주", "울산", "수원시", "창원시"], minWonders: 6 },
-  { id: "phone-390", use: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, must: ["서울", "부산", "인천", "대구", "대전", "광주"], minWonders: 4, phone: true },
+  { id: "desktop-1440", use: { viewport: { width: 1440, height: 900 } }, must: ["서울", "부산", "인천", "대구", "대전", "광주", "울산", "수원시", "창원시", "고양시"], minWonders: 8, near: ["창원시", "양산시"] },
+  { id: "desktop-1280", use: { viewport: { width: 1280, height: 800 } }, must: ["서울", "부산", "인천", "대구", "대전", "광주", "울산", "수원시", "창원시"], minWonders: 6, near: ["창원시", "양산시"] },
+  { id: "phone-390", use: { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, must: ["서울", "부산", "인천", "대구", "대전", "광주"], minWonders: 4, phone: true, near: ["창원시", "양산시"] },
 ];
 
 for (const v of VIEWS) test.describe(v.id, () => {
   test.use(v.use);
 
-  test("첫 화면: 큰 도시 이름표가 다 있고, 세계유산도 보이고, 겹치지 않는다", async ({ page, errors }) => {
+  test("첫 화면은 부산이 가운데: 부산 자치구와 이웃 도시 이름표가 있고, 겹치지 않는다", async ({ page, errors }) => {
     await openFirst(page);
+    const r = await layout(page);
+    expect(r.banners.filter((n) => n.startsWith("부산")).length, `부산 이름표 (있는 것: ${r.banners.join(", ")})`).toBeGreaterThanOrEqual(1);
+    expect(v.near.filter((n) => !r.banners.includes(n)), `빠진 이름표 (있는 것: ${r.banners.join(", ")})`).toEqual([]);
+    expect(r.overlaps).toEqual([]);
+    // the 부산 자치구 sit near the middle of the free map
+    const c = await page.evaluate(() => {
+      const A = window.__app, p = A.provinces.find((q) => q.id === "26"), cv = document.getElementById("map");
+      const xs = A.cities.filter((x) => x.province === "26").map((x) => (A.G.cx[x.centre] - A.cam.x) * A.cam.s), ys = A.cities.filter((x) => x.province === "26").map((x) => (A.G.cy[x.centre] - A.cam.y) * A.cam.s);
+      return { x: xs.reduce((a, b) => a + b) / xs.length / cv.clientWidth, y: ys.reduce((a, b) => a + b) / ys.length / cv.clientHeight, p: !!p };
+    });
+    expect(c.p).toBe(true);
+    expect(c.x).toBeGreaterThan(0.3); expect(c.x).toBeLessThan(0.75);
+    expect(c.y).toBeGreaterThan(0.25); expect(c.y).toBeLessThan(0.65);
+  });
+
+  test("전체 보기: 큰 도시 이름표가 다 있고, 세계유산도 보이고, 겹치지 않는다", async ({ page, errors }) => {
+    await openFirst(page, true);
     const r = await layout(page);
     expect(v.must.filter((n) => !r.banners.includes(n)), `빠진 이름표 (있는 것: ${r.banners.join(", ")})`).toEqual([]);
     expect(r.wonders.length, `세계유산 아이콘: ${r.wonders.join(", ")}`).toBeGreaterThanOrEqual(v.minWonders);

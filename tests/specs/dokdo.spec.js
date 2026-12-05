@@ -1,7 +1,7 @@
 // 독도 특집 (dokdo.js, dokdosong.js, data/dokdo.json): 독도 has its own mark on the map; clicking it opens the
 // encyclopedia-style page with the government's position, infobox, contents, sections, photos with credits and
 // sources, and starts the original instrumental. 울릉군's panel opens the same page.
-const { test, expect, openApp } = require("./fixtures");
+const { test, expect, openApp, wholeCountry } = require("./fixtures");
 
 async function dokdoBox(page) {
   await page.waitForFunction(() => window.__app.placer.boxes.some((b) => b.kind === "landmark" && b.name === "독도"), null, { timeout: 15_000 });
@@ -12,6 +12,7 @@ async function dokdoBox(page) {
 
 test("독도 on the map opens its page and the music starts", async ({ page, errors }) => {
   await openApp(page);
+  await wholeCountry(page);
   const [x, y] = await dokdoBox(page);
   await page.mouse.move(x, y);
   await expect(page.locator("#tooltip")).toContainText("독도 이야기");
