@@ -77,6 +77,11 @@
   "frames": 36,
   "cols": 6,
   "sites": {
+   "baekje": {
+    "file": "assets/wonders/baekje-build.webp?v=680a318d",
+    "bytes": 707202,
+    "blocks": 9303
+   },
    "bulguksa": {
     "file": "assets/wonders/bulguksa-build.webp?v=11ccd277",
     "bytes": 887324,
@@ -87,15 +92,30 @@
     "bytes": 868794,
     "blocks": 10620
    },
+   "gyeongju": {
+    "file": "assets/wonders/gyeongju-build.webp?v=82a2d41c",
+    "bytes": 736320,
+    "blocks": 9649
+   },
    "hwaseong": {
     "file": "assets/wonders/hwaseong-build.webp?v=afb040aa",
     "bytes": 823134,
     "blocks": 10015
    },
+   "janggyeong": {
+    "file": "assets/wonders/janggyeong-build.webp?v=617d553c",
+    "bytes": 872000,
+    "blocks": 13702
+   },
    "jongmyo": {
     "file": "assets/wonders/jongmyo-build.webp?v=9d18e548",
     "bytes": 801620,
     "blocks": 11352
+   },
+   "namhan": {
+    "file": "assets/wonders/namhan-build.webp?v=b28d9213",
+    "bytes": 983372,
+    "blocks": 11397
    }
   },
   "version": 1
