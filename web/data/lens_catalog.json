@@ -133,7 +133,7 @@
  },
  {
   "key": "health_per_1000_elderly",
-  "name": "노인당 보건시설",
+  "name": "노인 보건시설",
   "group": "생활",
   "unit": "곳/노인 천 명",
   "kind": "rate",

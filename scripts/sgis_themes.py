@@ -321,7 +321,7 @@ def main():
         "어린이 인구 1,000명당 보육시설 수(통계주제도 '보육시설 1개당 어린이 인구'의 역수), 2024년(SGIS).",
         src, higher="good", digits=2)
     put("health_per_1000_elderly", y24.rate(inv(thema("CTGR_003", "H3Gn9rLznD20141030095228163Lo1DnuEFuL", "2024"), 1e3), pop24),
-        "노인당 보건시설", "생활", "곳/노인 천 명", "rate",
+        "노인 보건시설", "생활", "곳/노인 천 명", "rate",
         "65세 이상 인구 1,000명당 보건시설 수(통계주제도 '보건시설 1개당 65세 이상 노인인구'의 역수), 2024년(SGIS).",
         src, higher="good", digits=2)
 
