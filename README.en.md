@@ -29,6 +29,13 @@ Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt 
 | Real 3D | In the Haeundae district panel, **실사 3D** opens photo-textured 3D buildings from VWorld (Korea's national 3D map). VWorld only serves Korean IPs, so buildings do not load from abroad |
 | Ask the map | The **도우미** (map assistant) answers questions about what is on screen, at a chosen school-grade level, powered by **xAI Grok** (`grok-4.7`) |
 
+## Where it is going
+
+- **A visual platform for Korea's public data.** KanKan Korea has been shown to staff at Korea's Ministry of Data and Statistics (국가데이터처), and the plan is to grow it with them into a place where the country's public data can be seen, not just downloaded.
+- **Live data, built with Grok.** Today the data is rebuilt by hand from public APIs. Next is a pipeline that collects and updates it continuously, with Grok doing the collection, checking and summarising.
+- **Run on Grok.** The map assistant already answers on the Grok API. Next it will drive the map itself (fly to a place, switch the lens) through tool calls.
+- **A classroom tool.** Maps and answers are already matched to school grades from the national curriculum; the goal is a service teachers can use in class.
+
 ## Data → game concepts
 
 | Game | Data |
