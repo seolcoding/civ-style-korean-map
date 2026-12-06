@@ -58,6 +58,10 @@ git clone https://github.com/seolcoding/civ-style-korean-map.git
 cd civ-style-korean-map/web && python3 -m http.server 8765
 ```
 
+## About the author
+
+Donghun Seol ([@seolcoding](https://github.com/seolcoding), [seolcoding.com](https://seolcoding.com)) is an AI engineer and instructor in Busan, South Korea. He spent ten years at Busan Transportation Corporation, where he built a generative-AI staff training chatbot and customer service system (Minister of the Interior and Safety award) and a public-data search system (Busan mayor's award). Since December 2025 he has taught 748 hours of AI agent, RAG and MCP courses at 19 companies including Samsung Electronics, and at public institutions including a regional office of the Ministry of Data and Statistics. Other work: KOSIS MCP (natural-language access to 250,000+ national statistics tables), DeepNews (an MCP server over 100M+ news articles) and the 2024 DPG AI hackathon grand prize.
+
 ## Contact
 
 Partnerships, embeds for news stories, classroom use, custom maps: [open an inquiry](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md), email ssalssi1@gmail.com, or use "정보 · 문의" in the bottom-right of the map.

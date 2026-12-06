@@ -125,6 +125,7 @@ node tools/build_share.mjs            # 공유 페이지·카드 (tests 의 Play
 ## 만든 사람과 문의
 
 - **만든 사람**: 설코딩 ([@seolcoding](https://github.com/seolcoding)) — 기획, 데이터 가공, 개발
+  - 설동헌. 부산의 AI 엔지니어이자 기업·공공 AI 강사 ([seolcoding.com](https://seolcoding.com)). 부산교통공사에서 10년 일하며 생성형 AI 직원 교육 챗봇(행정안전부장관상)과 공공데이터 탐색 시스템(부산광역시장상)을 만들었고, 2025년 12월부터 삼성전자 등 기업 19곳과 공공기관에서 AI Agent·RAG·MCP 강의 748시간을 했습니다. KOSIS MCP(국가통계포털 통계표 25만여 개 자연어 조회), DeepNews(뉴스 1억여 건 검색 MCP 서버)를 만들었습니다.
 - **문의 · 제휴 · 강연 · 데이터 활용**: [문의 이슈 열기](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md) 또는 이메일 ssalssi1@gmail.com
 - **데이터 오류 · 로고 삭제 요청**: 지도 오른쪽 아래 **정보 · 문의** → "오류 신고". 보던 화면의 주소·렌즈·값이 채워진 이슈가 열립니다.
 
