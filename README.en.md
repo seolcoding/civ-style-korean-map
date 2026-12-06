@@ -29,6 +29,13 @@ Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt 
 | Real 3D | In the Haeundae district panel, **실사 3D** opens photo-textured 3D buildings from VWorld (Korea's national 3D map). VWorld only serves Korean IPs, so buildings do not load from abroad |
 | Ask the map | The **도우미** (map assistant) answers questions about what is on screen, at a chosen school-grade level, powered by **xAI Grok** (`grok-4.7`) |
 
+## Where it is going
+
+- **A visual platform for Korea's public data.** KanKan Korea has been shown to staff at Korea's Ministry of Data and Statistics (국가데이터처), and the plan is to grow it with them into a place where the country's public data can be seen, not just downloaded.
+- **Live data, built with Grok.** Today the data is rebuilt by hand from public APIs. Next is a pipeline that collects and updates it continuously, with Grok doing the collection, checking and summarising.
+- **Run on Grok.** The map assistant already answers on the Grok API. Next it will drive the map itself (fly to a place, switch the lens) through tool calls.
+- **A classroom tool.** Maps and answers are already matched to school grades from the national curriculum; the goal is a service teachers can use in class.
+
 ## Data → game concepts
 
 | Game | Data |
@@ -50,6 +57,10 @@ The only server code is the map assistant, a Cloudflare Pages Function (`functio
 git clone https://github.com/seolcoding/civ-style-korean-map.git
 cd civ-style-korean-map/web && python3 -m http.server 8765
 ```
+
+## About the author
+
+Donghun Seol ([@seolcoding](https://github.com/seolcoding), [seolcoding.com](https://seolcoding.com)) is an AI engineer and instructor in Busan, South Korea. He spent ten years at Busan Transportation Corporation, where he built a generative-AI staff training chatbot and customer service system (Minister of the Interior and Safety award) and a public-data search system (Busan mayor's award). Since December 2025 he has taught 748 hours of AI agent, RAG and MCP courses at 19 companies including Samsung Electronics, and at public institutions including a regional office of the Ministry of Data and Statistics. Other work: KOSIS MCP (natural-language access to 250,000+ national statistics tables), DeepNews (an MCP server over 100M+ news articles) and the 2024 DPG AI hackathon grand prize.
 
 ## Contact
 

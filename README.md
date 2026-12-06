@@ -34,6 +34,13 @@ Andrej Karpathy 의 [usaciv](https://karpathy.ai/usaciv/) (미국 공공데이�
 | --- | --- |
 | ![도시 패널](docs/media/city-panel.png) | ![시간 여행](docs/media/timeline.png) |
 
+## 앞으로
+
+- **대한민국 공공데이터를 눈으로 보는 플랫폼.** 국가데이터처 직원들에게 공개했고, 함께 공공데이터를 시각적으로 보여 주는 플랫폼으로 키워 갈 계획입니다.
+- **실시간 데이터, Grok과 함께.** 지금은 공공 API에서 받아 손으로 다시 만듭니다. 다음은 데이터를 계속 수집하고 갱신하는 파이프라인이며, 수집·검증·요약을 Grok과 함께 만듭니다.
+- **Grok으로 운영.** 지도 도우미는 이미 Grok API로 답합니다. 다음은 도우미가 지도를 직접 움직이는 것(장소로 이동, 주제 바꾸기)입니다.
+- **교육 서비스.** 학년별 지도와 답변은 이미 교육과정 성취기준에 맞춰져 있고, 수업에서 바로 쓸 수 있는 서비스로 다듬습니다.
+
 ## 데이터 → 게임 개념
 
 | 게임 | 데이터 |
@@ -118,6 +125,7 @@ node tools/build_share.mjs            # 공유 페이지·카드 (tests 의 Play
 ## 만든 사람과 문의
 
 - **만든 사람**: 설코딩 ([@seolcoding](https://github.com/seolcoding)) — 기획, 데이터 가공, 개발
+  - 설동헌. 부산의 AI 엔지니어이자 기업·공공 AI 강사 ([seolcoding.com](https://seolcoding.com)). 부산교통공사에서 10년 일하며 생성형 AI 직원 교육 챗봇(행정안전부장관상)과 공공데이터 탐색 시스템(부산광역시장상)을 만들었고, 2025년 12월부터 삼성전자 등 기업 19곳과 공공기관에서 AI Agent·RAG·MCP 강의 748시간을 했습니다. KOSIS MCP(국가통계포털 통계표 25만여 개 자연어 조회), DeepNews(뉴스 1억여 건 검색 MCP 서버)를 만들었습니다.
 - **문의 · 제휴 · 강연 · 데이터 활용**: [문의 이슈 열기](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md) 또는 이메일 ssalssi1@gmail.com
 - **데이터 오류 · 로고 삭제 요청**: 지도 오른쪽 아래 **정보 · 문의** → "오류 신고". 보던 화면의 주소·렌즈·값이 채워진 이슈가 열립니다.
 
