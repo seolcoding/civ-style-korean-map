@@ -134,6 +134,8 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 #stage.bump-in > canvas:not(#minimap) { animation: bump-in .38s cubic-bezier(.3, .7, .4, 1); }
 #stage.bump-out > canvas:not(#minimap) { animation: bump-out .38s cubic-bezier(.3, .7, .4, 1); }
 @keyframes bump-in { 0% { transform: none; } 20% { transform: scale(1.014) translateX(-3px); } 45% { transform: scale(1.008) translateX(3px); } 70% { transform: scale(1.003) translateX(-1.5px); } 100% { transform: none; } }
+#stage.rubber > canvas:not(#minimap) { transform: translate(var(--rb-x, 0px), var(--rb-y, 0px)); }
+#stage.rubber-back > canvas:not(#minimap) { transition: transform .34s cubic-bezier(.2, .9, .3, 1.15); }
 @keyframes bump-out { 0% { transform: none; } 20% { transform: scale(.988) translateX(3px); } 45% { transform: scale(.994) translateX(-3px); } 70% { transform: scale(.998) translateX(1.5px); } 100% { transform: none; } }
 /* the loading line (js/stages.js): one step at a time, near the top edge of the map, gone once the map answers.
    Four hexagon marks: done (nacre), the step running (nacre, breathing unless motion is reduced), still to come. */

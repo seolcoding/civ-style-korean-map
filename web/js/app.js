@@ -774,7 +774,12 @@ export async function main() {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === "touch" ? 8 : 3)) { drag.moved = true; canvas.classList.add("dragging"); }
-      if (drag.moved) { cam.x = drag.cx - dx / cam.s; cam.y = drag.cy - dy / cam.s; hideTip(); draw(); }
+      if (drag.moved) {
+        const x = drag.cx - dx / cam.s, y = drag.cy - dy / cam.s;
+        cam.x = x; cam.y = y; clampCam();
+        feel.rubber((cam.x - x) * cam.s, (cam.y - y) * cam.s); // past the edge: the map gives like a rubber band (feel.js)
+        hideTip(); draw();
+      }
       return;
     }
     if (e.pointerType === "touch" || !view) return; // no hover on touch: a tap opens the city (nor before the map answers)
@@ -808,6 +813,7 @@ export async function main() {
   const endPointer = (e) => {
     const [mx, my] = local(e);
     pts.delete(e.pointerId);
+    feel.release();
     canvas.classList.remove("dragging");
     if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; } // the finger left over from a pinch neither pans nor taps
     if (drag && !drag.moved && e.type === "pointerup" && view) {
