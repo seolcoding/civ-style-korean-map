@@ -778,6 +778,8 @@ export async function main() {
     const dh = dongChips.hit(mx, my);
     if (dh) { tip.innerHTML = chipTipHtml(dongs.list[dh.k], state.lens); placeTip(mx, my); return; }
     const b = bannerAt(mx, my), ic = !b && iconAt(mx, my), fl = !b && !ic && flows.mode && flows.flowAt(mx, my);
+    const who = !b && !ic && cityView.on && life.personAt(mx / cam.s + cam.x, my / cam.s + cam.y, cam.s); // 도시 뷰: the person under the pointer (life.js)
+    if (who) { tip.innerHTML = personTipHtml(who); placeTip(mx, my); return; }
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
     else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
@@ -814,6 +816,8 @@ export async function main() {
       if (!b && iconAt(mx, my)?.dokdo) { hint?.dismiss(); hideTip(); openDokdo(); drag = null; return; } // 독도: its feature page (dokdo.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
+      const who = touch && !b && cityView.on && life.personAt(mx / cam.s + cam.x, my / cam.s + cam.y, cam.s);
+      if (who) { personChip(who, mx, my); drag = null; return; } // 도시 뷰: a tap on a person says who they are
       if (touch) sheetFull = false; // a tap on the map opens the sheet at its lower height
       if (b?.prov) { openProvince(b.prov, false); if (touch) tapChip(b.prov.centre, mx, my); drag = null; return; }
       // 시도 단위: the first click opens the 시도, a second click on it (or shift-click) reaches the city under the pointer
@@ -893,6 +897,11 @@ export async function main() {
     chipTimer = setTimeout(hideChip, 2000);
     draw();
   }
+  function personChip(who, x, y) { // a tap has no hover: the person's tip as a chip for two seconds
+    clearTimeout(chipTimer); tip.classList.add("chip");
+    tip.innerHTML = personTipHtml(who); placeTip(x, y);
+    chipTimer = setTimeout(hideChip, 2000);
+  }
   const cityShort = (c) => shortName(c.name);
   const framed = (() => { try { return window.top !== window; } catch { return true; } })(); // inside someone's iframe (?embed)
   const valRow = (label, V, v) => { const b = bandOf(V, v); return `<div class="row"><span>${label}</span><b>${v == null || Number.isNaN(v) ? "자료 없음" : V.fmt(v)}${b ? ` <span class="t-band">· ${b}</span>` : ""}</b></div>`; };
@@ -940,6 +949,7 @@ export async function main() {
     tip.innerHTML = `<div class="t-head">${r.name}</div>${row}<div class="t-sub">${[UV?.agg && UV === V ? rankLine(V, r) : "", where, hint].filter(Boolean).join(" · ")}</div>`;
     placeTip(x, y);
   }
+  const personTipHtml = (w) => `<div class="t-head">${w.name}</div>${w.line ? `<div class="t-sub">${w.line}</div>` : ""}`;
   function showIconTip(h, x, y) {
     tip.innerHTML = h.dokdo ? `<div class="t-head">독도 <small>獨島</small></div><div class="t-sub">대한민국 고유 영토 · 경북 울릉군 울릉읍 독도리</div><div class="t-sub">눌러서 독도 이야기 보기 ♪</div>` : h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
     placeTip(x, y);
