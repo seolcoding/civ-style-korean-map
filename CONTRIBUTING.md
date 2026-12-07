@@ -11,7 +11,7 @@
 
 ```bash
 # 지도 보기 (빌드 없음, 정적 파일)
-cd web && python3 -m http.server 8765    # http://localhost:8765
+cd web && uv run python -m http.server 8765    # http://localhost:8765
 
 # 테스트 (Playwright, web/ 를 자체 포트 8799 로 띄웁니다)
 cd tests && npm ci && npx playwright install chromium && npx playwright test

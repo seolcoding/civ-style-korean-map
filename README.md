@@ -61,7 +61,7 @@ docs/       공유 링크 구조(SHARE.md), 데모 영상
 ```bash
 git clone https://github.com/seolcoding/civ-style-korean-map.git
 cd civ-style-korean-map/web
-python3 -m http.server 8765
+uv run python -m http.server 8765
 # http://localhost:8765
 ```
 
