@@ -26,6 +26,7 @@ import { worldLoader, geometry, pickHex, fitCamera, homeCamera, clampCamera, TBA
 import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
+import { makeCityTiles } from "./citytiles.js";
 import { stage, stagesDone, handoff } from "./stages.js";
 import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
@@ -194,6 +195,25 @@ export async function main() {
   // built-up tiles: the UN "urban centre" class when the grid has it, else the old density rule
   const builtUp = builtUpOf(W);
   const buildings = makeBuildings({ W, G, ensure: data.ensure, onData: () => { staticKey = ""; draw(); } }); // 2.5D blocks on built-up tiles
+  // 도시 뷰 세분화 (citytiles.js): the framed city's tiles cut into lots, each with its 아파트, 학교, 병원, 역 …
+  const cityTiles = makeCityTiles({ W, G, ensure: data.ensure, onData: () => { staticKey = ""; draw(); }, builtUp, level: (i) => buildings.level(i), extras: (i) => tileExtras(i) });
+  let extrasOf = null, extrasCity = null;
+  function tileExtras(i) { // a city's tiles' own things, worked out once per city: 시청·구청, stations, ports, airports, plants, landmarks
+    const c = cityView.city;
+    if (c !== extrasCity) {
+      extrasCity = c; extrasOf = new Map();
+      const at = (j) => { let e = extrasOf.get(j); if (!e) extrasOf.set(j, (e = {})); return e; };
+      if (c) {
+        const mine = new Set(c.cells);
+        at(c.centre).hall = true;
+        for (const st of TR?.stations || []) if (st.x != null) { const j = pickHex(W, st.x, st.y); if (mine.has(j)) at(j).stations = (at(j).stations || 0) + 1; }
+        for (const f of LY.facilities) if (mine.has(f.cell)) { const e = at(f.cell); if (f.kind === "station") e.stations = Math.max(1, e.stations || 0); else e[f.kind] = true; }
+        for (const h of BSN ? BSN.harbor(c.id) : []) for (const [x, y] of [[h.x, h.y], ...(h.quays || [])]) for (const j of ((h0) => (h0 >= 0 ? [h0, ...G.nb(h0)] : []))(pickHex(W, x, y))) if (mine.has(j) && W.terrain[j] > 0) at(j).port = true;
+        if (LMK) for (const lm of LMK.ofCity(c.id)) if (lm.cat !== "bridge" && mine.has(lm.cell)) at(lm.cell).keep = true;
+      }
+    }
+    return extrasOf.get(i) || {};
+  }
   let fills = [];
 
   // ---- 비교 단위 (comparison unit): 시도 16곳 · 시군구 230곳 · 칸 ----
@@ -631,10 +651,17 @@ export async function main() {
     const s = cam.s;
     // 도시 뷰: a landmark of the city stands on its tile in place of that tile's blocks (landmarks.js)
     const keep = cityView.on && LMK ? new Set(LMK.ofCity(cityView.city.id).filter((lm) => lm.cat !== "bridge").map((lm) => lm.cell)) : null;
+    // 도시 뷰, close in: the city's own tiles (all but its mountains) are cut into lots (citytiles.js)
+    let lots = null;
+    if (cityView.on && cityTiles.levelOf(s)) {
+      const own = W.owner[cityView.city.centre], list = [];
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W.cols + c; if (W.owner[i] === own && W.terrain[i] !== 5 && W.terrain[i] > 0) list.push(i); }
+      lots = cityTiles.draw(ctx, list, { s, dpr, city: cityView.city });
+    }
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const i = r * W.cols + c; if (W.owner[i] < 0) continue;
       const t = W.terrain[i], x = G.cx[i], y = G.cy[i];
-      if (keep?.has(i)) continue;
+      if (keep?.has(i) || lots?.has(i)) continue;
       if (builtUp(i)) { buildings.draw(ctx, i, s, dpr); continue; } // blocks of a built-up district (buildings.js)
       sprites.draw(ctx, i, x, y, s * dpr); // illustrated terrain (terrainsprites.js)
     }
@@ -921,6 +948,7 @@ export async function main() {
       row = `<div class="row"><span>지형</span><b>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</b></div>`;
       sub.push(p?.short, `고도 ${fmt(W.elev[i])} m`, `${fmt(W.pop[i])}명`);
     }
+    if (cityView.on && c === cityView.city && cityTiles.levelOf(cam.s) && W.terrain[i] !== 5) { const d = cityTiles.describe(i, c, cam.s); if (d) sub.push(d); } // 도시 뷰: what the tile's lots hold
     if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!dongs.list) loadDongs(); } // close in: which 동 this tile is in
     // Shift: the tile's detail. Its arrays are fetched the first time it is asked for; the tip says so meanwhile and
     // fills in when they arrive (if the pointer is still on that tile).
@@ -1950,7 +1978,7 @@ export async function main() {
     const [m, id] = play.split(":"); (await getTour()).start(m, id);
   });
   booted = true;
-  window.__app = { get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
+  window.__app = { cityTiles, get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
