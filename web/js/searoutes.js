@@ -63,7 +63,8 @@ export function makeFerries({ canvas, cam, doc, metrics, active, reducedMotion, 
     const n = t.len > 150 ? 2 : 1; // the long 제주·울릉 lines carry two
     for (let j = 0; j < n; j++) boats.push({ t, u: t.len * ((k * 0.37 + j * 0.5) % 1), dir: (k + j) % 2 ? 1 : -1, sp: 2.2 + (k % 3) * 0.4, wait: 0, big: t.len > 150 });
   });
-  let raf = 0, last = 0;
+  let raf = 0, last = 0, drawnAt = "", dirty = true;
+  const FRAME_MS = 1000 / 30;
   function boat(x, y, h, big, s) {
     const L = Math.max(big ? 1.5 : 1.1, (big ? 13 : 10) / s), Wd = L * 0.34; // never smaller than a few pixels
     ctx.save(); ctx.translate(x, y); ctx.rotate(h);
@@ -82,13 +83,15 @@ export function makeFerries({ canvas, cam, doc, metrics, active, reducedMotion, 
     if (!active() || reducedMotion()) { clear(); return; }
     raf = requestAnimationFrame(frame);
     if (document.hidden) { last = 0; return; }
+    // 30 frames a second is plenty for a ferry (a frame where the map moved is drawn at once, so they keep to the sea)
+    const ck = cam.x + "," + cam.y + "," + cam.s;
+    if (last && now - last < FRAME_MS - 2 && ck === drawnAt) return;
+    drawnAt = ck;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     const { vw, vh, dpr } = metrics(), s = cam.s;
-    if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
     const x0 = cam.x - 3, y0 = cam.y - 3, x1 = cam.x + vw / s + 3, y1 = cam.y + vh / s + 3;
+    const seen = [];
     for (const b of boats) {
       if (b.wait > 0) b.wait -= dt; // a short stop in port before the way back
       else {
@@ -96,14 +99,22 @@ export function makeFerries({ canvas, cam, doc, metrics, active, reducedMotion, 
         if (b.u >= b.t.len || b.u <= 0) { b.u = Math.max(0, Math.min(b.t.len, b.u)); b.dir *= -1; b.wait = 3; }
       }
       const [x, y, h] = at(b.t, b.u);
-      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-      boat(x, y, b.dir > 0 ? h : h + Math.PI, b.big, s);
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) seen.push([x, y, b.dir > 0 ? h : h + Math.PI, b.big]);
     }
+    // no ferry on screen: the layer is left alone once it is clear (wiping a whole-screen canvas 60 times a second for
+    // nothing kept the compositor busy for as long as the map was open, and made every drag on the map heavier)
+    if (!seen.length && !dirty) return;
+    if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) { canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+    dirty = seen.length > 0;
+    if (!dirty) return;
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+    for (const [x, y, h, big] of seen) boat(x, y, h, big, s);
     // nothing over the banners, names and badges drawn on the map below
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const b of getBoxes?.() || []) if (b.kind !== "ui") ctx.clearRect(b.box[0], b.box[1], b.box[2] - b.box[0], b.box[3] - b.box[1]);
   }
-  function clear() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); last = 0; }
+  function clear() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); last = 0; dirty = false; }
   return {
     // called on every map render: starts the loop when the ferries should show (it stops itself otherwise)
     wake() { if (!raf && active() && !reducedMotion()) { last = 0; raf = requestAnimationFrame(frame); } else if (!active()) clear(); },
