@@ -17,7 +17,7 @@ export function makeFeel({ stage, reducedMotion }) {
       clearTimeout(timer); timer = setTimeout(() => stage.classList.remove(`bump-${dir}`), 420);
     }
     if (touch) try { navigator.vibrate?.(dir === "in" ? 12 : [8, 50, 8]); } catch { /* not allowed here */ }
-    stage.dispatchEvent(new CustomEvent("zoomlimit", { detail: { dir } }));
+    stage.dispatchEvent(new CustomEvent("zoomlimit", { detail: { dir, touch } }));
     return true;
   }
   return { limit, get last() { return lastAt; } };
