@@ -604,11 +604,16 @@ export async function main() {
   // The hexes of the whole grid as one Path2D per fill colour, for the zooms where most of the country is on screen:
   // building tens of thousands of hexagons point by point was most of a redraw there. Remade when the fills change or
   // the zoom moves to another half octave (the overlap that hides seams depends on it).
-  let hexCache = null, hexKey = "";
+  // A few zoom buckets are kept (for the current fills): building them takes a large part of a second, and zooming
+  // back and forth across a bucket edge used to build them again on every crossing (a hitch each time).
+  const hexCaches = new Map(); let hexVer = -1;
   function hexPaths(s) {
-    const b = Math.round(Math.log2(s) * 2), key = fillsVer + ":" + b;
-    if (hexKey === key) return hexCache;
-    hexKey = key; hexCache = new Map();
+    const b = Math.round(Math.log2(s) * 2);
+    if (hexVer !== fillsVer) { hexVer = fillsVer; hexCaches.clear(); }
+    let hexCache = hexCaches.get(b);
+    if (hexCache) { hexCaches.delete(b); hexCaches.set(b, hexCache); return hexCache; }
+    hexCache = new Map(); hexCaches.set(b, hexCache);
+    if (hexCaches.size > 4) hexCaches.delete(hexCaches.keys().next().value);
     const k = G.corners, grow = 1 + 0.6 / 2 ** (b / 2);
     for (let i = 0; i < G.n; i++) {
       if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
