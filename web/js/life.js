@@ -44,7 +44,7 @@ const IND_SHORT = {
 };
 // the share of each look on the city's pavements (park: the people in its parks and fields, fewer at work, more
 // children, older people and, where there is farmland, farmers)
-export function jobMix(city, park = false) {
+export function jobMix(city, park = false, hour = null) {
   const w = {}, add = (k, v) => { if (v > 0) w[k] = (w[k] || 0) + v; };
   const jobs = city.jobs || {}, tot = Object.values(jobs).reduce((a, b) => a + (b || 0), 0);
   const old = city.old_share ?? 0.18, young = city.young_share ?? 0.1;
@@ -56,6 +56,7 @@ export function jobMix(city, park = false) {
   // farmland per resident: 농부 in the fields of a 군, none in a city centre (the 사업체조사 counts no farm households)
   const farm = (city.farmland_ha || 0) / Math.max(1, city.population || 1);
   if (farm > 0.002) add("farmer", Math.min(park ? 0.5 : 0.12, farm * (park ? 6 : 1.5)));
+  if (hour) for (const k in w) w[k] *= hour.more[k] ?? 1;
   const sum = Object.values(w).reduce((a, b) => a + b, 0) || 1;
   return Object.entries(w).map(([k, v]) => [k, v / sum]).sort((a, b) => b[1] - a[1]);
 }
@@ -71,6 +72,20 @@ export function whoIs(city, job) {
   const n = ind.reduce((a, [, v]) => a + v, 0);
   if (!tot || !n) return { name: J.name, line: "" };
   return { name: J.name, line: `${name} 일자리의 ${pc(n / tot)} · ${ind.slice(0, 2).map(([k]) => IND_SHORT[k] || k).join(", ")}` };
+}
+// the street by the hour in Korea (the reader's clock, in 한국 시간): rush hours fill the roads and the buses, the
+// school run brings out the children, lunch the office workers and the cooks, the small hours empty the pavements
+// but for a 택배 van or two. cars/walk scale the counts, bus is the share of buses, more boosts looks in jobMix.
+export function koHour(t = Date.now()) { return (new Date(t).getUTCHours() + 9) % 24; }
+export function streetHour(h) {
+  if (h >= 7 && h < 9) return { name: "출근길", cars: 1.35, walk: 1.2, bus: 0.16, more: { office: 1.8, student: 2.2, elder: 0.6 } };
+  if (h >= 9 && h < 12) return { name: "오전", cars: 1, walk: 1, bus: 0.08, more: { student: 0.2, elder: 1.4, deliver: 1.5 } };
+  if (h >= 12 && h < 14) return { name: "점심시간", cars: 1, walk: 1.35, bus: 0.08, more: { office: 1.7, cook: 1.6, student: 0.2 } };
+  if (h >= 14 && h < 17) return { name: "오후", cars: 1, walk: 1, bus: 0.08, more: { student: h >= 15 ? 1.8 : 0.3, elder: 1.3, deliver: 1.4 } };
+  if (h >= 17 && h < 20) return { name: "퇴근길", cars: 1.35, walk: 1.25, bus: 0.16, more: { office: 1.8, student: 1.2 } };
+  if (h >= 20 && h < 23) return { name: "저녁", cars: 0.8, walk: 0.8, bus: 0.07, more: { cook: 1.6, art: 1.6, office: 1.1, student: 0.6, elder: 0.4, factory: 0.6, build: 0.2 } };
+  if (h >= 5 && h < 7) return { name: "새벽", cars: 0.55, walk: 0.4, bus: 0.1, more: { deliver: 2.4, build: 1.5, elder: 1.3, office: 0.4, student: 0, art: 0.2 } };
+  return { name: "밤", cars: 0.45, walk: 0.3, bus: 0.04, more: { deliver: 1.8, cook: 1.2, student: 0, elder: 0.2, build: 0, teacher: 0 } };
 }
 // a look drawn from the mix: r in [0, 1)
 function pickJob(mix, r) { for (const [k, p] of mix) { if (r < p) return k; r -= p; } return mix[mix.length - 1]?.[0] || "office"; }
@@ -117,14 +132,14 @@ function within(lines, [x0, y0, x1, y1], m = 1.5) {
   return out.filter((t) => t.len > 0.6);
 }
 
-export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getHarbor, getBoxes }) {
+export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getHarbor, getBoxes, clock = Date.now }) {
   const ctx = canvas.getContext("2d");
-  let raf = 0, last = 0, scene = null, sceneOf = null, drawnAt = "";
+  let raf = 0, last = 0, scene = null, sceneOf = null, drawnAt = "", hourCheck = 0;
   const FRAME_MS = 1000 / 30;
 
   // everything that moves in one city, laid out once when the city is entered
   function build(city) {
-    const R = rng(Number(city.id) || 7), LY = layers();
+    const R = rng(Number(city.id) || 7), LY = layers(), hour = streetHour(koHour(clock()));
     const inCity = new Set(city.cells), k = G.corners;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const i of city.cells) { x0 = Math.min(x0, G.cx[i]); x1 = Math.max(x1, G.cx[i]); y0 = Math.min(y0, G.cy[i]); y1 = Math.max(y1, G.cy[i]); }
@@ -153,17 +168,17 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     const perEdge = Math.max(0.25, Math.min(1.1, Math.log10(Math.max(density, 300)) / 4));
     const street = [];
     if (nodes.length) {
-      const n = Math.max(6, Math.min(160, Math.round(seen.size * perEdge)));
+      const n = Math.max(4, Math.min(200, Math.round(seen.size * perEdge * hour.cars)));
       for (let j = 0; j < n; j++) {
         const a = nodes[(R() * nodes.length) | 0], b = adj[a][(R() * adj[a].length) | 0];
-        const bus = R() < 0.07;
+        const bus = R() < hour.bus;
         street.push({ a, b, f: R(), sp: bus ? 0.32 : 0.38 + R() * 0.3, len: bus ? 0.2 : 0.1, w: bus ? 0.07 : 0.06, color: bus ? BUS[(R() * BUS.length) | 0] : CARS[(R() * CARS.length) | 0], wait: 0 });
       }
     }
     // pedestrians walk the same streets, on the pavement just inside each tile, at a stroll
-    const walkers = [], mixStreet = jobMix(city), mixPark = jobMix(city, true);
+    const walkers = [], mixStreet = jobMix(city, false, hour), mixPark = jobMix(city, true, hour);
     if (nodes.length) {
-      const n = Math.max(8, Math.min(220, Math.round(seen.size * perEdge * 1.6)));
+      const n = Math.max(5, Math.min(280, Math.round(seen.size * perEdge * 1.6 * hour.walk)));
       for (let j = 0; j < n; j++) {
         const a = nodes[(R() * nodes.length) | 0], b = adj[a][(R() * adj[a].length) | 0];
         const job = pickJob(mixStreet, R()), J = JOBS[job];
@@ -173,7 +188,7 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     // people in the parks and open green tiles stroll about inside the tile
     const strollers = [];
     for (const i of city.cells) {
-      if (builtUp(i) || strollers.length > 60) continue;
+      if (builtUp(i) || strollers.length > 60 * Math.min(1, hour.walk)) continue;
       for (let j = 0; j < 3; j++) {
         const job = pickJob(mixPark, R()), J = JOBS[job];
         strollers.push({ i, x: G.cx[i] + (R() - 0.5) * 0.9, y: G.cy[i] + (R() - 0.5) * 0.9, tx: 0, ty: 0, t: 0, job, color: J.body[(R() * J.body.length) | 0], ph: R() * 6.28, sp: J.sp || 1 });
@@ -239,7 +254,7 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     const clip = new Path2D();
     for (const i of city.cells) { const x = G.cx[i], y = G.cy[i]; clip.moveTo(x + k[0][0], y + k[0][1]); for (let j = 1; j < 6; j++) clip.lineTo(x + k[j][0], y + k[j][1]); clip.closePath(); }
     const clouds = Array.from({ length: 3 }, () => ({ x: x0 - 2 + R() * (x1 - x0 + 4), y: y0 - 1 + R() * (y1 - y0 + 2), r: 1.4 + R() * 1.6 }));
-    return { city, box, vx, vy, adj, inCity, street, walkers, mix: mixStreet, strollers, trains, motor, boats, decks, port, clip, clouds, birds: [], nextBirds: 2 + R() * 4, R };
+    return { city, hour: hour.name, hourAt: koHour(clock()), box, vx, vy, adj, inCity, street, walkers, mix: mixStreet, strollers, trains, motor, boats, decks, port, clip, clouds, birds: [], nextBirds: 2 + R() * 4, R };
   }
 
   // the next corner after b, coming from a: never straight back unless it is a dead end
@@ -387,6 +402,7 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     if (last && now - last < FRAME_MS - 2 && ck === drawnAt) { raf = requestAnimationFrame(frame); return; }
     drawnAt = ck;
     const nb = (getBridges?.()?.length || 0) + 100 * (getHarbor?.()?.length || 0); // (landmarks and harbours may arrive after the mode is entered)
+    if (now - hourCheck > 60000) { hourCheck = now; if (scene && streetHour(koHour(clock())).name !== scene.hour) sceneOf = null; } // the hour turned: the street changes with it
     if (sceneOf !== city || scene.nb !== nb) { scene = build(city); scene.nb = nb; sceneOf = city; }
     const S = scene, dt = last ? Math.min(0.1, (now - last) / 1000) : 0, t = now / 1000;
     last = now;
