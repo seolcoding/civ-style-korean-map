@@ -154,7 +154,7 @@ export function makeBuildings({ W, G, ensure, onData }) {
     if (b !== zb) { // keep the last few zoom buckets: zooming back and forth does not redraw the sprites
       zb = b;
       sprites = cache.get(b) || new Map(); cache.delete(b); cache.set(b, sprites);
-      if (cache.size > 3) cache.delete(cache.keys().next().value);
+      if (cache.size > 8) cache.delete(cache.keys().next().value); // (sprites stop at MAXPX, so 8 buckets stay small)
     }
     const px = Math.min(MAXPX, 2 ** (b / 2));
     const sp = sprite(level(i), hash(i) % VARIANTS, px);

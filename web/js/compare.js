@@ -93,6 +93,9 @@ export function initCompare({ cities, YIELDS, provName, dialog, tray, flyTo, onC
   // the city panel's button for c; it keeps its own label in step with the list
   const buttons = new Set();
   function buttonFor(c) {
+    // the panel is rebuilt for every city opened: forget the buttons of the panels already replaced, or each one would
+    // keep its whole detached panel (hundreds of nodes and their handlers) alive for the rest of the visit
+    for (const x of buttons) if (!x.isConnected) buttons.delete(x);
     const b = document.createElement("button");
     b.type = "button"; b.className = "ghost"; b.dataset.compare = c.id;
     const paint = () => {

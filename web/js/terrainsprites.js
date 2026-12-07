@@ -137,10 +137,20 @@ const PAINT = {
 const KIND_ID = Object.fromEntries(Object.keys(PAINT).map((k, n) => [k, n]));
 
 export function makeSprites(W) {
-  const cache = new Map(); // kind|variant|bucket → canvas
-  const bucketOf = (px) => Math.max(8, Math.round(2 ** (Math.round(Math.log2(px) * 2) / 2))); // √2 steps
+  // sprites by zoom bucket (B, √2 steps), the most recently used bucket last. B stops at MAX_B (deeper zooms scale that
+  // sprite up), so all the buckets a visit can reach fit (about 10 × 45 sprites, under 30 MB): the old cache was
+  // cleared whenever it filled, and a long visit that zoomed through every bucket then painted every sprite of the view
+  // again in one frame on each zoom sweep (a hitch that came back again and again), with sprites up to 520 px tall.
+  const byB = new Map(); // B → Map(kind|variant → canvas)
+  const KEEP = 12, MAX_B = 128;
+  const bucketOf = (px) => Math.min(MAX_B, Math.max(8, Math.round(2 ** (Math.round(Math.log2(px) * 2) / 2)))); // √2 steps
+  let curB = -1, cache = null;
   function sprite(kind, v, B) {
-    const key = kind + "|" + v + "|" + B;
+    if (B !== curB) {
+      curB = B; cache = byB.get(B) || new Map(); byB.delete(B); byB.set(B, cache);
+      while (byB.size > KEEP) byB.delete(byB.keys().next().value);
+    }
+    const key = kind + "|" + v;
     let c = cache.get(key);
     if (c) return c;
     c = document.createElement("canvas");
@@ -149,7 +159,6 @@ export function makeSprites(W) {
     const g = c.getContext("2d");
     PAINT[kind](g, c.width / 2, c.height / 2, B, rng((KIND_ID[kind] + 1) * 7919 + v * 104729));
     c.pad = pad;
-    if (cache.size > 400) cache.clear(); // zooming through every bucket: start over
     cache.set(key, c);
     return c;
   }
