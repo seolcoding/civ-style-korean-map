@@ -67,3 +67,31 @@ test("지도 끝: 끝을 넘어 끌면 고무줄처럼 조금만 따라오다가
   await page.mouse.up();
   await expect(page.locator("#stage")).not.toHaveClass(/rubber/, { timeout: 2000 });
 });
+
+test("관성: 빠르게 밀고 놓으면 조금 더 미끄러지다 멈추고, 멈췄다 놓으면 그 자리", async ({ page, errors }) => {
+  await openApp(page);
+  const camX = () => page.evaluate(() => window.__app.cam.x);
+  // a quick flick to the left: the map keeps sliding left (the camera east) after the button is up. The pointer events
+  // are sent from the page, a few ms apart.
+  const flick = (hold) => page.evaluate(async (hold) => {
+    // (a spin, not a timer: on a busy machine a timer can come back far later than asked, and turn the flick into a hold)
+    const c = document.getElementById("map"), r = c.getBoundingClientRect(), wait = async (ms) => { const t = performance.now() + ms; while (performance.now() < t); };
+    const ev = (type, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "mouse", isPrimary: true, clientX: r.left + x, clientY: r.top + 400, buttons: type === "pointerup" ? 0 : 1, bubbles: true }));
+    ev("pointerdown", 900);
+    for (let k = 1; k <= 6; k++) { await wait(10); ev("pointermove", 900 - k * 30); }
+    if (hold) await wait(200);
+    ev("pointerup", 720);
+    return window.__app.cam.x;
+  }, hold);
+  const up = await flick(false);
+  await page.waitForTimeout(400);
+  const later = await camX();
+  expect(later).toBeGreaterThan(up + 0.5);
+  // and it comes to rest
+  let prev = NaN;
+  await expect.poll(async () => { const x = await camX(), still = x === prev; prev = x; await page.waitForTimeout(250); return still; }, { timeout: 15_000 }).toBe(true);
+  // held still before letting go: no slide
+  const held = await flick(true);
+  await page.waitForTimeout(300);
+  expect(await camX()).toBe(held);
+});
