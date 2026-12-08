@@ -172,7 +172,7 @@ export function geometry(W) {
     if (G.edgesDone) return G;
     const provEdges = [], cityEdges = [], coastEdges = [];
     walk((i, j, e) => {
-      if (!land(j)) seg(coastEdges, i, e);
+      if (!land(j)) { if (!G.notSea?.has(j)) seg(coastEdges, i, e); } // (not against the land past 휴전선: dmz.js)
       else if (j > i) { if (W.province[i] !== W.province[j]) seg(provEdges, i, e); else if (W.owner[i] !== W.owner[j]) seg(cityEdges, i, e); }
     });
     Object.assign(G, { provEdges: new Float32Array(provEdges), cityEdges: new Float32Array(cityEdges), coastEdges: new Float32Array(coastEdges), edgesDone: true });
