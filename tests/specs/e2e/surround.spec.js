@@ -119,3 +119,19 @@ for (const vp of [{ width: 360, height: 740 }, { width: 375, height: 812 }, { wi
     expect(problems).toEqual([]);
   });
 }
+
+test("중국·북한 땅은 그려진 범위의 서쪽·북쪽 끝까지 이어진다 (최대 축소에서 바다로 끊기지 않음)", async ({ request }) => {
+  // surround.py cuts the land to the projected rectangle (bounds), not to the lon/lat window: in the map's projection
+  // the window's west and north edges are slanted curves, and land cut there left sea west of 산둥 and along the top
+  const S = await (await request.get("/data/surround.json")).json();
+  const [x0, y0] = S.bounds;
+  const area = (r) => Math.abs(r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  const gaps = [];
+  for (const { country, ring } of S.polys) {
+    if (!["중국", "북한"].includes(country) || area(ring) < 3000) continue; // big land only (km²): small islands may sit off an edge
+    const mx = Math.min(...ring.map((p) => p[0])), my = Math.min(...ring.map((p) => p[1]));
+    if (mx - x0 < 60 && mx - x0 > 0.5) gaps.push(`${country}: stops ${Math.round(mx - x0)} km short of the west edge`);
+    if (my - y0 < 60 && my - y0 > 0.5) gaps.push(`${country}: stops ${Math.round(my - y0)} km short of the north edge`);
+  }
+  expect(gaps).toEqual([]);
+});
