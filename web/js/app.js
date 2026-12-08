@@ -60,6 +60,8 @@ const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)
 const REAL3D = { 26350: "haeundae" };
 const SURROUND_LAND = "#3d5049"; // neighbouring land without data: between sea and terrain, deliberately quiet
 const $ = (s) => document.querySelector(s);
+// 은/는, 이/가 …: the particle that fits the last syllable of a name (a final consonant or not)
+const josa = (w, withCoda, without) => { const ch = String(w).trim().slice(-1).charCodeAt(0); return w + (ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 ? withCoda : without); };
 
 const ICON = {
   ...Object.fromEntries(Object.entries(YIELDS).map(([k, Y]) => [k, lucide(Y.icon, Y.color)])),
@@ -1201,7 +1203,7 @@ export async function main() {
     if (!c) return;
     if (!cells.length) { // smaller than one tile: no tile is its own, so show the city it belongs to
       if (fly) flyTo(c);
-      if (dongs.tiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
+      if (dongs.tiles) toast(`${josa(d.name, "은", "는")} 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아서 따로 칠하지 않아요. ${cityShort(c)} 전체를 보여 드릴게요`);
       return;
     }
     if (state.selected !== c) openCity(c);
@@ -1469,7 +1471,7 @@ export async function main() {
       legend.render();
       data.ensure(miss).then(() => { if (pendingLens === id) setLens(id); }, () => {
         if (pendingLens !== id) return;
-        pendingLens = null; dock.press(state.lens); legend.render(); toast("주제 자료를 불러오지 못했다. 다시 눌러 주세요");
+        pendingLens = null; dock.press(state.lens); legend.render(); toast("주제 자료를 불러오지 못했어요. 다시 눌러 주세요");
       });
       return;
     }
@@ -1645,7 +1647,7 @@ export async function main() {
   locBtn.innerHTML = lucide("locate-fixed", "currentColor", 17);
   async function goHome(h) {
     const c = cityByIdx[h.city];
-    if (!c) { forgetHome(); toast("기억해 둔 동네를 이번 지도에서 찾지 못했어요. 다시 찾아 주세요."); return; }
+    if (!c) { forgetHome(); toast("기억해 둔 동네를 이번 지도에서 찾지 못했어요. 다시 찾아 주세요"); return; }
     if (h.dong) { await loadDongs(); const k = dongs.list?.findIndex((d) => d.code === h.dong); if (k >= 0 && dongs.tiles) { flyToDong(k); return; } }
     flyTo(c);
   }
@@ -1661,7 +1663,7 @@ export async function main() {
     const d = dongs.at(r.cell), home = { city: c.id, dong: d?.code || null, name: d ? `${d.name}, ${cityShort(c)}` : c.name };
     saveHome(home);
     if (d) flyToDong(dongs.list.indexOf(d)); else flyTo(c);
-    toast(`${home.name}. 우리 동네로 기억해 둘게요 (이 기기에만).`);
+    toast(`${home.name}. 우리 동네로 기억해 둘게요 (이 기기에만)`);
   }
   locBtn.addEventListener("click", locateMe);
 
@@ -1740,7 +1742,7 @@ export async function main() {
     const L = curLens(), what = [state.selected?.name || state.province?.name, L.name].filter(Boolean).join(" · ");
     const { shareLink } = await need("share");
     const r = await shareLink({ url, title: SITE.name, text: `${SITE.name} — ${what}` });
-    if (r === "copied") toast("링크 복사됨"); else if (r === "failed") toast("복사하지 못했다. 주소창의 주소를 복사해 주세요");
+    if (r === "copied") toast("링크를 복사했어요"); else if (r === "failed") toast("복사하지 못했어요. 주소창의 주소를 복사해 주세요");
     return r;
   }
   // "X에 올리기": the view title (city · topic, or the scene title) and the hashtag. The link is shareUrl() — the same
@@ -1828,7 +1830,7 @@ export async function main() {
   document.querySelectorAll(".dlg-head .icon-btn").forEach((b) => { b.innerHTML = lucide("x", "currentColor", 18); });
   // share: with the caret on screen the button saves the view as it is and the caret offers the crops; without it (tablet, phone) the button opens the list
   const toggleShareMenu = initMenu(shareMore, shareMenu, shareBtn);
-  shareBtn.onclick = () => (shareMore.offsetParent ? sharePng().catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }) : toggleShareMenu(shareMenu.hidden));
+  shareBtn.onclick = () => (shareMore.offsetParent ? sharePng().catch((err) => { console.error(err); toast("이미지를 만들지 못했어요. 다시 눌러 주세요"); }) : toggleShareMenu(shareMenu.hidden));
   shareMore.onclick = () => toggleShareMenu(shareMenu.hidden);
   // 카카오톡 공유 (kakao.js): only with site.json kakao_js_key; the card carries the view's own preview image
   siteReady.then(() => {
@@ -1845,14 +1847,14 @@ export async function main() {
   }
   async function shareKakao() {
     try { const { sendKakao } = await import("./kakao.js"); await sendKakao(SITE.kakao_js_key, kakaoCard()); }
-    catch (err) { console.warn(err); toast("카카오톡을 열지 못했어요. 링크 복사로 보내 주세요."); }
+    catch (err) { console.warn(err); toast("카카오톡을 열지 못했어요. 링크 복사로 보내 주세요"); }
   }
   shareMenu.onclick = (e) => {
     if (e.target.closest("[data-kakao]")) { toggleShareMenu(false); shareKakao(); return; }
     if (e.target.closest("[data-x]")) { toggleShareMenu(false); postToX(); return; }
     if (e.target.closest("[data-link]")) { toggleShareMenu(false); copyLink(); return; }
     const b = e.target.closest("[data-format]");
-    if (b) { toggleShareMenu(false); sharePng(b.dataset.format || null).catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }); }
+    if (b) { toggleShareMenu(false); sharePng(b.dataset.format || null).catch((err) => { console.error(err); toast("이미지를 만들지 못했어요. 다시 눌러 주세요"); }); }
   };
   // scenes
   const sceneMenu = $("#scene-menu"), toggleScenes = initMenu($("#btn-scenes"), sceneMenu);

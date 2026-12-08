@@ -73,13 +73,13 @@ export async function openReal3d(spot) {
     [G, L] = await Promise.all([fetch(new URL(`../data/real3d/${spot}.json`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), loadLibs()]);
   } catch (e) {
     console.error(e);
-    if (me === cur) status.textContent = "실사 3D를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.";
+    if (me === cur) status.textContent = "실사 3D를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요";
     return;
   }
   if (me !== cur || !dlg.open) return;
   dlg.querySelector(".r3-name").textContent = `${G.name} 실사 3D`;
   dlg.querySelector(".r3-credit").innerHTML = `<span>${G.attribution.buildings}</span><span>${G.attribution.ground.replace("OpenStreetMap", '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>')}</span>`;
-  try { start(me, G, L); } catch (e) { console.error(e); status.textContent = "이 기기에서는 3D 화면을 열 수 없어요 (WebGL)."; }
+  try { start(me, G, L); } catch (e) { console.error(e); status.textContent = "이 기기에서는 3D 화면을 열 수 없어요 (WebGL)"; }
 }
 
 function stop() {
@@ -261,7 +261,7 @@ function start(me, G, L) {
       el.style.transform = `translate(${((lv.x + 1) / 2) * w}px, ${((1 - lv.y) / 2) * h}px) translate(-50%, -100%)`;
     });
     const busy = tiles.loadProgress < 1;
-    status.textContent = failed && !loaded ? "브이월드 건물을 불러오지 못했어요 (바닥만 보여요)." : busy ? `건물 불러오는 중… ${Math.round(tiles.loadProgress * 100)}%` : "";
+    status.textContent = failed && !loaded ? "브이월드 건물을 불러오지 못했어요 (바닥만 보여요)" : busy ? `건물 불러오는 중… ${Math.round(tiles.loadProgress * 100)}%` : "";
     status.classList.toggle("busy", busy);
   };
   raf = requestAnimationFrame(frame);

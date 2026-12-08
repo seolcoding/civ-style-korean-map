@@ -106,7 +106,7 @@ export function initQuiz({ cities, provName, flyTo, site = {}, button }) { // si
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
       try { await navigator.share({ title, text, url }); return; } catch (err) { if (err?.name === "AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); toast("기록과 링크를 복사했다"); } catch { toast("복사하지 못했다"); }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); toast("기록과 링크를 복사했어요"); } catch { toast("복사하지 못했어요"); }
   }
   dlg.addEventListener("click", (e) => {
     if (e.target === dlg) { dlg.close(); return; }

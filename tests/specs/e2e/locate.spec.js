@@ -42,7 +42,7 @@ test.describe("바다 위", () => {
   test("지도 밖 위치는 이유를 말하고 아무 데도 가지 않는다", async ({ page, errors }) => {
     await openApp(page);
     await page.locator("#btn-locate").click();
-    await expect(page.locator("#toast")).toContainText("지도 안");
+    await expect(page.locator("#toast")).toContainText("대한민국 땅 밖");
     expect(await page.evaluate(() => window.__app.state.selected)).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem("kan.home"))).toBeNull();
   });
