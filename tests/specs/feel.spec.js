@@ -4,14 +4,17 @@ const { test, expect, openApp } = require("./fixtures");
 // counts the bumps the map gives (feel.js fires "zoomlimit" on #stage with each)
 const watchBumps = (page) => page.evaluate(() => { window.__bumps = []; document.getElementById("stage").addEventListener("zoomlimit", (e) => window.__bumps.push(e.detail.dir)); });
 const bumps = (page) => page.evaluate(() => window.__bumps);
+// the camera's scale once it has stopped gliding (a wheel notch eases over a few frames)
+const settled = async (page) => { let a = -1, b = await page.evaluate(() => window.__app.cam.s); while (a !== b) { a = b; await page.waitForTimeout(80); b = await page.evaluate(() => window.__app.cam.s); } return b; };
 
 test("확대 한계: 끝까지 확대한 뒤 더 굴리면 지도가 살짝 흔들리고(한 번), 축소 끝도 마찬가지", async ({ page, errors }) => {
   await openApp(page);
   await watchBumps(page);
   await page.mouse.move(700, 450);
   // on the way in nothing; at the end (60) one more push bumps the map
-  for (let i = 0; i < 30 && (await page.evaluate(() => window.__app.cam.s)) < 60; i++) await page.mouse.wheel(0, -400);
+  for (let i = 0; i < 30 && (await settled(page)) < 59.99; i++) await page.mouse.wheel(0, -400);
   expect(await page.evaluate(() => window.__app.cam.s)).toBeCloseTo(60, 3);
+  await page.waitForTimeout(500);
   expect(await bumps(page)).toEqual([]);
   await page.mouse.wheel(0, -200);
   await expect.poll(() => bumps(page)).toEqual(["in"]);
@@ -71,11 +74,18 @@ test("지도 끝: 끝을 넘어 끌면 고무줄처럼 조금만 따라오다가
 test("관성: 빠르게 밀고 놓으면 조금 더 미끄러지다 멈추고, 멈췄다 놓으면 그 자리", async ({ page, errors }) => {
   await openApp(page);
   const camX = () => page.evaluate(() => window.__app.cam.x);
-  // a quick flick to the left: the map keeps sliding left (the camera east) after the button is up
-  await page.mouse.move(900, 450); await page.mouse.down();
-  for (let k = 1; k <= 6; k++) { await page.mouse.move(900 - k * 30, 450); await page.waitForTimeout(12); }
-  await page.mouse.up();
-  const up = await camX();
+  // a quick flick to the left: the map keeps sliding left (the camera east) after the button is up. The pointer events
+  // are sent from the page, a few ms apart, so a busy test machine does not turn the flick into a hold.
+  const flick = (hold) => page.evaluate(async (hold) => {
+    const c = document.getElementById("map"), r = c.getBoundingClientRect(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const ev = (type, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "mouse", isPrimary: true, clientX: r.left + x, clientY: r.top + 400, buttons: type === "pointerup" ? 0 : 1, bubbles: true }));
+    ev("pointerdown", 900);
+    for (let k = 1; k <= 6; k++) { await wait(10); ev("pointermove", 900 - k * 30); }
+    if (hold) await wait(200);
+    ev("pointerup", 720);
+    return window.__app.cam.x;
+  }, hold);
+  const up = await flick(false);
   await page.waitForTimeout(400);
   const later = await camX();
   expect(later).toBeGreaterThan(up + 0.5);
@@ -85,11 +95,37 @@ test("관성: 빠르게 밀고 놓으면 조금 더 미끄러지다 멈추고, �
   await page.waitForTimeout(300);
   expect(await camX()).toBe(rest);
   // held still before letting go: no slide
-  await page.mouse.move(900, 450); await page.mouse.down();
-  for (let k = 1; k <= 6; k++) { await page.mouse.move(900 - k * 30, 450); await page.waitForTimeout(12); }
-  await page.waitForTimeout(200);
-  await page.mouse.up();
-  const held = await camX();
+  const held = await flick(true);
   await page.waitForTimeout(300);
   expect(await camX()).toBe(held);
+});
+
+test("부드러운 확대: 휠 한 칸·+ 키는 한 번에 뛰지 않고 짧게 미끄러지듯 확대된다 (트랙패드는 그대로)", async ({ page, errors }) => {
+  await openApp(page);
+  await page.mouse.move(700, 450);
+  const s0 = await page.evaluate(() => window.__app.cam.s);
+  // the scales the camera passes through in the frames after one notch
+  const seen = await page.evaluate(async () => {
+    const out = [], c = document.getElementById("map"), r = c.getBoundingClientRect();
+    c.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, clientX: r.left + 600, clientY: r.top + 400, bubbles: true, cancelable: true }));
+    out.push(window.__app.cam.s);
+    for (let i = 0; i < 20; i++) { await new Promise((ok) => requestAnimationFrame(ok)); out.push(window.__app.cam.s); }
+    return out;
+  });
+  expect(seen[0]).toBe(s0); // not at once
+  const end = seen[seen.length - 1];
+  expect(end).toBeCloseTo(s0 * Math.exp(0.15), 3);
+  expect(seen.filter((v) => v > s0 + 1e-6 && v < end - 1e-6).length).toBeGreaterThan(0); // in between for a frame or more
+  // a trackpad's small delta moves at once
+  const tp = await page.evaluate(() => {
+    const c = document.getElementById("map"), r = c.getBoundingClientRect(), before = window.__app.cam.s;
+    c.dispatchEvent(new WheelEvent("wheel", { deltaY: -12.5, clientX: r.left + 600, clientY: r.top + 400, bubbles: true, cancelable: true }));
+    return [before, window.__app.cam.s];
+  });
+  expect(tp[1]).toBeGreaterThan(tp[0]);
+  // the + key glides too
+  await page.locator("#map").focus();
+  const k0 = await page.evaluate(() => window.__app.cam.s);
+  await page.keyboard.press("+");
+  await expect.poll(() => page.evaluate(() => window.__app.cam.s)).toBeCloseTo(k0 * 1.3, 3);
 });
