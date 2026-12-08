@@ -41,7 +41,7 @@ export function initAbout({ dialog: about, SITE, reportText, shareUrl = () => lo
         <textarea aria-label="신고 내용">${body}</textarea><div class="about-actions"><button type="button" class="ghost" data-about="copy">${lucide("link")}내용 복사</button></div>`;
     } else if (k === "copy") {
       const t = out.querySelector("textarea");
-      try { await navigator.clipboard.writeText(t.value); toast("신고 내용 복사됨"); } catch { t.select(); toast("내용을 선택했다. 복사해 주세요"); }
+      try { await navigator.clipboard.writeText(t.value); toast("신고 내용을 복사했어요"); } catch { t.select(); toast("내용을 선택해 두었어요. 복사해 주세요"); }
     } else if (k === "corr") {
       out.innerHTML = `<h3>정정 기록</h3><p class="muted" role="status">불러오는 중…</p>`;
       const list = await loadOpt("corrections");

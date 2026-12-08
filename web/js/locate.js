@@ -26,12 +26,12 @@ export function landCellAt(W, G, lon, lat) {
   return -1;
 }
 
-const WHY = { 1: "위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요.", 2: "지금은 위치를 알 수 없어요. 잠시 뒤에 다시 눌러 주세요.", 3: "위치를 찾는 데 시간이 너무 걸려요. 다시 눌러 주세요." };
+const WHY = { 1: "위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요", 2: "지금은 위치를 알 수 없어요. 잠시 뒤에 다시 눌러 주세요", 3: "위치를 찾는 데 시간이 너무 걸려요. 다시 눌러 주세요" };
 // resolves { cell } or { error: message }
 export function locate(W, G, geo = typeof navigator !== "undefined" ? navigator.geolocation : null) {
-  if (!geo) return Promise.resolve({ error: "이 브라우저는 위치를 알려 주지 않아요. 검색창에서 동네 이름을 쳐 주세요." });
+  if (!geo) return Promise.resolve({ error: "이 브라우저는 위치를 알려 주지 않아요. 검색창에서 동네 이름을 쳐 주세요" });
   return new Promise((done) => geo.getCurrentPosition(
-    (p) => { const cell = landCellAt(W, G, p.coords.longitude, p.coords.latitude); done(cell >= 0 ? { cell } : { error: "지도 안(대한민국 땅)이 아니라서 찾지 못했어요." }); },
+    (p) => { const cell = landCellAt(W, G, p.coords.longitude, p.coords.latitude); done(cell >= 0 ? { cell } : { error: "대한민국 땅 밖이라서 지도에서 찾지 못했어요" }); },
     (e) => done({ error: WHY[e?.code] || WHY[2] }),
     { enableHighAccuracy: false, timeout: 12000, maximumAge: 10 * 60 * 1000 },
   ));
