@@ -22,7 +22,7 @@ import { SHARE_FORMATS } from "./formats.js";
 import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
-import { worldLoader, geometry, pickHex, fitCamera, homeCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3, pixelRatio, edgePath } from "./world.js";
+import { worldLoader, geometry, pickHex, fitCamera, homeCamera, clampCamera, minScale, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3, pixelRatio, edgePath } from "./world.js";
 import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
@@ -30,6 +30,7 @@ import { stage, stagesDone, handoff } from "./stages.js";
 import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
 import { makeLife } from "./life.js";
+import { makeFeel } from "./feel.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
 import { makeSeabed, seaName } from "./seabed.js";
@@ -762,8 +763,12 @@ export async function main() {
     const [mx, my] = local(e);
     if (pts.has(e.pointerId)) pts.set(e.pointerId, [mx, my]);
     if (pinch && pts.size >= 2) {
-      const p = pinchNow();
-      cam.s = Math.min(zoomMax(), Math.max(0.5, pinch.s * (p.d / pinch.d)));
+      const p = pinchNow(), want = pinch.s * (p.d / pinch.d);
+      // pinched past the end of the zoom: a bump, once each time the fingers go past it
+      const over = want > zoomMax() * 1.06 ? "in" : want < zoomMin() * 0.94 ? "out" : null;
+      if (over && pinch.over !== over) feel.limit(over, e.pointerType === "touch");
+      pinch.over = over;
+      cam.s = Math.min(zoomMax(), Math.max(0.5, want));
       cam.x = pinch.wx - p.mx / cam.s; cam.y = pinch.wy - p.my / cam.s; draw(); return;
     }
     if (drag) {
@@ -852,7 +857,12 @@ export async function main() {
     zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
   const zoomMax = () => (cityView.on ? CITY_ZOOM : 60); // 도시 뷰 may come in closer than the map (cityview.js)
+  const zoomMin = () => Math.max(0.5, minScale(G, vw, vh, SUR?.bounds));
+  const feel = makeFeel({ stage: $("#stage"), reducedMotion: () => reducedMotion() }); // 손맛 (feel.js)
   function zoomAt(mx, my, f) {
+    // already at the end of the zoom and asked for more: the map says so with a little bump
+    if (f > 1 && cam.s >= zoomMax() * 0.999) feel.limit("in");
+    else if (f < 1 && cam.s <= zoomMin() * 1.001) feel.limit("out");
     const wx = mx / cam.s + cam.x, wy = my / cam.s + cam.y;
     cam.s = Math.min(zoomMax(), Math.max(0.5, cam.s * f));
     cam.x = wx - mx / cam.s; cam.y = wy - my / cam.s; draw();

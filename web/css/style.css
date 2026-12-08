@@ -130,6 +130,11 @@ kbd { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #map.dragging { cursor: grabbing; }
 #flow-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* 손맛 (feel.js): at the end of the zoom the map's canvases give a little shake, pushed in or stepped back */
+#stage.bump-in > canvas:not(#minimap) { animation: bump-in .38s cubic-bezier(.3, .7, .4, 1); }
+#stage.bump-out > canvas:not(#minimap) { animation: bump-out .38s cubic-bezier(.3, .7, .4, 1); }
+@keyframes bump-in { 0% { transform: none; } 20% { transform: scale(1.014) translateX(-3px); } 45% { transform: scale(1.008) translateX(3px); } 70% { transform: scale(1.003) translateX(-1.5px); } 100% { transform: none; } }
+@keyframes bump-out { 0% { transform: none; } 20% { transform: scale(.988) translateX(3px); } 45% { transform: scale(.994) translateX(-3px); } 70% { transform: scale(.998) translateX(1.5px); } 100% { transform: none; } }
 /* the loading line (js/stages.js): one step at a time, near the top edge of the map, gone once the map answers.
    Four hexagon marks: done (nacre), the step running (nacre, breathing unless motion is reduced), still to come. */
 .stages { position: absolute; top: var(--gap); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: var(--s-2);

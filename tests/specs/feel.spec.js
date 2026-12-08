@@ -1,0 +1,37 @@
+// 손맛 (feel.js): small physical answers from the map at the end of a gesture
+const { test, expect, openApp } = require("./fixtures");
+
+// counts the bumps the map gives (feel.js fires "zoomlimit" on #stage with each)
+const watchBumps = (page) => page.evaluate(() => { window.__bumps = []; document.getElementById("stage").addEventListener("zoomlimit", (e) => window.__bumps.push(e.detail.dir)); });
+const bumps = (page) => page.evaluate(() => window.__bumps);
+
+test("확대 한계: 끝까지 확대한 뒤 더 굴리면 지도가 살짝 흔들리고(한 번), 축소 끝도 마찬가지", async ({ page, errors }) => {
+  await openApp(page);
+  await watchBumps(page);
+  await page.mouse.move(700, 450);
+  // on the way in nothing; at the end (60) one more push bumps the map
+  for (let i = 0; i < 30 && (await page.evaluate(() => window.__app.cam.s)) < 60; i++) await page.mouse.wheel(0, -400);
+  expect(await page.evaluate(() => window.__app.cam.s)).toBeCloseTo(60, 3);
+  expect(await bumps(page)).toEqual([]);
+  await page.mouse.wheel(0, -200);
+  await expect.poll(() => bumps(page)).toEqual(["in"]);
+  await expect(page.locator("#stage")).toHaveClass(/bump-in/);
+  // more ticks in the same push do not pile up
+  await page.mouse.wheel(0, -200);
+  expect(await bumps(page)).toEqual(["in"]);
+  await expect(page.locator("#stage")).not.toHaveClass(/bump-in/, { timeout: 2000 });
+  // all the way out: the whole map on screen, then a step back
+  await page.waitForTimeout(700);
+  for (let i = 0; i < 40; i++) await page.mouse.wheel(0, 600);
+  await expect.poll(() => bumps(page)).toEqual(["in", "out"]);
+});
+
+test("확대 한계: 움직임 줄이기 설정이면 흔들지 않는다", async ({ page, errors }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openApp(page);
+  await watchBumps(page);
+  await page.mouse.move(700, 450);
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -400);
+  await expect.poll(() => bumps(page)).toEqual(["in"]);
+  await expect(page.locator("#stage")).not.toHaveClass(/bump-in/);
+});
