@@ -37,6 +37,26 @@ test.describe("phone", () => {
     await expect.poll(() => page.evaluate(() => { const A = window.__app, d = A.drawnAt; return !!d && d.x === A.cam.x && d.y === A.cam.y; })).toBe(true);
     expect(await page.evaluate(() => window.__app.fullDraws)).toBeGreaterThan(before);
   });
+
+  test("끄는 도중 다시 그리는 지도는 저해상도로, 멈추면 선명하게 다시 그린다", async ({ page, errors }) => {
+    await openApp(page);
+    await page.evaluate(() => { const A = window.__app; A.cam.s *= 4; A.draw(); });
+    await expect.poll(() => page.evaluate(() => window.__app.layerDensity)).toBe(2);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 450 }] });
+    // a long drag: the layer is drawn again during it (the edges it uncovers), at density 1
+    let soft = false;
+    for (let i = 1; i <= 40 && !soft; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200 - i * 6, y: 450 - i * 4 }] });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+      if (i % 5 === 0) await page.waitForTimeout(60);
+      soft = await page.evaluate(() => window.__app.layerDensity === 1);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    expect(soft, "a drawing made during the drag is soft").toBe(true);
+    // at rest: drawn again at the screen's density, for where the camera stopped
+    await expect.poll(() => page.evaluate(() => { const A = window.__app, d = A.drawnAt; return A.layerDensity === 2 && d.x === A.cam.x && d.y === A.cam.y; })).toBe(true);
+  });
 });
 
 test("전국 화면: 칸 색이 렌즈 색 그대로 칠해진다", async ({ page, errors }) => {
