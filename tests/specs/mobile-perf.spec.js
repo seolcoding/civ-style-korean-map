@@ -57,6 +57,21 @@ test.describe("phone", () => {
     // at rest: drawn again at the screen's density, for where the camera stopped
     await expect.poll(() => page.evaluate(() => { const A = window.__app, d = A.drawnAt; return A.layerDensity === 2 && d.x === A.cam.x && d.y === A.cam.y; })).toBe(true);
   });
+  test("선명하게 그리기가 느린 기기에서는 멈춘 뒤 잠시 흐린 채로 두었다가 한가할 때 선명하게 그린다", async ({ page, errors }) => {
+    await openApp(page);
+    await page.evaluate(() => { const A = window.__app; A.cam.s *= 4; A.draw(); });
+    await expect.poll(() => page.evaluate(() => window.__app.layerDensity)).toBe(2);
+    await page.evaluate(() => { window.__app.sharpCost = 200; }); // as a slow phone measures it
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 450 }] });
+    for (let i = 1; i <= 12; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200 - i * 8, y: 450 - i * 5 }] }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(r))); }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const t0 = Date.now();
+    // the soft layer for where it stopped comes first; the sharp one only after a pause
+    await expect.poll(() => page.evaluate(() => { const A = window.__app, d = A.drawnAt; return A.layerDensity === 1 && d.x === A.cam.x && d.y === A.cam.y; })).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.__app.layerDensity), { timeout: 5000 }).toBe(2);
+    expect(Date.now() - t0, "sharpened after the pause").toBeGreaterThan(300);
+  });
 });
 
 test("전국 화면: 칸 색이 렌즈 색 그대로 칠해진다", async ({ page, errors }) => {

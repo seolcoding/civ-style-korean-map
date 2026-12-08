@@ -140,6 +140,23 @@ export async function main() {
   // refresh during a long drag or pinch, a fly-to) is made at density 1: a quarter of the pixels on a 2× screen, which
   // on a phone was most of what made each of those refreshes a visible hitch. Once the camera rests it is drawn sharp.
   let scDpr = 1;
+  // Sharpening late: where drawing the layer sharp is slow (sharpCost, measured: a phone), the soft layer stays on screen
+  // a little longer after the camera stops and the sharp one is drawn when the page is idle, so a finger that comes
+  // back for the next drag right away does not land on that long frame.
+  let sharpCost = 0, idleWait = 0;
+  const SHARP_SLOW = 40, SHARP_LATER = 260;
+  function settle() {
+    const atLayer = scCam && scCam.x === cam.x && scCam.y === cam.y && scCam.s === cam.s; // the next drawing is the sharp one
+    if (atLayer && scDpr !== dpr && sharpCost > SHARP_SLOW) {
+      const at = cam.x + "," + cam.y + "," + cam.s;
+      idleWait = setTimeout(() => {
+        idleWait = 0;
+        (window.requestIdleCallback || setTimeout)(() => { if (at === cam.x + "," + cam.y + "," + cam.s && !idleWait) { inMotion = false; draw(); } }, { timeout: 400 });
+      }, SHARP_LATER);
+      return;
+    }
+    inMotion = false; draw();
+  }
   const MOTION_IDLE = 140, MOTION_FULL = 450;
   const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
@@ -401,7 +418,7 @@ export async function main() {
       // apart). A long gesture still gets a full drawing now and then: after MOTION_FULL ms and at least 8 moved frames
       // (a frame count too, since the canvas rasterises later than render() returns and its cost cannot be timed here).
       if (camOnly && inMotion && (now - lastFull < MOTION_FULL || movedFrames < 8)) { moved = scCam; movedFrames++; }
-      if (camOnly) { inMotion = true; clearTimeout(settleTimer); settleTimer = setTimeout(() => { inMotion = false; draw(); }, MOTION_IDLE); }
+      if (camOnly) { inMotion = true; clearTimeout(settleTimer); clearTimeout(idleWait); idleWait = 0; settleTimer = setTimeout(settle, MOTION_IDLE); }
     }
     if (key !== staticKey && !moved) {
       const sd = inMotion && dpr > 1.25 ? 1 : dpr; // (see scDpr)
@@ -410,6 +427,7 @@ export async function main() {
       hash?.later();
       const sw = sd === dpr ? canvas.width : Math.max(1, Math.round(canvas.width * sd / dpr)), sh = sd === dpr ? canvas.height : Math.max(1, Math.round(canvas.height * sd / dpr));
       if (sc.width !== sw || sc.height !== sh) { sc.width = sw; sc.height = sh; }
+      const t0 = performance.now();
       ctx = sctx;
       ctx.setTransform(sd, 0, 0, sd, 0, 0);
       ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, vw, vh);
@@ -512,6 +530,8 @@ export async function main() {
         ctx.strokeStyle = "#9fd3c7"; ctx.lineWidth = 3 / s; ctx.stroke();
       }
       ctx = mainCtx;
+      // how long a sharp drawing takes here, to the next frame (the canvas rasterises after render returns)
+      if (sd === dpr && dpr > 1.25) requestAnimationFrame((t) => { sharpCost = sharpCost ? 0.6 * sharpCost + 0.4 * (t - t0) : t - t0; });
     }
     // the map layer as drawn for scCam, mapped to the camera now: device pixel p → p·(s/s₀) + (x₀ − x)·s·dpr
     const f = dpr / scDpr; // (a soft layer is scaled up to the screen's density)
@@ -2104,7 +2124,7 @@ export async function main() {
   });
   booted = true;
   window.__app = { cityTiles, get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get layerDensity() { return scDpr; } /* the pixel density it was drawn at (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get layerDensity() { return scDpr; } /* the pixel density it was drawn at (tests) */, get sharpCost() { return sharpCost; }, set sharpCost(v) { sharpCost = v; } /* (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)
