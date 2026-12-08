@@ -753,7 +753,7 @@ export async function main() {
   const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const pinchNow = () => { const [a, b] = [...pts.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; };
   canvas.addEventListener("pointerdown", (e) => {
-    stopFling();
+    stopFling(); zAnim = null;
     pts.set(e.pointerId, local(e));
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     intro?.dismiss(); panAnim = 0; hideChip();
@@ -895,7 +895,12 @@ export async function main() {
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault(); stopFling();
     const r = canvas.getBoundingClientRect();
-    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
+    const f = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
+    // a mouse wheel's notches (whole lines, or 100-ish px a step) glide to the next scale; a trackpad's stream of small
+    // deltas, and a pinch on it (ctrlKey), follow the fingers as they come
+    // (a free-spinning wheel's big jumps, or a script's, go at once)
+    const notch = (e.deltaMode === 1 && Math.abs(e.deltaY) <= 6) || (!e.ctrlKey && Math.abs(e.deltaY) >= 50 && Math.abs(e.deltaY) <= 240 && Number.isInteger(e.deltaY));
+    (notch ? zoomSmooth : zoomAt)(e.clientX - r.left, e.clientY - r.top, f);
   }, { passive: false });
   const zoomMax = () => (cityView.on ? CITY_ZOOM : 60); // 도시 뷰 may come in closer than the map (cityview.js)
   const zoomMin = () => Math.max(0.5, minScale(G, vw, vh, SUR?.bounds));
@@ -907,6 +912,27 @@ export async function main() {
     try { if (localStorage.getItem(ZOOM_HINT_KEY)) return; localStorage.setItem(ZOOM_HINT_KEY, "1"); } catch { return; }
     toast(e.detail.touch || isPhone() ? "더 가까이 보려면 도시를 누르고 ‘도시 뷰’ 버튼을 눌러 보세요" : "더 가까이 보려면 도시를 두 번 클릭해 도시 뷰로 들어가 보세요");
   });
+  // 부드러운 단계 확대: a wheel notch or a + / − key eases to its scale in ~180 ms, the point under the pointer staying put;
+  // notches that come before it gets there add to where it is going
+  let zAnim = null;
+  function zoomSmooth(mx, my, f) {
+    if (reducedMotion()) { zoomAt(mx, my, f); return; }
+    const from = zAnim ? zAnim.to : cam.s;
+    if (f > 1 && from >= zoomMax() * 0.999) { feel.limit("in"); return; }
+    if (f < 1 && from <= zoomMin() * 1.001) { feel.limit("out"); return; }
+    const to = Math.min(zoomMax(), Math.max(zoomMin(), from * f));
+    const a = { s0: cam.s, to, t0: performance.now(), mx, my, wx: mx / cam.s + cam.x, wy: my / cam.s + cam.y, at: null };
+    zAnim = a;
+    const step = (now) => {
+      if (zAnim !== a) return;
+      if (a.at && (cam.s !== a.at[0] || cam.x !== a.at[1] || cam.y !== a.at[2])) { zAnim = null; return; } // something else moved the camera
+      const t = Math.min(1, (now - a.t0) / 180), e = 1 - (1 - t) ** 3;
+      cam.s = a.s0 * (a.to / a.s0) ** e; cam.x = a.wx - a.mx / cam.s; cam.y = a.wy - a.my / cam.s;
+      clampCam(); a.at = [cam.s, cam.x, cam.y]; draw();
+      if (t < 1) requestAnimationFrame(step); else zAnim = null;
+    };
+    requestAnimationFrame(step);
+  }
   function zoomAt(mx, my, f) {
     // already at the end of the zoom and asked for more: the map says so with a little bump
     if (f > 1 && cam.s >= zoomMax() * 0.999) feel.limit("in");
@@ -1633,7 +1659,7 @@ export async function main() {
       { keys: ["/"], show: ["/"], label: "우리 동네 찾기", run: () => input.focus() },
       { keys: ["Escape"], show: ["Esc"], label: "틀어 두기 그만 보기, 도시 뷰에서 나가기, 도시 패널이나 대화상자 닫기", run: () => tour?.stop() || cityView.exit() || closeCity() },
       { keys: ["0"], show: ["0"], label: "지도를 처음 크기로 (전체 보기)", run: () => { fit(); draw(); } },
-      { keys: ["+", "=", "-", "_"], show: ["+", "−"], label: "확대 · 축소", run: (e) => zoomAt(vw / 2, vh / 2, e.key === "+" || e.key === "=" ? 1.3 : 1 / 1.3) },
+      { keys: ["+", "=", "-", "_"], show: ["+", "−"], label: "확대 · 축소", run: (e) => zoomSmooth(vw / 2, vh / 2, e.key === "+" || e.key === "=" ? 1.3 : 1 / 1.3) },
       { show: ["←", "→", "↑", "↓"], label: "지도에 초점이 있을 때 지도 옮기기" },
       { keys: ["r", "R", "ㄱ"], show: ["R"], label: "고속도로·철도 켜고 끄기", run: () => { const t = $("#tg-roads"); t.checked = !t.checked; t.onchange({ target: t }); } },
       { keys: ["u", "U", "ㅕ"], show: ["U"], label: "비교 단위 바꾸기 (자동 → 시도 → 시군구 → 칸)", run: () => { const o = unitInfo()?.options; if (!o) return false; setUnit(o[(o.findIndex((x) => x[0] === state.unitPref) + 1) % o.length][0]); } },
