@@ -306,7 +306,8 @@ body.panel-open #scene-strip { right: calc(var(--panel-w) + 180px + 3 * var(--ga
 .ss-nav .count { margin: 0 var(--s-1); font-size: var(--t-meta); color: var(--pearl-dim); }
 
 /* ---- minimap, timebar, tooltip, toast ---- */
-#minimap { position: absolute; right: calc(var(--gap) + var(--safe-r)); bottom: var(--gap); cursor: pointer; }
+#minimap { position: absolute; right: calc(var(--gap) + var(--safe-r)); bottom: var(--gap); cursor: pointer; touch-action: none; }
+#minimap.dragging { cursor: grabbing; }
 body.panel-open #minimap { right: calc(var(--panel-w) + var(--gap)); }
 /* the timebar (and the first-visit line) sit centred in the part of the map between the dock and the panel */
 #timebar { position: absolute; top: var(--gap); left: calc(var(--dock-w) + 2 * var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); max-width: 560px; margin: 0 auto; z-index: 2; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3); }

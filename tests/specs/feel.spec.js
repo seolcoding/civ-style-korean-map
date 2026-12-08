@@ -129,3 +129,24 @@ test("부드러운 확대: 휠 한 칸·+ 키는 한 번에 뛰지 않고 짧게
   await page.keyboard.press("+");
   await expect.poll(() => page.evaluate(() => window.__app.cam.s)).toBeCloseTo(k0 * 1.3, 3);
 });
+
+test("미니맵: 누르면 그곳으로 부드럽게 옮겨 가고, 끌면 보는 곳이 포인터를 따라간다", async ({ page, errors }) => {
+  await openApp(page);
+  const mm = page.locator("#minimap"), b = await mm.boundingBox();
+  const centre = () => page.evaluate(() => { const a = window.__app, c = a.cam, r = document.getElementById("map").getBoundingClientRect(); return [c.x + r.width / c.s / 2, c.y + r.height / c.s / 2]; });
+  const c0 = await centre();
+  // a click: not a jump, a short glide
+  await page.mouse.click(b.x + b.width * 0.3, b.y + b.height * 0.3);
+  const right = await centre();
+  await expect.poll(async () => (await centre())[0]).not.toBeCloseTo(right[0], 2);
+  await page.waitForTimeout(400);
+  const c1 = await centre();
+  expect(c1[0]).toBeLessThan(c0[0]); // went north-west
+  // a drag: the view follows the pointer
+  await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.3); await page.mouse.down();
+  const seen = [];
+  for (let k = 1; k <= 5; k++) { await page.mouse.move(b.x + b.width * (0.3 + k * 0.08), b.y + b.height * 0.3); seen.push((await centre())[0]); }
+  await page.mouse.up();
+  for (let k = 1; k < seen.length; k++) expect(seen[k]).toBeGreaterThan(seen[k - 1]);
+  await expect(mm).not.toHaveClass(/dragging/);
+});
