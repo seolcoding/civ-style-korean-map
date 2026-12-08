@@ -872,7 +872,7 @@ export async function main() {
     drag = null;
   };
   // 관성: a drag let go while still moving slides on and slows to a stop, as a sheet of paper pushed across a table.
-  // Its speed is the last ~100 ms of the drag; it decays by half every ~225 ms. Another hand on the map (a press, the
+  // Its speed is the last ~100 ms of the drag; it decays by half every ~190 ms. Another hand on the map (a press, the
   // wheel, a key) or anything else that moves the camera (a fly-to) stops it; at the edge of the map it bumps and stops.
   let flingId = 0;
   function stopFling() { flingId++; }
@@ -884,14 +884,14 @@ export async function main() {
     let vx = (b[0] - a[0]) / (b[2] - a[2]), vy = (b[1] - a[1]) / (b[2] - a[2]); // screen px per ms
     const sp = Math.hypot(vx, vy);
     if (sp < 0.3) return;
-    if (sp > 4) { vx *= 4 / sp; vy *= 4 / sp; }
+    if (sp > 3) { vx *= 3 / sp; vy *= 3 / sp; } // (at most ~800 px of slide)
     const id = flingId;
     let t0 = performance.now(), at = null;
     const step = (now) => {
       if (id !== flingId) return;
       if (at && (Math.abs(cam.x - at[0]) > 1e-9 || Math.abs(cam.y - at[1]) > 1e-9 || cam.s !== at[2])) return; // something else moved the camera
       const dt = Math.min(40, now - t0); t0 = now;
-      const k = Math.exp(-dt / 325);
+      const k = Math.exp(-dt / 270);
       const x = cam.x - (vx * dt) / cam.s, y = cam.y - (vy * dt) / cam.s;
       cam.x = x; cam.y = y; clampCam();
       const hitX = Math.abs(cam.x - x) > 1e-9, hitY = Math.abs(cam.y - y) > 1e-9;
