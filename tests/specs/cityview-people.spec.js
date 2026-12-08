@@ -5,7 +5,11 @@ const { test, expect, openApp } = require("./fixtures");
 const scene = (page, id) => page.evaluate((id) => window.__app.cityView.sync(window.__app.cities.find((c) => c.id === id)), id)
   .then(() => expect.poll(() => page.evaluate(() => window.__app.life.scene?.city?.id)).toBe(id));
 
+// 한국 시간 오전 10시 (the street changes with the hour: life.js streetHour)
+const at = (page, kst) => page.clock.setFixedTime(new Date(`2026-12-08T${kst}:00+09:00`));
+
 test("도시 뷰 인물: 종로구 거리는 일자리 구성대로 회사원·요리사·가게 사람이 많고, 시골 군 들판엔 농부가 있다", async ({ page, errors }) => {
+  await at(page, "10:00");
   await openApp(page, "l=terrain&c=11110&view=city");
   await scene(page, "11110");
   const jongno = await page.evaluate(() => {
@@ -33,6 +37,7 @@ test("도시 뷰 인물: 종로구 거리는 일자리 구성대로 회사원·�
 });
 
 test("도시 뷰 인물: 사람에 마우스를 올리면 누구인지와 그 도시의 비율이 말풍선에 뜬다", async ({ page, errors }) => {
+  await at(page, "10:00");
   await openApp(page, "l=terrain&c=11110&view=city");
   await scene(page, "11110");
   for (let i = 0; i < 8; i++) { await page.mouse.move(500, 450); await page.mouse.wheel(0, -300); await page.waitForTimeout(50); }
@@ -61,4 +66,25 @@ test("도시 뷰 인물: 사람에 마우스를 올리면 누구인지와 그 �
   expect(tried.some((t) => t.ok), JSON.stringify(tried)).toBe(true);
   const t = tried.find((t) => t.ok);
   expect(t.who.line).toMatch(/종로구 (일자리|인구)의 [\d.]+%/);
+});
+
+test("도시 뷰 거리: 출근길엔 버스·회사원·학생이 많고, 새벽 3시엔 거리가 한산하다", async ({ page, errors }) => {
+  const look = async (kst) => {
+    await page.goto("about:blank");
+    await at(page, kst);
+    await openApp(page, "l=terrain&c=11110&view=city");
+    await scene(page, "11110");
+    return page.evaluate(() => {
+      const S = window.__app.life.scene, n = (job) => S.walkers.filter((w) => w.job === job).length;
+      return { hour: S.hour, walkers: S.walkers.length, cars: S.street.length, buses: S.street.filter((c) => c.len > 0.15).length, office: n("office") / S.walkers.length, student: n("student") };
+    });
+  };
+  const rush = await look("08:10"), night = await look("03:00");
+  expect(rush.hour).toBe("출근길");
+  expect(night.hour).toBe("밤");
+  expect(night.walkers).toBeLessThan(rush.walkers / 2);
+  expect(night.cars).toBeLessThan(rush.cars);
+  expect(rush.buses / rush.cars).toBeGreaterThan(night.buses / night.cars);
+  expect(rush.student).toBeGreaterThan(0);
+  expect(night.student).toBe(0);
 });
