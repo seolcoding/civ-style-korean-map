@@ -742,6 +742,10 @@ export async function main() {
   const provByPop = [...provinces].sort((a, b) => b.population - a.population);
   // a metro banner stands for a whole 시도 when that 시도 is nothing but the metro's 자치구 (서울, 부산 …; not 광주)
   for (const m of Object.values(metros)) { const p = provById[m.province]; m.prov = p && p.cities.length === m.members.length ? p : null; }
+  // zoomed out (where a metro shows one banner, not its 자치구), a click on a 광역시 is a click on the 광역시 itself:
+  // the 시도 opens first, and a second click on it reaches the 자치구 (as in 시도 단위). The 시도 when that holds, else null.
+  // (A 자치구 of that metro already open lets the next one open too.)
+  const metroProvAt = (c) => (c?.metro && view && view.kind !== "p" && cam.s / K < 7 && state.selected?.metro !== c.metro ? metros[c.metro]?.prov || null : null);
   // Banners follow the 비교 단위: one per 시도 (at its `centre`) in 시도 mode, cities otherwise. With a value lens on,
   // the chip shows that unit's value of the lens; 지형 and 행정구역 keep the Civ size number.
   // the floating panels, in canvas coordinates: a banner under one of them is moved (시도) or left out (city)
@@ -880,7 +884,7 @@ export async function main() {
     if (who) { tip.innerHTML = personTipHtml(who); placeTip(mx, my); return; }
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
-    else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
+    else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city, b.city.prov && state.province !== b.city.prov ? `눌러서 ${b.city.prov.name} 보기` : "눌러서 확대"); placeTip(mx, my); }
     else if (b) showUnitTip(b.city, mx, my, "눌러서 도시 보기"); else if (ic) showIconTip(ic, mx, my); else if (i >= 0 && W.owner[i] >= 0) showCellTip(i, mx, my, e.shiftKey); else if (!seaTip(mx, my)) hideTip();
   });
   // over the open sea: its name and depth band (seabed.js)
@@ -925,8 +929,11 @@ export async function main() {
         const p = provByIdx[W.province[i]];
         if (p && state.province !== p) { openProvince(p, false); if (touch) tapChip(i, mx, my); drag = null; return; }
       }
-      if (b && b.city.isMetro) { // zoom to the metro so its 자치구 banners appear
+      const mp = !b && !e.shiftKey && i >= 0 && W.owner[i] >= 0 ? metroProvAt(cityOfOwner(W.owner[i])) : null;
+      if (mp && state.province !== mp) { hint?.dismiss(); openProvince(mp, false); if (touch) tapChip(i, mx, my); drag = null; return; }
+      if (b && b.city.isMetro) { // the 광역시 first; once it is open, zoom to the metro so its 자치구 banners appear
         const m = b.city;
+        if (m.prov && state.province !== m.prov && !e.shiftKey) { hint?.dismiss(); openProvince(m.prov, false); if (touch) tapChip(m.centre, mx, my); drag = null; return; }
         cam.s = 7.5 * K;
         cam.x = G.cx[m.centre] - vw / cam.s / 2; cam.y = G.cy[m.centre] - vh / cam.s / 2;
         drag = null; draw(); return;
@@ -1101,6 +1108,7 @@ export async function main() {
       row = `<div class="row"><span>지형</span><b>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</b></div>`;
       sub.push(p?.short, `고도 ${fmt(W.elev[i])} m`, `${fmt(W.pop[i])}명`);
     }
+    { const mp = metroProvAt(c); if (mp && state.province !== mp) sub.push(`눌러서 ${mp.name} 보기`); }
     if (cityView.on && c === cityView.city && cityTiles.levelOf(cam.s) && W.terrain[i] !== 5) { const d = cityTiles.describe(i, c, cam.s); if (d) sub.push(d); } // 도시 뷰: what the tile's lots hold
     if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!dongs.list) loadDongs(); } // close in: which 동 this tile is in
     // Shift: the tile's detail. Its arrays are fetched the first time it is asked for; the tip says so meanwhile and

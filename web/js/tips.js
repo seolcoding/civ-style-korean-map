@@ -37,7 +37,7 @@ export function iconTipHtml(h, LG) {
 }
 
 // a metro's banner when zoomed out ("서울": its 자치구 share one banner)
-export const metroTipHtml = (m) => `<div class="t-head">${m.name}</div><div class="row"><span>인구</span><b>${fmt(m.population)}명</b></div><div class="t-sub">자치구 ${m.members.length}곳 · 눌러서 확대</div>`;
+export const metroTipHtml = (m, act = "눌러서 확대") => `<div class="t-head">${m.name}</div><div class="row"><span>인구</span><b>${fmt(m.population)}명</b></div><div class="t-sub">자치구 ${m.members.length}곳 · ${act}</div>`;
 
 // Shift over a tile: its terrain (kind), height, people, river, park, climate, heritage, age and yields. loading: some of
 // its arrays are still on their way.
