@@ -23,6 +23,11 @@ const code = [...walk(join(SRC, "js")), ...walk(join(SRC, "css")), join(SRC, "in
 const h = createHash("sha256");
 for (const p of code) { h.update(relative(SRC, p)); h.update(readFileSync(p)); }
 export const BUILD = h.digest("hex").slice(0, 10);
+// data/ has its own hash, stamped into sw.js only (__DATA__): a data-only deploy renews the service worker's data cache
+// without renaming every script
+const hd = createHash("sha256");
+for (const p of walk(join(SRC, "data")).sort()) { hd.update(relative(SRC, p)); hd.update(readFileSync(p)); }
+export const DATA = hd.digest("hex").slice(0, 10);
 
 // ./x.js, ./vendor/x.mjs in import / export-from / dynamic import()
 const SPEC = /((?:\bfrom|\bimport)\s*\(?\s*)(["'])(\.{1,2}\/[^"'?]+\.m?js)\2/g;
@@ -37,7 +42,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   let n = 0;
   for (const p of walk(join(OUT, "js")).filter((p) => /\.m?js$/.test(p))) { const s = readFileSync(p, "utf8"), t = versionImports(s); if (t !== s) { writeFileSync(p, t); n++; } }
   writeFileSync(join(OUT, "index.html"), versionHtml(readFileSync(join(OUT, "index.html"), "utf8")));
-  writeFileSync(join(OUT, "sw.js"), readFileSync(join(OUT, "sw.js"), "utf8").replaceAll("__BUILD__", BUILD));
+  writeFileSync(join(OUT, "sw.js"), readFileSync(join(OUT, "sw.js"), "utf8").replaceAll("__BUILD__", BUILD).replaceAll("__DATA__", DATA));
   const seo = buildAreaPages({ web: SRC, out: OUT }); // /area/ pages + sitemap-areas.xml (tools/build_seo.mjs)
   console.log(BUILD);
   console.error(`dist: ${relative(ROOT, OUT)} · ${n} modules rewritten · ${seo.pages} area pages · build ${BUILD}`);

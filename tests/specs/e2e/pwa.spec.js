@@ -51,7 +51,7 @@ test.describe("서비스 워커", () => {
     await page.reload(); await page.waitForFunction(() => window.__app && !document.getElementById("loading")); await page.waitForLoadState("networkidle");
     expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     const caches = await page.evaluate(async () => (await caches.keys()).sort());
-    expect(caches).toEqual(expect.arrayContaining([expect.stringMatching(/^kan-shell-[0-9a-f]{10}$/), "kan-data-v1"]));
+    expect(caches).toEqual(expect.arrayContaining([expect.stringMatching(/^kan-shell-[0-9a-f]{10}$/), expect.stringMatching(/^kan-data-[0-9a-f]{10}$/)]));
     await context.setOffline(true);
     await page.reload();
     await page.waitForFunction(() => window.__app && !document.getElementById("loading"), null, { timeout: 20_000 });
@@ -61,4 +61,15 @@ test.describe("서비스 워커", () => {
     // that is what offline means, and the map does without them
     for (let k = errors.length - 1; k >= 0; k--) if (/ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to load resource|Failed to fetch/.test(errors[k])) errors.splice(k, 1);
   });
+});
+
+test("서비스 워커의 데이터 캐시 이름은 data/ 해시: 데이터만 바뀐 배포도 옛 데이터를 버린다", async ({ request }) => {
+  test.skip(!!process.env.CIV_SRC, "unbuilt web/ has no stamped sw.js");
+  const sw = await (await request.get("/sw.js")).text();
+  expect(sw).not.toContain("__DATA__");
+  const { createHash } = require("crypto");
+  const walk = (d) => fs.readdirSync(d).flatMap((f) => { const p = path.join(d, f); return fs.statSync(p).isDirectory() ? walk(p) : [p]; });
+  const h = createHash("sha256");
+  for (const p of walk(path.join(WEB, "data")).sort()) { h.update(path.relative(WEB, p)); h.update(fs.readFileSync(p)); }
+  expect(sw).toContain(`kan-data-${h.digest("hex").slice(0, 10)}`);
 });
