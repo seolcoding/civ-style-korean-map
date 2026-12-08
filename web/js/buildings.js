@@ -9,7 +9,7 @@ const TOP = 2.1, PAD = 0.5; // sprite headroom above the hex (tallest tower) and
 const MAXPX = 96; // sprite resolution cap (px per hex radius); deeper zooms scale the sprite up
 
 // isometric footprint: axes e1 = (1, .5), e2 = (-1, .5) around (cx, cy); half-lengths a (along e1) and b (along e2)
-function corners(cx, cy, a, b) {
+export function corners(cx, cy, a, b) {
   return {
     N: [cx - a + b, cy - 0.5 * a - 0.5 * b], E: [cx + a + b, cy + 0.5 * a - 0.5 * b],
     S: [cx + a - b, cy + 0.5 * a + 0.5 * b], W: [cx - a - b, cy - 0.5 * a + 0.5 * b],
@@ -35,7 +35,7 @@ function rng(seed) {
 const hash = (i) => { let x = (i * 374761393 + 668265263) >>> 0; x = ((x ^ (x >>> 13)) * 1274126177) >>> 0; return (x ^ (x >>> 16)) >>> 0; };
 
 // styles: walls lit side / shaded side / top, plus the roof for houses
-const STYLE = {
+export const STYLE = { // (citytiles.js adds its own kinds: school, hospital, office …)
   house: { top: "rgb(236,230,216)", l: "rgb(214,204,186)", r: "rgb(168,158,142)" },
   low: { top: "rgb(214,210,200)", l: "rgb(196,188,174)", r: "rgb(150,144,134)" },
   apt: { top: "rgb(228,230,228)", l: "rgb(222,222,216)", r: "rgb(166,170,172)" },
@@ -83,7 +83,7 @@ function layout(bucket, variant) {
   return out.sort((p, q) => p.y - q.y);
 }
 
-function paint(g, blocks, px) {
+export function paint(g, blocks, px) {
   // shadows first (light from the upper left: they fall right and slightly down): two unions, a wide faint one and
   // a tighter darker one, for a soft edge without a blur filter
   for (const [grow, alpha] of [[1.35, 0.13], [1, 0.2]]) {
@@ -101,13 +101,13 @@ function paint(g, blocks, px) {
     poly(g, [c.W, c.S, up(c.S, h), up(c.W, h)]); g.fillStyle = st.l; g.fill();
     poly(g, [c.S, c.E, up(c.E, h), up(c.S, h)]); g.fillStyle = st.r; g.fill();
     // floors / window bands on the sides once they are big enough to read
-    const step = k.kind === "tower" ? 0.07 : k.kind === "apt" ? 0.06 : 0;
+    const step = st.step ?? (k.kind === "tower" ? 0.07 : k.kind === "apt" ? 0.06 : 0);
     if (step && step * px > 2.5) {
       g.beginPath();
       for (let y = step; y < h - step * 0.5; y += step) {
         g.moveTo(c.W[0], c.W[1] - y); g.lineTo(c.S[0], c.S[1] - y); g.lineTo(c.E[0], c.E[1] - y);
       }
-      g.strokeStyle = k.kind === "tower" ? "rgba(225,240,250,.35)" : "rgba(80,86,90,.28)"; g.lineWidth = line; g.stroke();
+      g.strokeStyle = st.win || (k.kind === "tower" ? "rgba(225,240,250,.35)" : "rgba(80,86,90,.28)"); g.lineWidth = line; g.stroke();
     }
     if (k.kind === "house") { // hip roof: a low pyramid over the walls
       const top = [k.x, k.y - h - Math.min(k.a, k.b) * 0.9];

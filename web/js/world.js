@@ -225,9 +225,14 @@ export function homeCamera(G, W, vw, vh, prov = HOME_PROV, cover = vw <= 760 ? M
 
 // The view never leaves the drawn world: the surrounding land's extent once loaded (bounds), a margin around the grid
 // before. So zooming out stops when the map fills the screen, and panning stops at its edge — no empty band.
+// the farthest the camera may zoom out: the drawn world just fills the screen
+export const minScale = (G, vw, vh, bounds) => {
+  const b = bounds || [-G.width * 0.25, -G.height * 0.25, G.width * 1.25, G.height * 1.25];
+  return Math.max(vw / (b[2] - b[0]), vh / (b[3] - b[1]));
+};
 export function clampCamera(cam, G, vw, vh, bounds) {
   const b = bounds || [-G.width * 0.25, -G.height * 0.25, G.width * 1.25, G.height * 1.25];
-  const smin = Math.max(vw / (b[2] - b[0]), vh / (b[3] - b[1]));
+  const smin = minScale(G, vw, vh, bounds);
   if (cam.s < smin) { const cx = cam.x + vw / cam.s / 2, cy = cam.y + vh / cam.s / 2; cam.s = smin; cam.x = cx - vw / smin / 2; cam.y = cy - vh / smin / 2; }
   cam.x = Math.min(Math.max(cam.x, b[0]), b[2] - vw / cam.s);
   cam.y = Math.min(Math.max(cam.y, b[1]), b[3] - vh / cam.s);
