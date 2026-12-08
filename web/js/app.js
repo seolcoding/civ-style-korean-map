@@ -134,6 +134,10 @@ export async function main() {
   let staticKey = "", fillsVer = 0;
   // the map layer's camera and the rest of its key, for drawing it moved while the camera is in motion (render)
   let staticRest = "", scCam = null, inMotion = false, lastFull = 0, movedFrames = 0, settleTimer = 0, fullDraws = 0;
+  // scDpr: the pixel density the map layer was last drawn at. A drawing made while the camera moves (the occasional
+  // refresh during a long drag or pinch, a fly-to) is made at density 1: a quarter of the pixels on a 2× screen, which
+  // on a phone was most of what made each of those refreshes a visible hitch. Once the camera rests it is drawn sharp.
+  let scDpr = 1;
   const MOTION_IDLE = 140, MOTION_FULL = 450;
   const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
@@ -370,7 +374,8 @@ export async function main() {
     const now = performance.now();
     let moved = null;
     if (key !== staticKey) {
-      const camOnly = staticKey !== "" && rest === staticRest && scCam; // (staticKey = "" asks for a full drawing)
+      // (staticKey = "" asks for a full drawing; a soft layer for the same camera is not a camera move: see scDpr)
+      const camOnly = staticKey !== "" && rest === staticRest && scCam && (cam.x !== scCam.x || cam.y !== scCam.y || s !== scCam.s);
       // "in motion" = the frame before this one moved the camera too (not a time window: a slow phone's frames are far
       // apart). A long gesture still gets a full drawing now and then: after MOTION_FULL ms and at least 8 moved frames
       // (a frame count too, since the canvas rasterises later than render() returns and its cost cannot be timed here).
@@ -378,15 +383,18 @@ export async function main() {
       if (camOnly) { inMotion = true; clearTimeout(settleTimer); settleTimer = setTimeout(() => { inMotion = false; draw(); }, MOTION_IDLE); }
     }
     if (key !== staticKey && !moved) {
-      staticKey = key; staticRest = rest; scCam = { x: cam.x, y: cam.y, s }; lastFull = now; fullDraws++; movedFrames = 0;
+      const sd = inMotion && dpr > 1.25 ? 1 : dpr; // (see scDpr)
+      // a soft drawing keeps a key that never matches, so the first frame at rest draws it again at full density
+      staticKey = sd === dpr ? key : "soft|" + key; staticRest = rest; scCam = { x: cam.x, y: cam.y, s }; lastFull = now; fullDraws++; movedFrames = 0; scDpr = sd;
       hash?.later();
-      if (sc.width !== canvas.width || sc.height !== canvas.height) { sc.width = canvas.width; sc.height = canvas.height; }
+      const sw = sd === dpr ? canvas.width : Math.max(1, Math.round(canvas.width * sd / dpr)), sh = sd === dpr ? canvas.height : Math.max(1, Math.round(canvas.height * sd / dpr));
+      if (sc.width !== sw || sc.height !== sh) { sc.width = sw; sc.height = sh; }
       ctx = sctx;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(sd, 0, 0, sd, 0, 0);
       ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, vw, vh);
       const r0 = Math.max(0, Math.floor(cam.y / 1.5) - 1), r1 = Math.min(W.rows - 1, Math.ceil((cam.y + vh / s) / 1.5) + 1);
       const c0 = Math.max(0, Math.floor(cam.x / SQ3) - 1), c1 = Math.min(W.cols - 1, Math.ceil((cam.x + vw / s) / SQ3) + 1);
-      ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+      ctx.setTransform(sd * s, 0, 0, sd * s, -cam.x * s * sd, -cam.y * s * sd);
       if (SEA) SEA.draw(ctx, s, zs);
       if (SUR) { // neighbouring land: one muted tone under everything, a faint coast line
         SUR.path ||= SUR.polys.reduce((p, { ring: r }) => { p.moveTo(r[0][0], r[0][1]); for (let j = 1; j < r.length; j++) p.lineTo(r[j][0], r[j][1]); p.closePath(); return p; }, new Path2D());
@@ -485,7 +493,8 @@ export async function main() {
       ctx = mainCtx;
     }
     // the map layer as drawn for scCam, mapped to the camera now: device pixel p → p·(s/s₀) + (x₀ − x)·s·dpr
-    const blit = moved ? [s / moved.s, 0, 0, s / moved.s, (moved.x - cam.x) * s * dpr, (moved.y - cam.y) * s * dpr] : [1, 0, 0, 1, 0, 0];
+    const f = dpr / scDpr; // (a soft layer is scaled up to the screen's density)
+    const blit = moved ? [f * s / moved.s, 0, 0, f * s / moved.s, (moved.x - cam.x) * s * dpr, (moved.y - cam.y) * s * dpr] : [f, 0, 0, f, 0, 0];
     if (moved) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     ctx.setTransform(...blit);
     ctx.drawImage(sc, 0, 0);
@@ -614,15 +623,18 @@ export async function main() {
     if (hexCache) { hexCaches.delete(b); hexCaches.set(b, hexCache); return hexCache; }
     hexCache = new Map(); hexCaches.set(b, hexCache);
     if (hexCaches.size > 4) hexCaches.delete(hexCaches.keys().next().value);
-    const k = G.corners, grow = 1 + 0.6 / 2 ** (b / 2);
+    // written as SVG path text and parsed once per colour: ~280,000 moveTo/lineTo calls into the browser took a fifth
+    // of a second on a fast laptop (and most of a second on a phone); the same path as text parses in a few ms
+    const k = G.corners, grow = 1 + 0.6 / 2 ** (b / 2), parts = new Map();
+    const ox = k.map((c) => c[0] * grow), oy = k.map((c) => c[1] * grow), r3 = (v) => Math.round(v * 1000) / 1000;
     for (let i = 0; i < G.n; i++) {
       if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
-      let p = hexCache.get(fills[i]); if (!p) hexCache.set(fills[i], (p = new Path2D()));
+      let a = parts.get(fills[i]); if (!a) parts.set(fills[i], (a = []));
       const x = G.cx[i], y = G.cy[i];
-      p.moveTo(x + k[0][0] * grow, y + k[0][1] * grow);
-      for (let j = 1; j < 6; j++) p.lineTo(x + k[j][0] * grow, y + k[j][1] * grow);
-      p.closePath();
+      a.push("M" + r3(x + ox[0]) + " " + r3(y + oy[0]) + "L" + r3(x + ox[1]) + " " + r3(y + oy[1]) + " " + r3(x + ox[2]) + " " + r3(y + oy[2]) + " " +
+        r3(x + ox[3]) + " " + r3(y + oy[3]) + " " + r3(x + ox[4]) + " " + r3(y + oy[4]) + " " + r3(x + ox[5]) + " " + r3(y + oy[5]) + "Z");
     }
+    for (const [f, a] of parts) hexCache.set(f, new Path2D(a.join("")));
     return hexCache;
   }
 
@@ -1951,7 +1963,7 @@ export async function main() {
   });
   booted = true;
   window.__app = { get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get layerDensity() { return scDpr; } /* the pixel density it was drawn at (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)
