@@ -49,3 +49,21 @@ test("확대 한계: 지도 최대 확대에 처음 닿으면 도시 뷰로 더 
   await expect(page.locator("#toast")).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("kan.hint.cityview-zoom"))).toBe("1");
 });
+
+test("지도 끝: 끝을 넘어 끌면 고무줄처럼 조금만 따라오다가, 놓으면 제자리로 돌아온다", async ({ page, errors }) => {
+  await openApp(page);
+  // all the way out: the drawn world just fills the screen, so any drag runs into its edge
+  await page.mouse.move(700, 450);
+  for (let i = 0; i < 40; i++) await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(500);
+  const cam0 = await page.evaluate(() => ({ ...window.__app.cam }));
+  await page.mouse.move(700, 450); await page.mouse.down();
+  for (let k = 1; k <= 10; k++) await page.mouse.move(700 + k * 40, 450);
+  const mid = await page.evaluate(() => ({ cls: document.getElementById("stage").className, x: parseFloat(getComputedStyle(document.getElementById("stage")).getPropertyValue("--rb-x")), cam: { ...window.__app.cam } }));
+  expect(mid.cls).toMatch(/rubber/);
+  expect(mid.x).toBeGreaterThan(10);
+  expect(mid.x).toBeLessThan(70); // much less than the 400 px the mouse went
+  expect(mid.cam.x).toBeCloseTo(cam0.x, 3); // the camera itself stays at the edge
+  await page.mouse.up();
+  await expect(page.locator("#stage")).not.toHaveClass(/rubber/, { timeout: 2000 });
+});
