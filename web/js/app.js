@@ -739,11 +739,30 @@ export async function main() {
     mctx.strokeStyle = "#fff"; mctx.lineWidth = 1.2;
     mctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
   }
+  // a click on the minimap glides the view there; a drag on it carries the view along under the pointer
+  let mmDrag = null;
+  const mmWorld = (e) => { const r = mm.getBoundingClientRect(); return [(e.clientX - r.left - mmo[0]) / mms, (e.clientY - r.top - mmo[1]) / mms]; };
+  const centreOn = ([wx, wy]) => { cam.x = wx - vw / cam.s / 2; cam.y = wy - vh / cam.s / 2; draw(); };
   mm.addEventListener("pointerdown", (e) => {
-    const r = mm.getBoundingClientRect();
-    const wx = (e.clientX - r.left - mmo[0]) / mms, wy = (e.clientY - r.top - mmo[1]) / mms;
-    cam.x = wx - vw / cam.s / 2; cam.y = wy - vh / cam.s / 2; draw();
+    stopFling();
+    try { mm.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    mmDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, glide: 0 };
+    mm.classList.add("dragging");
   });
+  mm.addEventListener("pointermove", (e) => {
+    if (!mmDrag || e.pointerId !== mmDrag.id) return;
+    if (!mmDrag.moved && Math.abs(e.clientX - mmDrag.x) + Math.abs(e.clientY - mmDrag.y) < 3) return;
+    mmDrag.moved = true; centreOn(mmWorld(e));
+  });
+  const mmEnd = (e) => {
+    if (!mmDrag || e.pointerId !== mmDrag.id) return;
+    const d = mmDrag; mmDrag = null; mm.classList.remove("dragging");
+    if (d.moved || e.type !== "pointerup") return;
+    const [wx, wy] = mmWorld(e);
+    panBy((wx - (cam.x + vw / cam.s / 2)) * cam.s, (wy - (cam.y + vh / cam.s / 2)) * cam.s); // (eased, or a jump when motion is reduced)
+  };
+  mm.addEventListener("pointerup", mmEnd);
+  mm.addEventListener("pointercancel", mmEnd);
 
   // ---- interaction ----
   // one pointer pans (or, without moving, picks); two pointers pinch: the world point under their midpoint stays
