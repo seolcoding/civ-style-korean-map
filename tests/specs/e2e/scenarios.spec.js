@@ -29,6 +29,8 @@ test.describe("첫 방문자: 지도를 둘러본다", () => {
     expect(Buffer.compare(before, zoomed), "wheel zoom changes the map").not.toBe(0);
     await page.mouse.move(cx, cy); await page.mouse.down();
     await page.mouse.move(cx - 120, cy - 60, { steps: 6 }); await page.mouse.up();
+    // a drag let go while moving slides on a little (관성): wait until the map is still
+    await page.waitForFunction(() => new Promise((ok) => { const a = window.__app.cam.x; setTimeout(() => ok(window.__app.cam.x === a), 200); }));
     await nextFrame(page);
     expect(Buffer.compare(zoomed, await page.locator("#map").screenshot()), "drag pans the map").not.toBe(0);
     // a drag must not open a city
