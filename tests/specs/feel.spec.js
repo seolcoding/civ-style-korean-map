@@ -67,3 +67,29 @@ test("지도 끝: 끝을 넘어 끌면 고무줄처럼 조금만 따라오다가
   await page.mouse.up();
   await expect(page.locator("#stage")).not.toHaveClass(/rubber/, { timeout: 2000 });
 });
+
+test("관성: 빠르게 밀고 놓으면 조금 더 미끄러지다 멈추고, 멈췄다 놓으면 그 자리", async ({ page, errors }) => {
+  await openApp(page);
+  const camX = () => page.evaluate(() => window.__app.cam.x);
+  // a quick flick to the left: the map keeps sliding left (the camera east) after the button is up
+  await page.mouse.move(900, 450); await page.mouse.down();
+  for (let k = 1; k <= 6; k++) { await page.mouse.move(900 - k * 30, 450); await page.waitForTimeout(12); }
+  await page.mouse.up();
+  const up = await camX();
+  await page.waitForTimeout(400);
+  const later = await camX();
+  expect(later).toBeGreaterThan(up + 0.5);
+  // and it comes to rest
+  await page.waitForTimeout(1500);
+  const rest = await camX();
+  await page.waitForTimeout(300);
+  expect(await camX()).toBe(rest);
+  // held still before letting go: no slide
+  await page.mouse.move(900, 450); await page.mouse.down();
+  for (let k = 1; k <= 6; k++) { await page.mouse.move(900 - k * 30, 450); await page.waitForTimeout(12); }
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  const held = await camX();
+  await page.waitForTimeout(300);
+  expect(await camX()).toBe(held);
+});

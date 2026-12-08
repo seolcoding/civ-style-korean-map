@@ -753,11 +753,12 @@ export async function main() {
   const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const pinchNow = () => { const [a, b] = [...pts.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; };
   canvas.addEventListener("pointerdown", (e) => {
+    stopFling();
     pts.set(e.pointerId, local(e));
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     intro?.dismiss(); panAnim = 0; hideChip();
     if (pts.size === 2) { const p = pinchNow(); pinch = { d: p.d, s: cam.s, wx: p.mx / cam.s + cam.x, wy: p.my / cam.s + cam.y }; drag = null; hideTip(); return; }
-    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, trail: [[e.clientX, e.clientY, e.timeStamp]] };
   });
   canvas.addEventListener("pointermove", (e) => {
     const [mx, my] = local(e);
@@ -774,6 +775,7 @@ export async function main() {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === "touch" ? 8 : 3)) { drag.moved = true; canvas.classList.add("dragging"); }
+      drag.trail.push([e.clientX, e.clientY, e.timeStamp]); if (drag.trail.length > 8) drag.trail.shift();
       if (drag.moved) {
         const x = drag.cx - dx / cam.s, y = drag.cy - dy / cam.s;
         cam.x = x; cam.y = y; clampCam();
@@ -845,8 +847,41 @@ export async function main() {
       const c = b ? b.city : i >= 0 ? cityOfOwner(W.owner[i]) : null;
       if (c) { hint?.dismiss(); openCity(c); egg?.clicked(c); if (touch) tapChip(b ? c.centre : i, mx, my); } else closeCity();
     }
+    if (drag?.moved && e.type === "pointerup") fling(drag.trail, e.timeStamp);
     drag = null;
   };
+  // 관성: a drag let go while still moving slides on and slows to a stop, as a sheet of paper pushed across a table.
+  // Its speed is the last ~100 ms of the drag; it decays by half every ~225 ms. Another hand on the map (a press, the
+  // wheel, a key) or anything else that moves the camera (a fly-to) stops it; at the edge of the map it bumps and stops.
+  let flingId = 0;
+  function stopFling() { flingId++; }
+  function fling(trail, tEnd) {
+    stopFling();
+    if (reducedMotion() || trail.length < 2) return;
+    const recent = trail.filter((p) => tEnd - p[2] < 100), a = recent[0], b = trail[trail.length - 1];
+    if (!a || b[2] - a[2] < 8 || tEnd - b[2] > 60) return; // (held still before letting go: no slide)
+    let vx = (b[0] - a[0]) / (b[2] - a[2]), vy = (b[1] - a[1]) / (b[2] - a[2]); // screen px per ms
+    const sp = Math.hypot(vx, vy);
+    if (sp < 0.3) return;
+    if (sp > 4) { vx *= 4 / sp; vy *= 4 / sp; }
+    const id = flingId;
+    let t0 = performance.now(), at = null;
+    const step = (now) => {
+      if (id !== flingId) return;
+      if (at && (Math.abs(cam.x - at[0]) > 1e-9 || Math.abs(cam.y - at[1]) > 1e-9 || cam.s !== at[2])) return; // something else moved the camera
+      const dt = Math.min(40, now - t0); t0 = now;
+      const k = Math.exp(-dt / 325);
+      const x = cam.x - (vx * dt) / cam.s, y = cam.y - (vy * dt) / cam.s;
+      cam.x = x; cam.y = y; clampCam();
+      const hitX = Math.abs(cam.x - x) > 1e-9, hitY = Math.abs(cam.y - y) > 1e-9;
+      if (hitX || hitY) { feel.rubber(hitX ? vx * 18 : 0, hitY ? vy * 18 : 0); requestAnimationFrame(() => feel.release()); if (hitX) vx = 0; if (hitY) vy = 0; }
+      vx *= k; vy *= k;
+      at = [cam.x, cam.y, cam.s];
+      draw();
+      if (Math.hypot(vx, vy) > 0.02) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
   canvas.addEventListener("gesturestart", (e) => e.preventDefault()); // Safari's own page pinch
@@ -858,7 +893,7 @@ export async function main() {
   });
   canvas.addEventListener("pointerleave", () => { if (chipTimer) return; state.hover = -1; hideTip(); draw(); legend.setHover(null); }); // (a lifted finger also "leaves": the tap's chip stays its two seconds)
   canvas.addEventListener("wheel", (e) => {
-    e.preventDefault();
+    e.preventDefault(); stopFling();
     const r = canvas.getBoundingClientRect();
     zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
