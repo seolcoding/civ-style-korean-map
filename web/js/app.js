@@ -1,4 +1,5 @@
 import { drawNeighborLines, drawNeighborLabels } from "./neighbors.js";
+import { applyDmz, drawDmzLand, drawDmzLine, onDmzLand } from "./dmz.js";
 import { lucide } from "./icons.js";
 import { fmt, fmtYield, shortName, ymd, quantile } from "./numbers.js";
 import { cityPanelHtml } from "./citypanel.js";
@@ -170,6 +171,9 @@ export async function main() {
   // 이웃 나라 도시·도 이름 (neighbors.js): loaded after the surrounding land, background only
   let NBR = null;
   const loadNeighbors = () => loadOpt("neighbors").then((d) => { if (d && Array.isArray(d.cities)) { NBR = d; staticKey = ""; draw(); } });
+  // 휴전선 as a land border (dmz.js, data/dmz.json): the tiles past it stop being coast water, the line is drawn
+  let DMZ = null;
+  const loadDmz = () => loadOpt("dmz").then((d) => { if (d && Array.isArray(d.skip)) { applyDmz(W, G, d); G.edges(); DMZ = d; fillsVer++; staticKey = ""; draw(); } });
   // 바다 수심: depth bands and 등심선 under everything (seabed.js, data/bathymetry.json)
   let SEA = null, MP = null; // MP: 해상·해안 국립공원의 바다 구역 (marineparks.js), once layers.json is in
   const loadSeabed = () => loadOpt("bathymetry").then((d) => { if (d && Array.isArray(d.bands)) { SEA = makeSeabed(d); staticKey = ""; draw(); } }); // (stage 4)
@@ -425,6 +429,7 @@ export async function main() {
         ctx.strokeStyle = "rgba(242,234,216,.3)"; ctx.lineWidth = 1 / s; ctx.stroke(SUR.path);
         drawNeighborLines(ctx, NBR, s);
       }
+      drawDmzLand(ctx, DMZ);
       const grow = 1 + 0.6 / s; // overlap hexes slightly to hide seams
       const byColor = new Map();
       const wide = s >= 3.2 && (r1 - r0) * (c1 - c0) > 12000; // a wide view: the cached whole-grid paths (hexPaths)
@@ -472,6 +477,7 @@ export async function main() {
       const seaMap = state.lens === "terrain" || state.lens === "political"; // 뱃길 and 물결무늬 (searoutes.js)
       if (state.lens === "terrain") drawWaves(ctx, { W, G, r0, r1, c0, c1, s, zs });
       lines(G.coastEdges, "rgba(242,234,216,.55)", zs > 6 ? 1.2 : 0.7);
+      drawDmzLine(ctx, DMZ, s, zs);
       if (seaMap && ROUTES) drawSeaRoutes(ctx, ROUTES, { s, zs });
       // Civ roads (고속도로) and railroads (간선철도)
       ctx.lineJoin = "round"; ctx.lineCap = "round";
@@ -862,6 +868,7 @@ export async function main() {
     if (!SEA) return false;
     const x = mx / cam.s + cam.x, y = my / cam.s + cam.y;
     if (SUR && SUR.polys.some((p) => onRing(p.ring, x, y))) return false; // neighbouring land is not sea
+    if (onDmzLand(DMZ, pickHex(W, x, y))) return false; // nor is the land by 휴전선
     const mp = MP?.at(pickHex(W, x, y)), depth = `<div class="t-sub">${SEA.label(SEA.bandAt(x, y))}</div>`;
     tip.innerHTML = mp ? MP.tipHtml(mp) + depth : `<div class="t-head">${seaName(SUR, x, y) || "바다"}</div>${depth}`;
     placeTip(mx, my);
@@ -2060,7 +2067,7 @@ export async function main() {
   // connection gets everything in one go. A link's lens also waits for its tile arrays.
   const initial = parseHash(location.hash), bareStart = !location.hash.replace(/^#/, "");
   const needsAll = !!(initial.s || initial.f || initial.y != null || initial.m || (initial.l && !lenses.some((l) => l.id === initial.l)));
-  later(); loadSurround().then(loadNeighbors); loadRoutes(); loadSeabed();
+  later(); loadSurround().then(loadNeighbors); loadDmz(); loadRoutes(); loadSeabed();
   // (the grace applies only when the first files came quickly; a slow link shows the map without waiting)
   const got = await (needsAll ? later() : Promise.race([later(), new Promise((r) => setTimeout(r, performance.now() < 2500 ? 150 : 0))]));
   if (got) upgrade(got); else later().then(upgrade).catch((err) => console.error(err));
@@ -2109,7 +2116,7 @@ export async function main() {
     get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get layerDensity() { return scDpr; } /* the pixel density it was drawn at (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
-  Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)
+  Object.defineProperties(window.__app, { dmz: { get: () => DMZ }, life: { get: () => life }, busan: { get: () => BSN } }); // (tests)
   if (upgraded) addLogoCss();
   (window.requestIdleCallback || setTimeout)(loadFonts);
 }
