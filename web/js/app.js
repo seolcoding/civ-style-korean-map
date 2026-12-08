@@ -22,14 +22,16 @@ import { SHARE_FORMATS } from "./formats.js";
 import { makeLenses, YIELDS, bandOf } from "./lenses.js";
 import { SITE, siteReady } from "./site.js";
 import { UI, YIELD_COLORS, HEALTH_COLOR, PROV_COLORS, TERRAIN_COLORS, NA, naPattern, inkOn } from "./palettes.js";
-import { worldLoader, geometry, pickHex, fitCamera, homeCamera, clampCamera, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3, pixelRatio, edgePath } from "./world.js";
+import { worldLoader, geometry, pickHex, fitCamera, homeCamera, clampCamera, minScale, TBASE_OF, builtUpOf, terrainColor, hexRgb, mix, rgb, SQ3, pixelRatio, edgePath } from "./world.js";
 import { makeSprites } from "./terrainsprites.js";
 import { citySize, makeMetros } from "./banner.js";
 import { makeBuildings } from "./buildings.js";
+import { makeCityTiles } from "./citytiles.js";
 import { stage, stagesDone, handoff } from "./stages.js";
 import { makeTerrain3d } from "./terrain3d.js";
 import { makeCityView, ZOOM as CITY_ZOOM } from "./cityview.js";
 import { makeLife } from "./life.js";
+import { makeFeel } from "./feel.js";
 import { makeDongChips, chipTipHtml } from "./dongchips.js";
 import { drawShields } from "./roadsigns.js";
 import { makeSeabed, seaName } from "./seabed.js";
@@ -59,6 +61,8 @@ const need = (name) => (modP[name] ||= lazy[name]().then((m) => (mods[name] = m)
 const REAL3D = { 26350: "haeundae" };
 const SURROUND_LAND = "#3d5049"; // neighbouring land without data: between sea and terrain, deliberately quiet
 const $ = (s) => document.querySelector(s);
+// 은/는, 이/가 …: the particle that fits the last syllable of a name (a final consonant or not)
+const josa = (w, withCoda, without) => { const ch = String(w).trim().slice(-1).charCodeAt(0); return w + (ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 ? withCoda : without); };
 
 const ICON = {
   ...Object.fromEntries(Object.entries(YIELDS).map(([k, Y]) => [k, lucide(Y.icon, Y.color)])),
@@ -134,6 +138,10 @@ export async function main() {
   let staticKey = "", fillsVer = 0;
   // the map layer's camera and the rest of its key, for drawing it moved while the camera is in motion (render)
   let staticRest = "", scCam = null, inMotion = false, lastFull = 0, movedFrames = 0, settleTimer = 0, fullDraws = 0;
+  // scDpr: the pixel density the map layer was last drawn at. A drawing made while the camera moves (the occasional
+  // refresh during a long drag or pinch, a fly-to) is made at density 1: a quarter of the pixels on a 2× screen, which
+  // on a phone was most of what made each of those refreshes a visible hitch. Once the camera rests it is drawn sharp.
+  let scDpr = 1;
   const MOTION_IDLE = 140, MOTION_FULL = 450;
   const t3 = makeTerrain3d({ W, G, onChange: () => { staticKey = ""; draw(); hash?.replace(); } });
   const K = W.R / 2500;
@@ -194,6 +202,25 @@ export async function main() {
   // built-up tiles: the UN "urban centre" class when the grid has it, else the old density rule
   const builtUp = builtUpOf(W);
   const buildings = makeBuildings({ W, G, ensure: data.ensure, onData: () => { staticKey = ""; draw(); } }); // 2.5D blocks on built-up tiles
+  // 도시 뷰 세분화 (citytiles.js): the framed city's tiles cut into lots, each with its 아파트, 학교, 병원, 역 …
+  const cityTiles = makeCityTiles({ W, G, ensure: data.ensure, onData: () => { staticKey = ""; draw(); }, builtUp, level: (i) => buildings.level(i), extras: (i) => tileExtras(i) });
+  let extrasOf = null, extrasCity = null;
+  function tileExtras(i) { // a city's tiles' own things, worked out once per city: 시청·구청, stations, ports, airports, plants, landmarks
+    const c = cityView.city;
+    if (c !== extrasCity) {
+      extrasCity = c; extrasOf = new Map();
+      const at = (j) => { let e = extrasOf.get(j); if (!e) extrasOf.set(j, (e = {})); return e; };
+      if (c) {
+        const mine = new Set(c.cells);
+        at(c.centre).hall = true;
+        for (const st of TR?.stations || []) if (st.x != null) { const j = pickHex(W, st.x, st.y); if (mine.has(j)) at(j).stations = (at(j).stations || 0) + 1; }
+        for (const f of LY.facilities) if (mine.has(f.cell)) { const e = at(f.cell); if (f.kind === "station") e.stations = Math.max(1, e.stations || 0); else e[f.kind] = true; }
+        for (const h of BSN ? BSN.harbor(c.id) : []) for (const [x, y] of [[h.x, h.y], ...(h.quays || [])]) for (const j of ((h0) => (h0 >= 0 ? [h0, ...G.nb(h0)] : []))(pickHex(W, x, y))) if (mine.has(j) && W.terrain[j] > 0) at(j).port = true;
+        if (LMK) for (const lm of LMK.ofCity(c.id)) if (lm.cat !== "bridge" && mine.has(lm.cell)) at(lm.cell).keep = true;
+      }
+    }
+    return extrasOf.get(i) || {};
+  }
   let fills = [];
 
   // ---- 비교 단위 (comparison unit): 시도 16곳 · 시군구 230곳 · 칸 ----
@@ -370,7 +397,8 @@ export async function main() {
     const now = performance.now();
     let moved = null;
     if (key !== staticKey) {
-      const camOnly = staticKey !== "" && rest === staticRest && scCam; // (staticKey = "" asks for a full drawing)
+      // (staticKey = "" asks for a full drawing; a soft layer for the same camera is not a camera move: see scDpr)
+      const camOnly = staticKey !== "" && rest === staticRest && scCam && (cam.x !== scCam.x || cam.y !== scCam.y || s !== scCam.s);
       // "in motion" = the frame before this one moved the camera too (not a time window: a slow phone's frames are far
       // apart). A long gesture still gets a full drawing now and then: after MOTION_FULL ms and at least 8 moved frames
       // (a frame count too, since the canvas rasterises later than render() returns and its cost cannot be timed here).
@@ -378,15 +406,18 @@ export async function main() {
       if (camOnly) { inMotion = true; clearTimeout(settleTimer); settleTimer = setTimeout(() => { inMotion = false; draw(); }, MOTION_IDLE); }
     }
     if (key !== staticKey && !moved) {
-      staticKey = key; staticRest = rest; scCam = { x: cam.x, y: cam.y, s }; lastFull = now; fullDraws++; movedFrames = 0;
+      const sd = inMotion && dpr > 1.25 ? 1 : dpr; // (see scDpr)
+      // a soft drawing keeps a key that never matches, so the first frame at rest draws it again at full density
+      staticKey = sd === dpr ? key : "soft|" + key; staticRest = rest; scCam = { x: cam.x, y: cam.y, s }; lastFull = now; fullDraws++; movedFrames = 0; scDpr = sd;
       hash?.later();
-      if (sc.width !== canvas.width || sc.height !== canvas.height) { sc.width = canvas.width; sc.height = canvas.height; }
+      const sw = sd === dpr ? canvas.width : Math.max(1, Math.round(canvas.width * sd / dpr)), sh = sd === dpr ? canvas.height : Math.max(1, Math.round(canvas.height * sd / dpr));
+      if (sc.width !== sw || sc.height !== sh) { sc.width = sw; sc.height = sh; }
       ctx = sctx;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(sd, 0, 0, sd, 0, 0);
       ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, vw, vh);
       const r0 = Math.max(0, Math.floor(cam.y / 1.5) - 1), r1 = Math.min(W.rows - 1, Math.ceil((cam.y + vh / s) / 1.5) + 1);
       const c0 = Math.max(0, Math.floor(cam.x / SQ3) - 1), c1 = Math.min(W.cols - 1, Math.ceil((cam.x + vw / s) / SQ3) + 1);
-      ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * s * dpr, -cam.y * s * dpr);
+      ctx.setTransform(sd * s, 0, 0, sd * s, -cam.x * s * sd, -cam.y * s * sd);
       if (SEA) SEA.draw(ctx, s, zs);
       if (SUR) { // neighbouring land: one muted tone under everything, a faint coast line
         SUR.path ||= SUR.polys.reduce((p, { ring: r }) => { p.moveTo(r[0][0], r[0][1]); for (let j = 1; j < r.length; j++) p.lineTo(r[j][0], r[j][1]); p.closePath(); return p; }, new Path2D());
@@ -485,7 +516,8 @@ export async function main() {
       ctx = mainCtx;
     }
     // the map layer as drawn for scCam, mapped to the camera now: device pixel p → p·(s/s₀) + (x₀ − x)·s·dpr
-    const blit = moved ? [s / moved.s, 0, 0, s / moved.s, (moved.x - cam.x) * s * dpr, (moved.y - cam.y) * s * dpr] : [1, 0, 0, 1, 0, 0];
+    const f = dpr / scDpr; // (a soft layer is scaled up to the screen's density)
+    const blit = moved ? [f * s / moved.s, 0, 0, f * s / moved.s, (moved.x - cam.x) * s * dpr, (moved.y - cam.y) * s * dpr] : [f, 0, 0, f, 0, 0];
     if (moved) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = TERRAIN_COLORS.ocean; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     ctx.setTransform(...blit);
     ctx.drawImage(sc, 0, 0);
@@ -614,15 +646,18 @@ export async function main() {
     if (hexCache) { hexCaches.delete(b); hexCaches.set(b, hexCache); return hexCache; }
     hexCache = new Map(); hexCaches.set(b, hexCache);
     if (hexCaches.size > 4) hexCaches.delete(hexCaches.keys().next().value);
-    const k = G.corners, grow = 1 + 0.6 / 2 ** (b / 2);
+    // written as SVG path text and parsed once per colour: ~280,000 moveTo/lineTo calls into the browser took a fifth
+    // of a second on a fast laptop (and most of a second on a phone); the same path as text parses in a few ms
+    const k = G.corners, grow = 1 + 0.6 / 2 ** (b / 2), parts = new Map();
+    const ox = k.map((c) => c[0] * grow), oy = k.map((c) => c[1] * grow), r3 = (v) => Math.round(v * 1000) / 1000;
     for (let i = 0; i < G.n; i++) {
       if (W.owner[i] < 0 && W.terrain[i] === 0) continue;
-      let p = hexCache.get(fills[i]); if (!p) hexCache.set(fills[i], (p = new Path2D()));
+      let a = parts.get(fills[i]); if (!a) parts.set(fills[i], (a = []));
       const x = G.cx[i], y = G.cy[i];
-      p.moveTo(x + k[0][0] * grow, y + k[0][1] * grow);
-      for (let j = 1; j < 6; j++) p.lineTo(x + k[j][0] * grow, y + k[j][1] * grow);
-      p.closePath();
+      a.push("M" + r3(x + ox[0]) + " " + r3(y + oy[0]) + "L" + r3(x + ox[1]) + " " + r3(y + oy[1]) + " " + r3(x + ox[2]) + " " + r3(y + oy[2]) + " " +
+        r3(x + ox[3]) + " " + r3(y + oy[3]) + " " + r3(x + ox[4]) + " " + r3(y + oy[4]) + " " + r3(x + ox[5]) + " " + r3(y + oy[5]) + "Z");
     }
+    for (const [f, a] of parts) hexCache.set(f, new Path2D(a.join("")));
     return hexCache;
   }
 
@@ -631,10 +666,17 @@ export async function main() {
     const s = cam.s;
     // 도시 뷰: a landmark of the city stands on its tile in place of that tile's blocks (landmarks.js)
     const keep = cityView.on && LMK ? new Set(LMK.ofCity(cityView.city.id).filter((lm) => lm.cat !== "bridge").map((lm) => lm.cell)) : null;
+    // 도시 뷰, close in: the city's own tiles (all but its mountains) are cut into lots (citytiles.js)
+    let lots = null;
+    if (cityView.on && cityTiles.levelOf(s)) {
+      const own = W.owner[cityView.city.centre], list = [];
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W.cols + c; if (W.owner[i] === own && W.terrain[i] !== 5 && W.terrain[i] > 0) list.push(i); }
+      lots = cityTiles.draw(ctx, list, { s, dpr, city: cityView.city });
+    }
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const i = r * W.cols + c; if (W.owner[i] < 0) continue;
       const t = W.terrain[i], x = G.cx[i], y = G.cy[i];
-      if (keep?.has(i)) continue;
+      if (keep?.has(i) || lots?.has(i)) continue;
       if (builtUp(i)) { buildings.draw(ctx, i, s, dpr); continue; } // blocks of a built-up district (buildings.js)
       sprites.draw(ctx, i, x, y, s * dpr); // illustrated terrain (terrainsprites.js)
     }
@@ -738,11 +780,30 @@ export async function main() {
     mctx.strokeStyle = "#fff"; mctx.lineWidth = 1.2;
     mctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
   }
+  // a click on the minimap glides the view there; a drag on it carries the view along under the pointer
+  let mmDrag = null;
+  const mmWorld = (e) => { const r = mm.getBoundingClientRect(); return [(e.clientX - r.left - mmo[0]) / mms, (e.clientY - r.top - mmo[1]) / mms]; };
+  const centreOn = ([wx, wy]) => { cam.x = wx - vw / cam.s / 2; cam.y = wy - vh / cam.s / 2; draw(); };
   mm.addEventListener("pointerdown", (e) => {
-    const r = mm.getBoundingClientRect();
-    const wx = (e.clientX - r.left - mmo[0]) / mms, wy = (e.clientY - r.top - mmo[1]) / mms;
-    cam.x = wx - vw / cam.s / 2; cam.y = wy - vh / cam.s / 2; draw();
+    stopFling();
+    try { mm.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    mmDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, glide: 0 };
+    mm.classList.add("dragging");
   });
+  mm.addEventListener("pointermove", (e) => {
+    if (!mmDrag || e.pointerId !== mmDrag.id) return;
+    if (!mmDrag.moved && Math.abs(e.clientX - mmDrag.x) + Math.abs(e.clientY - mmDrag.y) < 3) return;
+    mmDrag.moved = true; centreOn(mmWorld(e));
+  });
+  const mmEnd = (e) => {
+    if (!mmDrag || e.pointerId !== mmDrag.id) return;
+    const d = mmDrag; mmDrag = null; mm.classList.remove("dragging");
+    if (d.moved || e.type !== "pointerup") return;
+    const [wx, wy] = mmWorld(e);
+    panBy((wx - (cam.x + vw / cam.s / 2)) * cam.s, (wy - (cam.y + vh / cam.s / 2)) * cam.s); // (eased, or a jump when motion is reduced)
+  };
+  mm.addEventListener("pointerup", mmEnd);
+  mm.addEventListener("pointercancel", mmEnd);
 
   // ---- interaction ----
   // one pointer pans (or, without moving, picks); two pointers pinch: the world point under their midpoint stays
@@ -752,24 +813,35 @@ export async function main() {
   const local = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const pinchNow = () => { const [a, b] = [...pts.values()]; return { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; };
   canvas.addEventListener("pointerdown", (e) => {
+    stopFling(); zAnim = null;
     pts.set(e.pointerId, local(e));
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     intro?.dismiss(); panAnim = 0; hideChip();
     if (pts.size === 2) { const p = pinchNow(); pinch = { d: p.d, s: cam.s, wx: p.mx / cam.s + cam.x, wy: p.my / cam.s + cam.y }; drag = null; hideTip(); return; }
-    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, trail: [[e.clientX, e.clientY, e.timeStamp]] };
   });
   canvas.addEventListener("pointermove", (e) => {
     const [mx, my] = local(e);
     if (pts.has(e.pointerId)) pts.set(e.pointerId, [mx, my]);
     if (pinch && pts.size >= 2) {
-      const p = pinchNow();
-      cam.s = Math.min(zoomMax(), Math.max(0.5, pinch.s * (p.d / pinch.d)));
+      const p = pinchNow(), want = pinch.s * (p.d / pinch.d);
+      // pinched past the end of the zoom: a bump, once each time the fingers go past it
+      const over = want > zoomMax() * 1.06 ? "in" : want < zoomMin() * 0.94 ? "out" : null;
+      if (over && pinch.over !== over) feel.limit(over, e.pointerType === "touch");
+      pinch.over = over;
+      cam.s = Math.min(zoomMax(), Math.max(0.5, want));
       cam.x = pinch.wx - p.mx / cam.s; cam.y = pinch.wy - p.my / cam.s; draw(); return;
     }
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === "touch" ? 8 : 3)) { drag.moved = true; canvas.classList.add("dragging"); }
-      if (drag.moved) { cam.x = drag.cx - dx / cam.s; cam.y = drag.cy - dy / cam.s; hideTip(); draw(); }
+      drag.trail.push([e.clientX, e.clientY, e.timeStamp]); if (drag.trail.length > 8) drag.trail.shift();
+      if (drag.moved) {
+        const x = drag.cx - dx / cam.s, y = drag.cy - dy / cam.s;
+        cam.x = x; cam.y = y; clampCam();
+        feel.rubber((cam.x - x) * cam.s, (cam.y - y) * cam.s); // past the edge: the map gives like a rubber band (feel.js)
+        hideTip(); draw();
+      }
       return;
     }
     if (e.pointerType === "touch" || !view) return; // no hover on touch: a tap opens the city (nor before the map answers)
@@ -778,6 +850,8 @@ export async function main() {
     const dh = dongChips.hit(mx, my);
     if (dh) { tip.innerHTML = chipTipHtml(dongs.list[dh.k], state.lens); placeTip(mx, my); return; }
     const b = bannerAt(mx, my), ic = !b && iconAt(mx, my), fl = !b && !ic && flows.mode && flows.flowAt(mx, my);
+    const who = !b && !ic && cityView.on && life.personAt(mx / cam.s + cam.x, my / cam.s + cam.y, cam.s); // 도시 뷰: the person under the pointer (life.js)
+    if (who) { tip.innerHTML = personTipHtml(who); placeTip(mx, my); return; }
     if (fl) { tip.innerHTML = flows.describe(fl); placeTip(mx, my); return; }
     if (b?.prov) showUnitTip(b.prov, mx, my, "눌러서 시도 보기");
     else if (b && b.city.isMetro) { tip.innerHTML = metroTipHtml(b.city); placeTip(mx, my); }
@@ -801,6 +875,7 @@ export async function main() {
   const endPointer = (e) => {
     const [mx, my] = local(e);
     pts.delete(e.pointerId);
+    feel.release();
     canvas.classList.remove("dragging");
     if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; } // the finger left over from a pinch neither pans nor taps
     if (drag && !drag.moved && e.type === "pointerup" && view) {
@@ -814,6 +889,8 @@ export async function main() {
       if (!b && iconAt(mx, my)?.dokdo) { hint?.dismiss(); hideTip(); openDokdo(); drag = null; return; } // 독도: its feature page (dokdo.js)
       const i = pickHex(W, mx / cam.s + cam.x, my / cam.s + cam.y);
       const touch = e.pointerType === "touch";
+      const who = touch && !b && cityView.on && life.personAt(mx / cam.s + cam.x, my / cam.s + cam.y, cam.s);
+      if (who) { personChip(who, mx, my); drag = null; return; } // 도시 뷰: a tap on a person says who they are
       if (touch) sheetFull = false; // a tap on the map opens the sheet at its lower height
       if (b?.prov) { openProvince(b.prov, false); if (touch) tapChip(b.prov.centre, mx, my); drag = null; return; }
       // 시도 단위: the first click opens the 시도, a second click on it (or shift-click) reaches the city under the pointer
@@ -830,8 +907,41 @@ export async function main() {
       const c = b ? b.city : i >= 0 ? cityOfOwner(W.owner[i]) : null;
       if (c) { hint?.dismiss(); openCity(c); egg?.clicked(c); if (touch) tapChip(b ? c.centre : i, mx, my); } else closeCity();
     }
+    if (drag?.moved && e.type === "pointerup") fling(drag.trail, e.timeStamp);
     drag = null;
   };
+  // 관성: a drag let go while still moving slides on and slows to a stop, as a sheet of paper pushed across a table.
+  // Its speed is the last ~100 ms of the drag; it decays by half every ~190 ms. Another hand on the map (a press, the
+  // wheel, a key) or anything else that moves the camera (a fly-to) stops it; at the edge of the map it bumps and stops.
+  let flingId = 0;
+  function stopFling() { flingId++; }
+  function fling(trail, tEnd) {
+    stopFling();
+    if (reducedMotion() || trail.length < 2) return;
+    const recent = trail.filter((p) => tEnd - p[2] < 100), a = recent[0], b = trail[trail.length - 1];
+    if (!a || b[2] - a[2] < 8 || tEnd - b[2] > 60) return; // (held still before letting go: no slide)
+    let vx = (b[0] - a[0]) / (b[2] - a[2]), vy = (b[1] - a[1]) / (b[2] - a[2]); // screen px per ms
+    const sp = Math.hypot(vx, vy);
+    if (sp < 0.3) return;
+    if (sp > 3) { vx *= 3 / sp; vy *= 3 / sp; } // (at most ~800 px of slide)
+    const id = flingId;
+    let t0 = performance.now(), at = null;
+    const step = (now) => {
+      if (id !== flingId) return;
+      if (at && (Math.abs(cam.x - at[0]) > 1e-9 || Math.abs(cam.y - at[1]) > 1e-9 || cam.s !== at[2])) return; // something else moved the camera
+      const dt = Math.min(40, now - t0); t0 = now;
+      const k = Math.exp(-dt / 270);
+      const x = cam.x - (vx * dt) / cam.s, y = cam.y - (vy * dt) / cam.s;
+      cam.x = x; cam.y = y; clampCam();
+      const hitX = Math.abs(cam.x - x) > 1e-9, hitY = Math.abs(cam.y - y) > 1e-9;
+      if (hitX || hitY) { feel.rubber(hitX ? vx * 18 : 0, hitY ? vy * 18 : 0); requestAnimationFrame(() => feel.release()); if (hitX) vx = 0; if (hitY) vy = 0; }
+      vx *= k; vy *= k;
+      at = [cam.x, cam.y, cam.s];
+      draw();
+      if (Math.hypot(vx, vy) > 0.02) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
   canvas.addEventListener("gesturestart", (e) => e.preventDefault()); // Safari's own page pinch
@@ -843,12 +953,50 @@ export async function main() {
   });
   canvas.addEventListener("pointerleave", () => { if (chipTimer) return; state.hover = -1; hideTip(); draw(); legend.setHover(null); }); // (a lifted finger also "leaves": the tap's chip stays its two seconds)
   canvas.addEventListener("wheel", (e) => {
-    e.preventDefault();
+    e.preventDefault(); stopFling();
     const r = canvas.getBoundingClientRect();
-    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
+    const f = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
+    // a mouse wheel's notches (whole lines, or 100-ish px a step) glide to the next scale; a trackpad's stream of small
+    // deltas, and a pinch on it (ctrlKey), follow the fingers as they come
+    // (a free-spinning wheel's big jumps, or a script's, go at once)
+    const notch = (e.deltaMode === 1 && Math.abs(e.deltaY) <= 6) || (!e.ctrlKey && Math.abs(e.deltaY) >= 50 && Math.abs(e.deltaY) <= 240 && Number.isInteger(e.deltaY));
+    (notch ? zoomSmooth : zoomAt)(e.clientX - r.left, e.clientY - r.top, f);
   }, { passive: false });
   const zoomMax = () => (cityView.on ? CITY_ZOOM : 60); // 도시 뷰 may come in closer than the map (cityview.js)
+  const zoomMin = () => Math.max(0.5, minScale(G, vw, vh, SUR?.bounds));
+  const feel = makeFeel({ stage: $("#stage"), reducedMotion: () => reducedMotion() }); // 손맛 (feel.js)
+  // the first time the map's own closest zoom stops a reader, it says where closer is: 도시 뷰 (once per browser)
+  const ZOOM_HINT_KEY = "kan.hint.cityview-zoom";
+  $("#stage").addEventListener("zoomlimit", (e) => {
+    if (e.detail.dir !== "in" || cityView.on) return;
+    try { if (localStorage.getItem(ZOOM_HINT_KEY)) return; localStorage.setItem(ZOOM_HINT_KEY, "1"); } catch { return; }
+    toast(e.detail.touch || isPhone() ? "더 가까이 보려면 도시를 누르고 ‘도시 뷰’ 버튼을 눌러 보세요" : "더 가까이 보려면 도시를 두 번 클릭해 도시 뷰로 들어가 보세요");
+  });
+  // 부드러운 단계 확대: a wheel notch or a + / − key eases to its scale in ~180 ms, the point under the pointer staying put;
+  // notches that come before it gets there add to where it is going
+  let zAnim = null;
+  function zoomSmooth(mx, my, f) {
+    if (reducedMotion()) { zoomAt(mx, my, f); return; }
+    const from = zAnim ? zAnim.to : cam.s;
+    if (f > 1 && from >= zoomMax() * 0.999) { feel.limit("in"); return; }
+    if (f < 1 && from <= zoomMin() * 1.001) { feel.limit("out"); return; }
+    const to = Math.min(zoomMax(), Math.max(zoomMin(), from * f));
+    const a = { s0: cam.s, to, t0: performance.now(), mx, my, wx: mx / cam.s + cam.x, wy: my / cam.s + cam.y, at: null };
+    zAnim = a;
+    const step = (now) => {
+      if (zAnim !== a) return;
+      if (a.at && (cam.s !== a.at[0] || cam.x !== a.at[1] || cam.y !== a.at[2])) { zAnim = null; return; } // something else moved the camera
+      const t = Math.min(1, (now - a.t0) / 180), e = 1 - (1 - t) ** 3;
+      cam.s = a.s0 * (a.to / a.s0) ** e; cam.x = a.wx - a.mx / cam.s; cam.y = a.wy - a.my / cam.s;
+      clampCam(); a.at = [cam.s, cam.x, cam.y]; draw();
+      if (t < 1) requestAnimationFrame(step); else zAnim = null;
+    };
+    requestAnimationFrame(step);
+  }
   function zoomAt(mx, my, f) {
+    // already at the end of the zoom and asked for more: the map says so with a little bump
+    if (f > 1 && cam.s >= zoomMax() * 0.999) feel.limit("in");
+    else if (f < 1 && cam.s <= zoomMin() * 1.001) feel.limit("out");
     const wx = mx / cam.s + cam.x, wy = my / cam.s + cam.y;
     cam.s = Math.min(zoomMax(), Math.max(0.5, cam.s * f));
     cam.x = wx - mx / cam.s; cam.y = wy - my / cam.s; draw();
@@ -893,6 +1041,11 @@ export async function main() {
     chipTimer = setTimeout(hideChip, 2000);
     draw();
   }
+  function personChip(who, x, y) { // a tap has no hover: the person's tip as a chip for two seconds
+    clearTimeout(chipTimer); tip.classList.add("chip");
+    tip.innerHTML = personTipHtml(who); placeTip(x, y);
+    chipTimer = setTimeout(hideChip, 2000);
+  }
   const cityShort = (c) => shortName(c.name);
   const framed = (() => { try { return window.top !== window; } catch { return true; } })(); // inside someone's iframe (?embed)
   const valRow = (label, V, v) => { const b = bandOf(V, v); return `<div class="row"><span>${label}</span><b>${v == null || Number.isNaN(v) ? "자료 없음" : V.fmt(v)}${b ? ` <span class="t-band">· ${b}</span>` : ""}</b></div>`; };
@@ -921,6 +1074,7 @@ export async function main() {
       row = `<div class="row"><span>지형</span><b>${tname}${feat}${builtUp(i) ? " · 시가지" : ""}</b></div>`;
       sub.push(p?.short, `고도 ${fmt(W.elev[i])} m`, `${fmt(W.pop[i])}명`);
     }
+    if (cityView.on && c === cityView.city && cityTiles.levelOf(cam.s) && W.terrain[i] !== 5) { const d = cityTiles.describe(i, c, cam.s); if (d) sub.push(d); } // 도시 뷰: what the tile's lots hold
     if (cam.s / K > ZOOM.hexOut && W.has("dong")) { const d = dongAt(i); if (d) sub.unshift(d.name); else if (!dongs.list) loadDongs(); } // close in: which 동 this tile is in
     // Shift: the tile's detail. Its arrays are fetched the first time it is asked for; the tip says so meanwhile and
     // fills in when they arrive (if the pointer is still on that tile).
@@ -940,6 +1094,7 @@ export async function main() {
     tip.innerHTML = `<div class="t-head">${r.name}</div>${row}<div class="t-sub">${[UV?.agg && UV === V ? rankLine(V, r) : "", where, hint].filter(Boolean).join(" · ")}</div>`;
     placeTip(x, y);
   }
+  const personTipHtml = (w) => `<div class="t-head">${w.name}</div>${w.line ? `<div class="t-sub">${w.line}</div>` : ""}`;
   function showIconTip(h, x, y) {
     tip.innerHTML = h.dokdo ? `<div class="t-head">독도 <small>獨島</small></div><div class="t-sub">대한민국 고유 영토 · 경북 울릉군 울릉읍 독도리</div><div class="t-sub">눌러서 독도 이야기 보기 ♪</div>` : h.lm ? LMK.tip(h.lm) : iconTipHtml(h, LG);
     placeTip(x, y);
@@ -1088,7 +1243,7 @@ export async function main() {
     if (!c) return;
     if (!cells.length) { // smaller than one tile: no tile is its own, so show the city it belongs to
       if (fly) flyTo(c);
-      if (dongs.tiles) toast(`${d.name}은(는) 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아 따로 칠해지지 않는다. ${cityShort(c)} 전체를 보여 준다.`);
+      if (dongs.tiles) toast(`${josa(d.name, "은", "는")} 한 칸(약 ${W.hex_km2.toFixed(1)} km²)보다 작아서 따로 칠하지 않아요. ${cityShort(c)} 전체를 보여 드릴게요`);
       return;
     }
     if (state.selected !== c) openCity(c);
@@ -1356,7 +1511,7 @@ export async function main() {
       legend.render();
       data.ensure(miss).then(() => { if (pendingLens === id) setLens(id); }, () => {
         if (pendingLens !== id) return;
-        pendingLens = null; dock.press(state.lens); legend.render(); toast("주제 자료를 불러오지 못했다. 다시 눌러 주세요");
+        pendingLens = null; dock.press(state.lens); legend.render(); toast("주제 자료를 불러오지 못했어요. 다시 눌러 주세요");
       });
       return;
     }
@@ -1532,7 +1687,7 @@ export async function main() {
   locBtn.innerHTML = lucide("locate-fixed", "currentColor", 17);
   async function goHome(h) {
     const c = cityByIdx[h.city];
-    if (!c) { forgetHome(); toast("기억해 둔 동네를 이번 지도에서 찾지 못했어요. 다시 찾아 주세요."); return; }
+    if (!c) { forgetHome(); toast("기억해 둔 동네를 이번 지도에서 찾지 못했어요. 다시 찾아 주세요"); return; }
     if (h.dong) { await loadDongs(); const k = dongs.list?.findIndex((d) => d.code === h.dong); if (k >= 0 && dongs.tiles) { flyToDong(k); return; } }
     flyTo(c);
   }
@@ -1548,7 +1703,7 @@ export async function main() {
     const d = dongs.at(r.cell), home = { city: c.id, dong: d?.code || null, name: d ? `${d.name}, ${cityShort(c)}` : c.name };
     saveHome(home);
     if (d) flyToDong(dongs.list.indexOf(d)); else flyTo(c);
-    toast(`${home.name}. 우리 동네로 기억해 둘게요 (이 기기에만).`);
+    toast(`${home.name}. 우리 동네로 기억해 둘게요 (이 기기에만)`);
   }
   locBtn.addEventListener("click", locateMe);
 
@@ -1565,7 +1720,7 @@ export async function main() {
       { keys: ["/"], show: ["/"], label: "우리 동네 찾기", run: () => input.focus() },
       { keys: ["Escape"], show: ["Esc"], label: "틀어 두기 그만 보기, 도시 뷰에서 나가기, 도시 패널이나 대화상자 닫기", run: () => tour?.stop() || cityView.exit() || closeCity() },
       { keys: ["0"], show: ["0"], label: "지도를 처음 크기로 (전체 보기)", run: () => { fit(); draw(); } },
-      { keys: ["+", "=", "-", "_"], show: ["+", "−"], label: "확대 · 축소", run: (e) => zoomAt(vw / 2, vh / 2, e.key === "+" || e.key === "=" ? 1.3 : 1 / 1.3) },
+      { keys: ["+", "=", "-", "_"], show: ["+", "−"], label: "확대 · 축소", run: (e) => zoomSmooth(vw / 2, vh / 2, e.key === "+" || e.key === "=" ? 1.3 : 1 / 1.3) },
       { show: ["←", "→", "↑", "↓"], label: "지도에 초점이 있을 때 지도 옮기기" },
       { keys: ["r", "R", "ㄱ"], show: ["R"], label: "고속도로·철도 켜고 끄기", run: () => { const t = $("#tg-roads"); t.checked = !t.checked; t.onchange({ target: t }); } },
       { keys: ["u", "U", "ㅕ"], show: ["U"], label: "비교 단위 바꾸기 (자동 → 시도 → 시군구 → 칸)", run: () => { const o = unitInfo()?.options; if (!o) return false; setUnit(o[(o.findIndex((x) => x[0] === state.unitPref) + 1) % o.length][0]); } },
@@ -1627,7 +1782,7 @@ export async function main() {
     const L = curLens(), what = [state.selected?.name || state.province?.name, L.name].filter(Boolean).join(" · ");
     const { shareLink } = await need("share");
     const r = await shareLink({ url, title: SITE.name, text: `${SITE.name} — ${what}` });
-    if (r === "copied") toast("링크 복사됨"); else if (r === "failed") toast("복사하지 못했다. 주소창의 주소를 복사해 주세요");
+    if (r === "copied") toast("링크를 복사했어요"); else if (r === "failed") toast("복사하지 못했어요. 주소창의 주소를 복사해 주세요");
     return r;
   }
   // "X에 올리기": the view title (city · topic, or the scene title) and the hashtag. The link is shareUrl() — the same
@@ -1715,7 +1870,7 @@ export async function main() {
   document.querySelectorAll(".dlg-head .icon-btn").forEach((b) => { b.innerHTML = lucide("x", "currentColor", 18); });
   // share: with the caret on screen the button saves the view as it is and the caret offers the crops; without it (tablet, phone) the button opens the list
   const toggleShareMenu = initMenu(shareMore, shareMenu, shareBtn);
-  shareBtn.onclick = () => (shareMore.offsetParent ? sharePng().catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }) : toggleShareMenu(shareMenu.hidden));
+  shareBtn.onclick = () => (shareMore.offsetParent ? sharePng().catch((err) => { console.error(err); toast("이미지를 만들지 못했어요. 다시 눌러 주세요"); }) : toggleShareMenu(shareMenu.hidden));
   shareMore.onclick = () => toggleShareMenu(shareMenu.hidden);
   // 카카오톡 공유 (kakao.js): only with site.json kakao_js_key; the card carries the view's own preview image
   siteReady.then(() => {
@@ -1732,14 +1887,14 @@ export async function main() {
   }
   async function shareKakao() {
     try { const { sendKakao } = await import("./kakao.js"); await sendKakao(SITE.kakao_js_key, kakaoCard()); }
-    catch (err) { console.warn(err); toast("카카오톡을 열지 못했어요. 링크 복사로 보내 주세요."); }
+    catch (err) { console.warn(err); toast("카카오톡을 열지 못했어요. 링크 복사로 보내 주세요"); }
   }
   shareMenu.onclick = (e) => {
     if (e.target.closest("[data-kakao]")) { toggleShareMenu(false); shareKakao(); return; }
     if (e.target.closest("[data-x]")) { toggleShareMenu(false); postToX(); return; }
     if (e.target.closest("[data-link]")) { toggleShareMenu(false); copyLink(); return; }
     const b = e.target.closest("[data-format]");
-    if (b) { toggleShareMenu(false); sharePng(b.dataset.format || null).catch((err) => { console.error(err); toast("이미지를 만들지 못했다. 다시 눌러 주세요"); }); }
+    if (b) { toggleShareMenu(false); sharePng(b.dataset.format || null).catch((err) => { console.error(err); toast("이미지를 만들지 못했어요. 다시 눌러 주세요"); }); }
   };
   // scenes
   const sceneMenu = $("#scene-menu"), toggleScenes = initMenu($("#btn-scenes"), sceneMenu);
@@ -1950,8 +2105,8 @@ export async function main() {
     const [m, id] = play.split(":"); (await getTour()).start(m, id);
   });
   booted = true;
-  window.__app = { get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
-    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
+  window.__app = { cityTiles, get egg() { return egg; }, get tour() { return tour; }, getTour, W, G, cam, cities, provinces, state, lenses, scenes, get placer() { return placer; }, PRIO, cityView, dongChips, openScene, leaveScene, setLens, setFlow, flyTo, draw, fit, readState, applyState, sharePng, openProvince, copyLink, gradeUI, chat, cityCard, flyToDong, loadDongs,
+    get unit() { return view.kind; }, get fullDraws() { return fullDraws; } /* times the map layer was drawn in full (tests) */, get drawnAt() { return scCam && { ...scCam }; } /* the camera the map layer was last drawn for (tests) */, get layerDensity() { return scDpr; } /* the pixel density it was drawn at (tests) */, get view() { return view; }, setUnit, viewOf, curLens, credit: (L) => almanac?.credit(L) || "",
     setPixelHeight: (h) => { pixelH = h || 0; staticKey = ""; resize(); },
     bench: () => { staticKey = ""; const t = performance.now(); render(); return Math.round(performance.now() - t); } };
   Object.defineProperties(window.__app, { life: { get: () => life }, busan: { get: () => BSN } }); // (tests)

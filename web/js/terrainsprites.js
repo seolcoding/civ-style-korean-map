@@ -28,14 +28,14 @@ function scatter(r, n, R, rad, gap) {
 // ---- painters (sprite-local pixels; centre cx, cy; R = hex radius in px) ----------------------------------------------
 const LEAF = ["#5e9a3e", "#4f8c37", "#6aa645", "#44803a", "#73a94a"], AUTUMN = ["#b9a23e", "#c98a3a", "#a7ad45"];
 const PINE = ["#2f5f3a", "#285334", "#356a3f"];
-function broadleaf(g, x, y, sz, col) {
+export function broadleaf(g, x, y, sz, col) {
   g.fillStyle = "rgba(20,35,15,.32)"; g.beginPath(); g.ellipse(x + sz * 0.15, y + sz * 0.95, sz * 0.85, sz * 0.32, 0, 0, Math.PI * 2); g.fill(); // shadow
   g.fillStyle = "#5b4430"; g.fillRect(x - sz * 0.1, y + sz * 0.35, sz * 0.2, sz * 0.55); // trunk
   g.fillStyle = col; g.beginPath(); g.arc(x, y, sz * 0.72, 0, Math.PI * 2); g.fill();
   g.fillStyle = "rgba(20,40,10,.22)"; g.beginPath(); g.arc(x + sz * 0.2, y + sz * 0.18, sz * 0.55, 0, Math.PI * 2); g.fill(); // shade toward the south-east
   g.fillStyle = "rgba(255,255,210,.28)"; g.beginPath(); g.arc(x - sz * 0.25, y - sz * 0.28, sz * 0.32, 0, Math.PI * 2); g.fill(); // light from the north-west
 }
-function conifer(g, x, y, sz, col) {
+export function conifer(g, x, y, sz, col) {
   g.fillStyle = "rgba(15,30,15,.3)"; g.beginPath(); g.ellipse(x + sz * 0.15, y + sz * 0.95, sz * 0.55, sz * 0.22, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#4a3828"; g.fillRect(x - sz * 0.07, y + sz * 0.6, sz * 0.14, sz * 0.35);
   for (let k = 0; k < 3; k++) { // three tiers

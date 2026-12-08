@@ -74,7 +74,7 @@ export function initGrade({ button, dock, lenses, onLens, onFlow, onAsk, onChang
     const order = INTERESTS.filter(([k]) => profile.interests.includes(k)).flatMap(([, , g]) => g);
     dock.setScope(S ? { allow: S.allow, flows: S.flows, units: unitsHtml(S.G), unitsTitle: `${gradeName(profile.grade)} 교과서`, order } : { order });
     onChange?.(profile, S);
-    if (!quiet && S) toast(`${gradeName(profile.grade)} 교과서에 나오는 지도만 보여 준다`);
+    if (!quiet && S) toast(`${gradeName(profile.grade)} 교과서에 나오는 지도만 보여 줘요`);
   }
 
   // the 교과서 group: a unit opens to show its words, its lenses and questions to ask the 도우미

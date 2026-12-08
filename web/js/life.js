@@ -9,7 +9,86 @@ import { pickHex } from "./world.js";
 
 const BUS = ["#2f6fd6", "#3aa35a", "#d8503f"]; // 서울 버스: 간선 파랑, 지선 초록, 광역 빨강
 const CARS = ["#f4f1ea", "#f4f1ea", "#c9ced3", "#c9ced3", "#2b3036", "#2b3036", "#c2483c", "#3f6db3", "#f0a43a", "#7a8a5a"]; // white and silver lead; 주황 = 택시
-const SHIRTS = ["#e85d5d", "#f2b84b", "#5fa8e8", "#7bc47f", "#b48ae6", "#f4f1ea", "#ef8fb3", "#3d4a5c"];
+// who walks the streets: the city's jobs by industry (cities.json jobs, the 전국사업체조사 count of who works there) each
+// get a look that reads even a few pixels tall: a colour of clothes, and a hat or a thing in the hand. Children and
+// older people come from the city's age mix, farmers from its farmland. body: clothes, hat: what is on the head (or
+// null), item: carried (case = 서류가방, box = 상자, bag = 책가방 on the back, book = 책, cane = 지팡이)
+export const JOBS = {
+  office: { name: "회사원", body: ["#2b3a55", "#3d4a5c", "#4a4f58"], item: "case", sp: 1.15 },
+  shop: { name: "가게 사람", body: ["#3aa35a", "#e8812a", "#d8503f"], apron: true },
+  cook: { name: "요리사", body: ["#f6f4ee"], hat: "chef" },
+  factory: { name: "공장 기술자", body: ["#3f6db3", "#5d7fa8"], hat: "cap", capColor: "#3f6db3" },
+  build: { name: "건설 노동자", body: ["#f08a24"], hat: "helmet", capColor: "#f2c230" },
+  deliver: { name: "택배 기사", body: ["#8a5a3a", "#6b4a3a"], item: "box", sp: 1.3 },
+  teacher: { name: "선생님", body: ["#9b6b8f", "#7a8a5a"], item: "book" },
+  medic: { name: "의료진", body: ["#f6f4ee"], hat: "cap", capColor: "#5fb8a8" },
+  art: { name: "예술·여가 일꾼", body: ["#b48ae6", "#ef8fb3", "#f2b84b"], hat: "beret", capColor: "#c2483c" },
+  farmer: { name: "농부", body: ["#7a8a5a", "#a07a4a"], hat: "straw" },
+  student: { name: "학생", body: ["#2f4f6f", "#3d4a5c"], item: "bag", small: true, sp: 1.2 },
+  elder: { name: "어르신", body: ["#8a6f8f", "#7a6a55", "#5b6b7a"], hair: "#d8d4cc", item: "cane", sp: 0.6 },
+};
+// cities.json job industries → the look of the people who do them
+const INDUSTRY = {
+  "제조업": "factory", "전기 가스 증기 및 공기조절 공급업": "factory", "수도 하수 및 폐기물처리 원료재생업": "factory", "광업": "build",
+  "건설업": "build", "도매 및 소매업": "shop", "운수 및 창고업": "deliver", "숙박 및 음식점업": "cook",
+  "정보통신업": "office", "금융 및 보험업": "office", "부동산업": "office", "전문과학기술서비스업": "office",
+  "사업시설관리 사업지원 및 임대 서비스업": "office", "협회 및 단체 수리 및 기타 개인서비스업": "shop",
+  "교육서비스업": "teacher", "보건업 및 사회복지 서비스업": "medic", "예술 스포츠 및 여가관련 서비스업": "art", "농업 임업 및 어업": "farmer",
+};
+const IND_SHORT = {
+  "제조업": "제조", "전기 가스 증기 및 공기조절 공급업": "전기·가스", "수도 하수 및 폐기물처리 원료재생업": "수도·폐기물", "광업": "광업",
+  "건설업": "건설", "도매 및 소매업": "도소매", "운수 및 창고업": "운수·창고", "숙박 및 음식점업": "숙박·음식점",
+  "정보통신업": "정보통신", "금융 및 보험업": "금융·보험", "부동산업": "부동산", "전문과학기술서비스업": "전문·과학기술",
+  "사업시설관리 사업지원 및 임대 서비스업": "사업 지원", "협회 및 단체 수리 및 기타 개인서비스업": "수리·개인 서비스",
+  "교육서비스업": "교육", "보건업 및 사회복지 서비스업": "보건·복지", "예술 스포츠 및 여가관련 서비스업": "예술·스포츠·여가", "농업 임업 및 어업": "농림어업",
+};
+// the share of each look on the city's pavements (park: the people in its parks and fields, fewer at work, more
+// children, older people and, where there is farmland, farmers)
+export function jobMix(city, park = false, hour = null) {
+  const w = {}, add = (k, v) => { if (v > 0) w[k] = (w[k] || 0) + v; };
+  const jobs = city.jobs || {}, tot = Object.values(jobs).reduce((a, b) => a + (b || 0), 0);
+  const old = city.old_share ?? 0.18, young = city.young_share ?? 0.1;
+  const work = park ? 0.25 : 0.62;
+  if (tot > 0) for (const [k, v] of Object.entries(jobs)) add(INDUSTRY[k] || "office", (work * v) / tot);
+  else add("office", work);
+  add("student", young * (park ? 2.6 : 1.8));
+  add("elder", old * (park ? 1.6 : 0.9));
+  // farmland per resident: 농부 in the fields of a 군, none in a city centre (the 사업체조사 counts no farm households)
+  const farm = (city.farmland_ha || 0) / Math.max(1, city.population || 1);
+  if (farm > 0.002) add("farmer", Math.min(park ? 0.5 : 0.12, farm * (park ? 6 : 1.5)));
+  if (hour) for (const k in w) w[k] *= hour.more[k] ?? 1;
+  const sum = Object.values(w).reduce((a, b) => a + b, 0) || 1;
+  return Object.entries(w).map(([k, v]) => [k, v / sum]).sort((a, b) => b[1] - a[1]);
+}
+// what a person's tip says about them: who they are and how many like them the city has
+export function whoIs(city, job) {
+  const J = JOBS[job]; if (!J) return null;
+  const pc = (v) => `${Math.round(v * 1000) / 10}%`, name = city.short || city.name;
+  if (job === "student") return { name: J.name, line: `${name} 인구의 ${pc(city.young_share || 0)}가 14세 이하` };
+  if (job === "elder") return { name: J.name, line: `${name} 인구의 ${pc(city.old_share || 0)}가 65세 이상` };
+  if (job === "farmer") return { name: J.name, line: `${name} 농경지 ${Math.round(city.farmland_ha || 0).toLocaleString("ko-KR")}ha` };
+  const jobs = city.jobs || {}, tot = Object.values(jobs).reduce((a, b) => a + (b || 0), 0);
+  const ind = Object.entries(jobs).filter(([k, v]) => v > 0 && (INDUSTRY[k] || "office") === job).sort((a, b) => b[1] - a[1]);
+  const n = ind.reduce((a, [, v]) => a + v, 0);
+  if (!tot || !n) return { name: J.name, line: "" };
+  return { name: J.name, line: `${name} 일자리의 ${pc(n / tot)} · ${ind.slice(0, 2).map(([k]) => IND_SHORT[k] || k).join(", ")}` };
+}
+// the street by the hour in Korea (the reader's clock, in 한국 시간): rush hours fill the roads and the buses, the
+// school run brings out the children, lunch the office workers and the cooks, the small hours empty the pavements
+// but for a 택배 van or two. cars/walk scale the counts, bus is the share of buses, more boosts looks in jobMix.
+export function koHour(t = Date.now()) { return (new Date(t).getUTCHours() + 9) % 24; }
+export function streetHour(h) {
+  if (h >= 7 && h < 9) return { name: "출근길", cars: 1.35, walk: 1.2, bus: 0.16, more: { office: 1.8, student: 2.2, elder: 0.6 } };
+  if (h >= 9 && h < 12) return { name: "오전", cars: 1, walk: 1, bus: 0.08, more: { student: 0.2, elder: 1.4, deliver: 1.5 } };
+  if (h >= 12 && h < 14) return { name: "점심시간", cars: 1, walk: 1.35, bus: 0.08, more: { office: 1.7, cook: 1.6, student: 0.2 } };
+  if (h >= 14 && h < 17) return { name: "오후", cars: 1, walk: 1, bus: 0.08, more: { student: h >= 15 ? 1.8 : 0.3, elder: 1.3, deliver: 1.4 } };
+  if (h >= 17 && h < 20) return { name: "퇴근길", cars: 1.35, walk: 1.25, bus: 0.16, more: { office: 1.8, student: 1.2 } };
+  if (h >= 20 && h < 23) return { name: "저녁", cars: 0.8, walk: 0.8, bus: 0.07, more: { cook: 1.6, art: 1.6, office: 1.1, student: 0.6, elder: 0.4, factory: 0.6, build: 0.2 } };
+  if (h >= 5 && h < 7) return { name: "새벽", cars: 0.55, walk: 0.4, bus: 0.1, more: { deliver: 2.4, build: 1.5, elder: 1.3, office: 0.4, student: 0, art: 0.2 } };
+  return { name: "밤", cars: 0.45, walk: 0.3, bus: 0.04, more: { deliver: 1.8, cook: 1.2, student: 0, elder: 0.2, build: 0, teacher: 0 } };
+}
+// a look drawn from the mix: r in [0, 1)
+function pickJob(mix, r) { for (const [k, p] of mix) { if (r < p) return k; r -= p; } return mix[mix.length - 1]?.[0] || "office"; }
 const ROAD_OFF = 0.055; // lane offset from the tile edge (world units, hex radius = 1)
 const DECK = 0.08; // bridge deck height above the water, as landmarks.js draws it
 const PLINTH = 0.5; // the raised city's wall height (cityview.js WALL): water just south of it shows below the wall
@@ -53,14 +132,14 @@ function within(lines, [x0, y0, x1, y1], m = 1.5) {
   return out.filter((t) => t.len > 0.6);
 }
 
-export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getHarbor, getBoxes }) {
+export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedMotion, getCity, getBridges, getHarbor, getBoxes, clock = Date.now }) {
   const ctx = canvas.getContext("2d");
-  let raf = 0, last = 0, scene = null, sceneOf = null, drawnAt = "";
+  let raf = 0, last = 0, scene = null, sceneOf = null, drawnAt = "", hourCheck = 0;
   const FRAME_MS = 1000 / 30;
 
   // everything that moves in one city, laid out once when the city is entered
   function build(city) {
-    const R = rng(Number(city.id) || 7), LY = layers();
+    const R = rng(Number(city.id) || 7), LY = layers(), hour = streetHour(koHour(clock()));
     const inCity = new Set(city.cells), k = G.corners;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const i of city.cells) { x0 = Math.min(x0, G.cx[i]); x1 = Math.max(x1, G.cx[i]); y0 = Math.min(y0, G.cy[i]); y1 = Math.max(y1, G.cy[i]); }
@@ -89,27 +168,31 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     const perEdge = Math.max(0.25, Math.min(1.1, Math.log10(Math.max(density, 300)) / 4));
     const street = [];
     if (nodes.length) {
-      const n = Math.max(6, Math.min(160, Math.round(seen.size * perEdge)));
+      const n = Math.max(4, Math.min(200, Math.round(seen.size * perEdge * hour.cars)));
       for (let j = 0; j < n; j++) {
         const a = nodes[(R() * nodes.length) | 0], b = adj[a][(R() * adj[a].length) | 0];
-        const bus = R() < 0.07;
+        const bus = R() < hour.bus;
         street.push({ a, b, f: R(), sp: bus ? 0.32 : 0.38 + R() * 0.3, len: bus ? 0.2 : 0.1, w: bus ? 0.07 : 0.06, color: bus ? BUS[(R() * BUS.length) | 0] : CARS[(R() * CARS.length) | 0], wait: 0 });
       }
     }
     // pedestrians walk the same streets, on the pavement just inside each tile, at a stroll
-    const walkers = [];
+    const walkers = [], mixStreet = jobMix(city, false, hour), mixPark = jobMix(city, true, hour);
     if (nodes.length) {
-      const n = Math.max(8, Math.min(220, Math.round(seen.size * perEdge * 1.6)));
+      const n = Math.max(5, Math.min(280, Math.round(seen.size * perEdge * 1.6 * hour.walk)));
       for (let j = 0; j < n; j++) {
         const a = nodes[(R() * nodes.length) | 0], b = adj[a][(R() * adj[a].length) | 0];
-        walkers.push({ a, b, f: R(), sp: 0.035 + R() * 0.03, side: R() < 0.5 ? -1 : 1, color: SHIRTS[(R() * SHIRTS.length) | 0], ph: R() * 6.28, dog: R() < 0.06 });
+        const job = pickJob(mixStreet, R()), J = JOBS[job];
+        walkers.push({ a, b, f: R(), sp: (0.035 + R() * 0.03) * (J.sp || 1), side: R() < 0.5 ? -1 : 1, job, color: J.body[(R() * J.body.length) | 0], ph: R() * 6.28, dog: job === "elder" || job === "office" ? R() < 0.04 : R() < 0.07 });
       }
     }
     // people in the parks and open green tiles stroll about inside the tile
     const strollers = [];
     for (const i of city.cells) {
-      if (builtUp(i) || strollers.length > 60) continue;
-      for (let j = 0; j < 3; j++) strollers.push({ i, x: G.cx[i] + (R() - 0.5) * 0.9, y: G.cy[i] + (R() - 0.5) * 0.9, tx: 0, ty: 0, t: 0, color: SHIRTS[(R() * SHIRTS.length) | 0], ph: R() * 6.28 });
+      if (builtUp(i) || strollers.length > 60 * Math.min(1, hour.walk)) continue;
+      for (let j = 0; j < 3; j++) {
+        const job = pickJob(mixPark, R()), J = JOBS[job];
+        strollers.push({ i, x: G.cx[i] + (R() - 0.5) * 0.9, y: G.cy[i] + (R() - 0.5) * 0.9, tx: 0, ty: 0, t: 0, job, color: J.body[(R() * J.body.length) | 0], ph: R() * 6.28, sp: J.sp || 1 });
+      }
     }
     for (const p of strollers) { p.tx = p.x; p.ty = p.y; }
     // trains and motorway traffic
@@ -171,7 +254,7 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     const clip = new Path2D();
     for (const i of city.cells) { const x = G.cx[i], y = G.cy[i]; clip.moveTo(x + k[0][0], y + k[0][1]); for (let j = 1; j < 6; j++) clip.lineTo(x + k[j][0], y + k[j][1]); clip.closePath(); }
     const clouds = Array.from({ length: 3 }, () => ({ x: x0 - 2 + R() * (x1 - x0 + 4), y: y0 - 1 + R() * (y1 - y0 + 2), r: 1.4 + R() * 1.6 }));
-    return { city, box, vx, vy, adj, inCity, street, walkers, strollers, trains, motor, boats, decks, port, clip, clouds, birds: [], nextBirds: 2 + R() * 4, R };
+    return { city, hour: hour.name, hourAt: koHour(clock()), box, vx, vy, adj, inCity, street, walkers, mix: mixStreet, strollers, trains, motor, boats, decks, port, clip, clouds, birds: [], nextBirds: 2 + R() * 4, R };
   }
 
   // the next corner after b, coming from a: never straight back unless it is a dead end
@@ -199,13 +282,31 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     ctx.restore();
   }
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
-  // a person: shadow, body, head, bobbing as they walk
-  function person(x, y, color, ph, s) {
-    const r = Math.max(0.018, 2.2 / s), bob = Math.abs(Math.sin(ph)) * r * 0.6;
+  // a person: shadow, body, head, bobbing as they walk; the job (JOBS) dresses them: clothes, a hat, a thing in the hand
+  function person(x, y, color, ph, s, job) {
+    const J = JOBS[job] || null, small = J?.small ? 0.8 : 1;
+    const r = Math.max(0.027, 2.2 / s) * small, bob = Math.abs(Math.sin(ph)) * r * (job === "elder" ? 0.25 : 0.6);
     ctx.fillStyle = "rgba(12,16,20,.3)"; ctx.beginPath(); ctx.ellipse(x + r * 0.5, y + r * 0.3, r * 1.1, r * 0.5, 0, 0, 6.283); ctx.fill();
+    if (J?.item === "bag") { ctx.fillStyle = "#e9b72e"; rr(x - r * 0.95, y - r * 1.9 - bob, r * 0.6, r * 1.1, r * 0.2); ctx.fill(); } // 책가방, on the back
     ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y - r * 1.1 - bob, r * 0.85, r * 1.1, 0, 0, 6.283); ctx.fill();
+    if (J?.apron) { ctx.fillStyle = "#f4f1ea"; ctx.fillRect(x - r * 0.45, y - r * 1.4 - bob, r * 0.9, r * 1.2); }
+    if (job === "office") { ctx.fillStyle = "#f4f1ea"; ctx.beginPath(); ctx.moveTo(x - r * 0.3, y - r * 2.05 - bob); ctx.lineTo(x + r * 0.3, y - r * 2.05 - bob); ctx.lineTo(x, y - r * 1.4 - bob); ctx.fill(); } // shirt collar
     ctx.fillStyle = "#f3d2b3"; ctx.beginPath(); ctx.arc(x, y - r * 2.6 - bob, r * 0.62, 0, 6.283); ctx.fill();
-    ctx.fillStyle = "#2a2522"; ctx.beginPath(); ctx.arc(x, y - r * 2.8 - bob, r * 0.55, Math.PI, 0); ctx.fill();
+    const hy = y - r * 2.8 - bob;
+    ctx.fillStyle = J?.hair || "#2a2522"; ctx.beginPath(); ctx.arc(x, hy, r * 0.55, Math.PI, 0); ctx.fill();
+    switch (J?.hat) {
+      case "chef": ctx.fillStyle = "#fbfaf6"; rr(x - r * 0.45, hy - r * 1.05, r * 0.9, r * 0.9, r * 0.3); ctx.fill(); break;
+      case "helmet": ctx.fillStyle = J.capColor; ctx.beginPath(); ctx.arc(x, hy + r * 0.05, r * 0.72, Math.PI, 0); ctx.fill(); ctx.fillRect(x - r * 0.85, hy, r * 1.7, r * 0.14); break;
+      case "cap": ctx.fillStyle = J.capColor; ctx.beginPath(); ctx.arc(x, hy + r * 0.05, r * 0.6, Math.PI, 0); ctx.fill(); break;
+      case "beret": ctx.fillStyle = J.capColor; ctx.beginPath(); ctx.ellipse(x + r * 0.12, hy - r * 0.12, r * 0.62, r * 0.3, -0.2, 0, 6.283); ctx.fill(); break;
+      case "straw": ctx.fillStyle = "#e6c46a"; ctx.beginPath(); ctx.ellipse(x, hy + r * 0.05, r * 1.05, r * 0.32, 0, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(x, hy, r * 0.45, Math.PI, 0); ctx.fill(); break;
+    }
+    switch (J?.item) {
+      case "case": ctx.fillStyle = "#4a3426"; ctx.fillRect(x + r * 0.75, y - r * 0.9 - bob, r * 0.7, r * 0.55); break;
+      case "box": ctx.fillStyle = "#c89b62"; ctx.fillRect(x - r * 0.6, y - r * 1.75 - bob, r * 1.2, r * 0.8); break;
+      case "book": ctx.fillStyle = "#c2483c"; ctx.fillRect(x + r * 0.7, y - r * 1.5 - bob, r * 0.45, r * 0.65); break;
+      case "cane": ctx.strokeStyle = "#6b4a3a"; ctx.lineWidth = r * 0.22; ctx.beginPath(); ctx.moveTo(x + r * 0.95, y - r * 1.2); ctx.lineTo(x + r * 1.1, y); ctx.stroke(); break;
+    }
   }
   function boat(x, y, h, kind, t) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(h);
@@ -301,6 +402,7 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     if (last && now - last < FRAME_MS - 2 && ck === drawnAt) { raf = requestAnimationFrame(frame); return; }
     drawnAt = ck;
     const nb = (getBridges?.()?.length || 0) + 100 * (getHarbor?.()?.length || 0); // (landmarks and harbours may arrive after the mode is entered)
+    if (now - hourCheck > 60000) { hourCheck = now; if (scene && streetHour(koHour(clock())).name !== scene.hour) sceneOf = null; } // the hour turned: the street changes with it
     if (sceneOf !== city || scene.nb !== nb) { scene = build(city); scene.nb = nb; sceneOf = city; }
     const S = scene, dt = last ? Math.min(0.1, (now - last) / 1000) : 0, t = now / 1000;
     last = now;
@@ -342,15 +444,15 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
     for (const w of S.walkers) {
       moveOnGraph(S, w, dt); w.ph += dt * 9;
       const [x, y] = onGraph(S, w, w.side * 0.13);
-      person(x, y, w.color, w.ph, s);
+      person(x, y, w.color, w.ph, s, w.job);
       if (w.dog) { ctx.fillStyle = "#b07a45"; ctx.beginPath(); ctx.ellipse(x + 0.04, y + 0.01, 0.022, 0.012, 0, 0, 6.283); ctx.fill(); }
     }
     for (const p of S.strollers) {
       p.t -= dt;
       const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
       if (d < 0.02) { if (p.t <= 0) { p.tx = G.cx[p.i] + (S.R() - 0.5) * 1.2; p.ty = G.cy[p.i] + (S.R() - 0.5) * 1.1; p.t = 1 + S.R() * 3; } }
-      else { const st = Math.min(d, 0.05 * dt); p.x += (dx / d) * st; p.y += (dy / d) * st; p.ph += dt * 8; }
-      person(p.x, p.y, p.color, p.ph, s);
+      else { const st = Math.min(d, 0.05 * p.sp * dt); p.x += (dx / d) * st; p.y += (dy / d) * st; p.ph += dt * 8; }
+      person(p.x, p.y, p.color, p.ph, s, p.job);
     }
     for (const c of S.street) {
       moveOnGraph(S, c, dt);
@@ -403,7 +505,19 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
   }
   function clear() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); last = 0; }
 
+  // the person under a world point (x, y) at scale s, nearest first, or null: for the map's tooltip
+  function personAt(x, y, s) {
+    const S = scene; if (!S || !getCity()) return null;
+    const r = Math.max(0.027, 2.2 / s), reach = Math.max(r * 2.2, 7 / s);
+    let best = null, bd = reach;
+    const test = (px, py, job) => { const d = Math.hypot(px - x, py - (y + r * 1.4)); if (d < bd) { bd = d; best = job; } }; // (the body stands above the feet)
+    for (const w of S.walkers) { const [px, py] = onGraph(S, w, w.side * 0.13); test(px, py, w.job); }
+    for (const p of S.strollers) test(p.x, p.y, p.job);
+    return best ? { job: best, ...whoIs(S.city, best) } : null;
+  }
+
   return {
+    personAt,
     // called on every map render: starts the loop when the mode is on (it stops itself when the mode ends)
     wake() { if (!raf && getCity() && !reducedMotion()) { last = 0; raf = requestAnimationFrame(frame); } else if (!getCity() && !raf) clear(); },
     get running() { return !!raf; },
