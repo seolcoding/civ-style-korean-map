@@ -35,3 +35,17 @@ test("확대 한계: 움직임 줄이기 설정이면 흔들지 않는다", asyn
   await expect.poll(() => bumps(page)).toEqual(["in"]);
   await expect(page.locator("#stage")).not.toHaveClass(/bump-in/);
 });
+
+test("확대 한계: 지도 최대 확대에 처음 닿으면 도시 뷰로 더 가까이 볼 수 있다고 한 번만 알려 준다", async ({ page, errors }) => {
+  await openApp(page);
+  await page.mouse.move(700, 450);
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(0, -400);
+  await expect(page.locator("#toast")).toHaveText(/두 번 클릭해 도시 뷰/);
+  // once per browser
+  await page.evaluate(() => { document.getElementById("toast").hidden = true; });
+  await page.waitForTimeout(600);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(300);
+  await expect(page.locator("#toast")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("kan.hint.cityview-zoom"))).toBe("1");
+});

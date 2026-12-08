@@ -859,6 +859,13 @@ export async function main() {
   const zoomMax = () => (cityView.on ? CITY_ZOOM : 60); // 도시 뷰 may come in closer than the map (cityview.js)
   const zoomMin = () => Math.max(0.5, minScale(G, vw, vh, SUR?.bounds));
   const feel = makeFeel({ stage: $("#stage"), reducedMotion: () => reducedMotion() }); // 손맛 (feel.js)
+  // the first time the map's own closest zoom stops a reader, it says where closer is: 도시 뷰 (once per browser)
+  const ZOOM_HINT_KEY = "kan.hint.cityview-zoom";
+  $("#stage").addEventListener("zoomlimit", (e) => {
+    if (e.detail.dir !== "in" || cityView.on) return;
+    try { if (localStorage.getItem(ZOOM_HINT_KEY)) return; localStorage.setItem(ZOOM_HINT_KEY, "1"); } catch { return; }
+    toast(e.detail.touch || isPhone() ? "더 가까이 보려면 도시를 누르고 ‘도시 뷰’ 버튼을 눌러 보세요" : "더 가까이 보려면 도시를 두 번 클릭해 도시 뷰로 들어가 보세요");
+  });
   function zoomAt(mx, my, f) {
     // already at the end of the zoom and asked for more: the map says so with a little bump
     if (f > 1 && cam.s >= zoomMax() * 0.999) feel.limit("in");
