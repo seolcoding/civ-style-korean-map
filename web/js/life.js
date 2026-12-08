@@ -35,6 +35,13 @@ const INDUSTRY = {
   "사업시설관리 사업지원 및 임대 서비스업": "office", "협회 및 단체 수리 및 기타 개인서비스업": "shop",
   "교육서비스업": "teacher", "보건업 및 사회복지 서비스업": "medic", "예술 스포츠 및 여가관련 서비스업": "art", "농업 임업 및 어업": "farmer",
 };
+const IND_SHORT = {
+  "제조업": "제조", "전기 가스 증기 및 공기조절 공급업": "전기·가스", "수도 하수 및 폐기물처리 원료재생업": "수도·폐기물", "광업": "광업",
+  "건설업": "건설", "도매 및 소매업": "도소매", "운수 및 창고업": "운수·창고", "숙박 및 음식점업": "숙박·음식점",
+  "정보통신업": "정보통신", "금융 및 보험업": "금융·보험", "부동산업": "부동산", "전문과학기술서비스업": "전문·과학기술",
+  "사업시설관리 사업지원 및 임대 서비스업": "사업 지원", "협회 및 단체 수리 및 기타 개인서비스업": "수리·개인 서비스",
+  "교육서비스업": "교육", "보건업 및 사회복지 서비스업": "보건·복지", "예술 스포츠 및 여가관련 서비스업": "예술·스포츠·여가", "농업 임업 및 어업": "농림어업",
+};
 // the share of each look on the city's pavements (park: the people in its parks and fields, fewer at work, more
 // children, older people and, where there is farmland, farmers)
 export function jobMix(city, park = false) {
@@ -51,6 +58,19 @@ export function jobMix(city, park = false) {
   if (farm > 0.002) add("farmer", Math.min(park ? 0.5 : 0.12, farm * (park ? 6 : 1.5)));
   const sum = Object.values(w).reduce((a, b) => a + b, 0) || 1;
   return Object.entries(w).map(([k, v]) => [k, v / sum]).sort((a, b) => b[1] - a[1]);
+}
+// what a person's tip says about them: who they are and how many like them the city has
+export function whoIs(city, job) {
+  const J = JOBS[job]; if (!J) return null;
+  const pc = (v) => `${Math.round(v * 1000) / 10}%`, name = city.short || city.name;
+  if (job === "student") return { name: J.name, line: `${name} 인구의 ${pc(city.young_share || 0)}가 14세 이하` };
+  if (job === "elder") return { name: J.name, line: `${name} 인구의 ${pc(city.old_share || 0)}가 65세 이상` };
+  if (job === "farmer") return { name: J.name, line: `${name} 농경지 ${Math.round(city.farmland_ha || 0).toLocaleString("ko-KR")}ha` };
+  const jobs = city.jobs || {}, tot = Object.values(jobs).reduce((a, b) => a + (b || 0), 0);
+  const ind = Object.entries(jobs).filter(([k, v]) => v > 0 && (INDUSTRY[k] || "office") === job).sort((a, b) => b[1] - a[1]);
+  const n = ind.reduce((a, [, v]) => a + v, 0);
+  if (!tot || !n) return { name: J.name, line: "" };
+  return { name: J.name, line: `${name} 일자리의 ${pc(n / tot)} · ${ind.slice(0, 2).map(([k]) => IND_SHORT[k] || k).join(", ")}` };
 }
 // a look drawn from the mix: r in [0, 1)
 function pickJob(mix, r) { for (const [k, p] of mix) { if (r < p) return k; r -= p; } return mix[mix.length - 1]?.[0] || "office"; }
@@ -469,7 +489,19 @@ export function makeLife({ canvas, cam, G, W, layers, builtUp, metrics, reducedM
   }
   function clear() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); last = 0; }
 
+  // the person under a world point (x, y) at scale s, nearest first, or null: for the map's tooltip
+  function personAt(x, y, s) {
+    const S = scene; if (!S || !getCity()) return null;
+    const r = Math.max(0.027, 2.2 / s), reach = Math.max(r * 2.2, 7 / s);
+    let best = null, bd = reach;
+    const test = (px, py, job) => { const d = Math.hypot(px - x, py - (y + r * 1.4)); if (d < bd) { bd = d; best = job; } }; // (the body stands above the feet)
+    for (const w of S.walkers) { const [px, py] = onGraph(S, w, w.side * 0.13); test(px, py, w.job); }
+    for (const p of S.strollers) test(p.x, p.y, p.job);
+    return best ? { job: best, ...whoIs(S.city, best) } : null;
+  }
+
   return {
+    personAt,
     // called on every map render: starts the loop when the mode is on (it stops itself when the mode ends)
     wake() { if (!raf && getCity() && !reducedMotion()) { last = 0; raf = requestAnimationFrame(frame); } else if (!getCity() && !raf) clear(); },
     get running() { return !!raf; },

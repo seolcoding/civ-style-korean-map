@@ -31,3 +31,34 @@ test("도시 뷰 인물: 종로구 거리는 일자리 구성대로 회사원·�
   expect(rural.park).toBeGreaterThan(0);
   expect(rural.mix.elder).toBeGreaterThan(jongno.mix.elder);
 });
+
+test("도시 뷰 인물: 사람에 마우스를 올리면 누구인지와 그 도시의 비율이 말풍선에 뜬다", async ({ page, errors }) => {
+  await openApp(page, "l=terrain&c=11110&view=city");
+  await scene(page, "11110");
+  for (let i = 0; i < 8; i++) { await page.mouse.move(500, 450); await page.mouse.wheel(0, -300); await page.waitForTimeout(50); }
+  await page.waitForTimeout(700);
+  // a walker on screen, away from the panel; the pointer just above their feet
+  const tried = [];
+  for (let k = 0; k < 6 && !tried.some((t) => t.ok); k++) {
+    const p = await page.evaluate((k) => {
+      const a = window.__app, S = a.life.scene, c = a.cam;
+      const on = S.walkers.map((w) => {
+        const dx = S.vx[w.b] - S.vx[w.a], dy = S.vy[w.b] - S.vy[w.a], L = Math.hypot(dx, dy) || 1, off = w.side * 0.13; // (on the pavement, as life.js onGraph)
+        const x = S.vx[w.a] + dx * w.f - (dy / L) * off, y = S.vy[w.a] + dy * w.f + (dx / L) * off;
+        return { x: (x - c.x) * c.s, y: (y - c.y) * c.s, job: w.job };
+      })
+        .filter((q) => q.x > 200 && q.x < 900 && q.y > 200 && q.y < 750);
+      const q = on[k]; if (!q) return null;
+      const who = a.life.personAt(q.x / c.s + c.x, q.y / c.s + c.y - 0.04, c.s);
+      const R = document.getElementById("map").getBoundingClientRect(); // (page coordinates for the mouse)
+      return { ...q, x: q.x + R.left, y: q.y + R.top, who };
+    }, k);
+    if (!p) break;
+    await page.mouse.move(p.x, p.y - 4);
+    const head = await page.locator("#tooltip .t-head").textContent().catch(() => "");
+    tried.push({ ok: !!p.who && /회사원|가게|요리사|공장|건설|택배|선생님|의료진|예술|농부|학생|어르신/.test(head), head, who: p.who });
+  }
+  expect(tried.some((t) => t.ok), JSON.stringify(tried)).toBe(true);
+  const t = tried.find((t) => t.ok);
+  expect(t.who.line).toMatch(/종로구 (일자리|인구)의 [\d.]+%/);
+});
