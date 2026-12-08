@@ -124,7 +124,7 @@ export async function openWonder(w) {
   dlg.querySelector(".wr-where").textContent = w.anchor ? `지도 표시 위치: ${w.anchor}` : "";
   dlg.querySelector(".wr-live").hidden = !slug;
   turn.setAttribute("aria-label", `${w.name} 모형`);
-  turn.style.backgroundImage = ""; delete turn.dataset.sheet; status.textContent = slug ? "모형을 불러오는 중…" : "이 유산의 모형은 아직 없습니다.";
+  turn.style.backgroundImage = ""; delete turn.dataset.sheet; status.textContent = slug ? "모형을 불러오는 중…" : "이 유산의 모형은 아직 없어요";
   dlg.classList.remove("is-ready", "is-built", "is-building");
   if (!dlg.open) dlg.showModal();
   dlg.querySelector(".wr-name").focus({ preventScroll: true });
@@ -166,13 +166,13 @@ async function goLive(me) {
   const status = dlg.querySelector(".wr-status");
   status.textContent = "3D 모형을 준비하는 중…";
   let THREE, models;
-  try { [THREE, models] = await Promise.all([import(THREE_URL), import("./wondermodels.js")]); } catch { if (cur === me) status.textContent = "3D 모형을 불러오지 못했습니다."; return; }
+  try { [THREE, models] = await Promise.all([import(THREE_URL), import("./wondermodels.js")]); } catch { if (cur === me) status.textContent = "3D 모형을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요"; return; }
   if (cur !== me) return;
   cancelAnimationFrame(me.raf);
   const canvas = document.createElement("canvas"); canvas.className = "wr-canvas";
   me.turn.replaceChildren(canvas); me.turn.style.backgroundImage = "";
   let renderer;
-  try { renderer = models.makeRenderer(THREE, canvas); } catch { status.textContent = "이 기기에서는 3D 화면을 쓸 수 없습니다."; return; }
+  try { renderer = models.makeRenderer(THREE, canvas); } catch { status.textContent = "이 기기에서는 3D 화면을 열 수 없어요 (WebGL)"; return; }
   const { scene, camera, aim, view } = models.stageWonder(THREE, me.slug);
   let angle = ((me.frame || 0) / 36) * Math.PI * 2, el = view.el, dist = view.dist, dirty = true, spin = !reduce();
   const size = () => { const r = me.turn.getBoundingClientRect(); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); dirty = true; };

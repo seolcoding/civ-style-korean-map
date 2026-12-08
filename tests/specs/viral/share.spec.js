@@ -15,7 +15,7 @@ test.describe("링크 복사", () => {
     await openCity(page, "전주");
     const name = await page.locator("#city-panel h2").innerText();
     await page.locator("#city-panel [data-copy]").click();
-    await expect(page.locator("#toast")).toHaveText("링크 복사됨");
+    await expect(page.locator("#toast")).toHaveText("링크를 복사했어요");
     const url = await page.evaluate(() => navigator.clipboard.readText());
     expect(url).toMatch(/[#&]c=/);
     const p2 = await context.newPage();
