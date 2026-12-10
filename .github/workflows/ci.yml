@@ -1,8 +1,8 @@
 # 빌드·테스트·배포
-#   PR(main, dev 대상)과 push 마다: 시크릿 스캔 → 정적 검사 → Playwright 테스트
-#   main 에 push 되면 Cloudflare Pages 프로덕션, dev 에 push 되면 프리뷰(dev.<프로젝트>.pages.dev)로 배포
+#   PR(main, dev 대상)과 push 마다: 시크릿 스캔 → 정적 검사 → Worker 빌드(dry-run) → Playwright 테스트
+#   main 에 push 되면 Cloudflare Workers(workers.dev, 커스텀 도메인 미연결), dev 에 push 되면 Worker Preview로 배포
 # 배포에 필요한 Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)
-# 저장소 Variables(선택): CF_PAGES_PROJECT (기본 kankan-korea)
+# 저장소 Variables(선택): CF_WORKER_NAME 또는 CF_PAGES_PROJECT (기본 kankan-korea), CF_SITE_URL (스모크 테스트 주소 덮어쓰기)
 name: ci
 
 on:
@@ -62,6 +62,7 @@ jobs:
           for f in web/js/*.js; do cp "$f" "$d/$(basename "${f%.js}").mjs"; node --check "$d/$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
           for f in tools/*.mjs; do node --check "$f" || exit 1; done
           for f in functions/api/*.js; do cp "$f" "$d/fn-$(basename "${f%.js}").mjs"; node --check "$d/fn-$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
+          for f in worker/*.js; do cp "$f" "$d/wk-$(basename "${f%.js}").mjs"; node --check "$d/wk-$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
       - name: Python 문법 검사
         run: python3 -m compileall -q scripts
       - name: 데이터 정합성 점검 (DuckDB)
@@ -96,56 +97,95 @@ jobs:
           path: tests/test-results
           retention-days: 7
 
-  deploy:
-    name: Cloudflare Pages 배포
-    outputs:
-      build: ${{ steps.build.outputs.hash }}
-      deployed: ${{ steps.deploy.outputs.done }}
-    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')
-    needs: [secrets, check, test]
+  worker-dry-run:
+    name: Worker 빌드 및 dry-run 검증 (cf)
     runs-on: ubuntu-latest
-    environment:
-      name: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+    env:
+      CF_SEND_TELEMETRY: "false"
+      CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME || vars.CF_PAGES_PROJECT || 'kankan-korea' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      # functions/ (지도 도우미 챗봇 /api/chat) 는 wrangler 가 묶어 올린다. 그 의존성(@anthropic-ai/sdk)을 먼저 깐다.
-      - run: npm ci --omit=dev --ignore-scripts
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: 정적 사이트 및 Worker 빌드
+        run: |
+          node tools/build_web.mjs dist
+          npx cf build
+      - name: 배포 dry-run (인증 불필요)
+        run: npx cf deploy --prebuilt --dry-run
+
+  deploy:
+    name: Cloudflare Workers 배포 (cf)
+    outputs:
+      build: ${{ steps.build.outputs.hash }}
+      deployed: ${{ steps.deploy_prod.outputs.done || steps.deploy_preview.outputs.done }}
+      url: ${{ steps.deploy_prod.outputs.url || steps.deploy_preview.outputs.url }}
+    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')
+    needs: [secrets, check, worker-dry-run, test]
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+    env:
+      CF_SEND_TELEMETRY: "false"
+      CF_WORKER_NAME: ${{ vars.CF_WORKER_NAME || vars.CF_PAGES_PROJECT || 'kankan-korea' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       # web/ → dist/: 스크립트·스타일 주소에 빌드 해시(?v=)를 붙이고 서비스 워커에 같은 해시를 찍는다 (tools/build_web.mjs)
-      - name: 빌드
+      - name: 빌드 및 dry-run 검증
         id: build
-        run: echo "hash=$(node tools/build_web.mjs dist)" >> "$GITHUB_OUTPUT"
-      - name: 배포
-        id: deploy
+        run: |
+          echo "hash=$(node tools/build_web.mjs dist)" >> "$GITHUB_OUTPUT"
+          npx cf build
+          npx cf deploy --prebuilt --dry-run
+      # 프로덕션(main): 커스텀 도메인 없이 workers.dev 로만 배포한다(도메인 연결은 수동 전환 단계에서 수행)
+      - name: 프로덕션 배포 (main)
+        id: deploy_prod
+        if: github.ref_name == 'main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CF_PAGES_PROJECT || 'kankan-korea' }}
+          CF_SITE_URL: ${{ vars.CF_SITE_URL }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN 이 없어 배포를 건너뜁니다"; exit 0; fi
           echo "done=1" >> "$GITHUB_OUTPUT"
-          npx --yes wrangler@4 pages deploy dist \
-            --project-name "$PROJECT" \
-            --branch "${{ github.ref_name }}" \
-            --commit-hash "${{ github.sha }}" \
-            --commit-message "$(git log -1 --pretty=%s | head -c 300)" \
-            --commit-dirty=true
+          out=$(npx cf deploy --prebuilt --message "$(git log -1 --pretty=%s | head -c 300)" 2>&1 | tee /dev/stderr)
+          url="${CF_SITE_URL:-$(printf '%s\n' "$out" | grep -Eo 'https://[A-Za-z0-9._-]+\.workers\.dev' | head -n 1 || true)}"
+          if [ -n "$url" ]; then echo "url=$url" >> "$GITHUB_OUTPUT"; fi
+      # 프리뷰(dev): cf previews deploy 는 isPreview=true 로 자체 빌드 후 프리뷰 URL을 JSON으로 반환한다
+      - name: 프리뷰 배포 (dev)
+        id: deploy_preview
+        if: github.ref_name == 'dev'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::CLOUDFLARE_API_TOKEN 이 없어 배포를 건너뜁니다"; exit 0; fi
+          echo "done=1" >> "$GITHUB_OUTPUT"
+          out=$(npx cf previews deploy --preview-name "${{ github.ref_name }}" | tee /dev/stderr)
+          url=$(printf '%s' "$out" | node -e 'const s = require("fs").readFileSync(0, "utf8"); const m = s.match(/\{[\s\S]*\}/); if (!m) process.exit(0); try { const j = JSON.parse(m[0]); console.log((j.preview_urls && j.preview_urls[0]) || (j.deployment_urls && j.deployment_urls[0]) || ""); } catch {}')
+          if [ -n "$url" ]; then echo "url=$url" >> "$GITHUB_OUTPUT"; fi
 
   # 배포 직후 실제 주소에서 확인한다: 새 빌드가 올라왔는지(data-build), 첫 화면·도시 페이지·캐시 헤더·매니페스트·지도 데이터.
-  # 실패하면 이 작업이 빨갛게 남는다 (배포는 이미 끝났으므로 되돌리기는 사람이 판단: Cloudflare Pages 에서 이전 배포로 롤백).
+  # 실패하면 이 작업이 빨갛게 남는다 (배포는 이미 끝났으므로 되돌리기는 사람이 판단: Cloudflare Workers 에서 이전 버전으로 롤백).
   smoke:
     name: 배포 후 스모크 테스트
     needs: deploy
-    if: needs.deploy.outputs.deployed == '1'
+    if: needs.deploy.outputs.deployed == '1' && needs.deploy.outputs.url != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: tests
     env:
-      CIV_URL: ${{ github.ref_name == 'main' && 'https://kankan-korea.pages.dev' || 'https://dev.kankan-korea.pages.dev' }}
+      CIV_URL: ${{ needs.deploy.outputs.url }}
       CIV_BUILD: ${{ needs.deploy.outputs.build }}
     steps:
       - uses: actions/checkout@v4
