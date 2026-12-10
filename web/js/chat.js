@@ -1,5 +1,5 @@
 // 지도 도우미: a small chat about what is on the map, answered at the chosen grade's level by Grok (or Claude) through
-// /api/chat (functions/api/chat.js). The page sends the question, the last few turns and a short description of the
+// /api/chat (worker/chat.js). The page sends the question, the last few turns and a short description of the
 // screen (the lens, the open city, the grade's units); nothing is stored on the server. Until the site owner turns
 // it on (site.json chat_endpoint), the sheet still opens with questions to explore on the map by hand.
 import { lucide } from "./icons.js";
