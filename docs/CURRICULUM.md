@@ -5,7 +5,7 @@
 - **내 지도 설정** (상단 `학년` 버튼, `web/js/grade.js`): 누가 보는지(학생·선생님·학부모·그냥 둘러보기), 초등 몇 학년인지 또는 중학교·고등학교인지(중·고는 1~3학년을 나누지 않고 하나로 묶었다), 관심사(자연과 땅, 사람과 인구, 역사와 문화유산, 일자리와 경제, 생활과 동네)를 고른다. 이 브라우저(localStorage `kankan.profile`)에만 저장하고 개인정보는 묻지 않는다.
 - **학년을 고르면** 주제 목록에 그 학년 교육과정에 나오는 주제만 남고, 맨 위에 `N학년 교과서` 묶음이 생긴다. 단원을 누르면 설명, 관련 주제, 도우미에게 물을 질문이 나온다. 선생님·학부모에게는 성취기준 코드도 보인다. 링크 `#g=5`, `#g=m`(중학교), `#g=h`(고등학교) 로 학년을 정해서 열 수 있다.
 - **관심사**는 해당 주제 묶음을 목록 위로 올린다.
-- **지도 도우미** (상단 `도우미` 버튼, `web/js/chat.js` → `functions/api/chat.js`): 지금 화면(주제, 고른 도시와 그 값, 학년 단원과 성취기준)을 맥락으로 붙여 Grok(기본) 또는 Claude 가 학년 눈높이로 답한다.
+- **지도 도우미** (상단 `도우미` 버튼, `web/js/chat.js` → `worker/chat.js`): 지금 화면(주제, 고른 도시와 그 값, 학년 단원과 성취기준)을 맥락으로 붙여 Grok(기본) 또는 Claude 가 학년 눈높이로 답한다.
 
 ## 교과서 데이터: 무엇을 쓸 수 있나 (2026-12 조사)
 
@@ -38,7 +38,7 @@ web/data/curriculum.json                 학년 모드와 도우미가 읽는 �
 
 ## 지도 도우미 켜기
 
-`functions/api/chat.js` 는 Cloudflare Pages Function 이라 사이트와 같이 배포된다(`/api/chat`, 같은 출처). `site.json` 의 `chat_endpoint` 는 이미 `"/api/chat"` 이다. 화면은 도우미를 열 때 `GET /api/chat` 으로 키가 있는지 먼저 묻고, 없으면(`ready:false`) 탐구 질문만 보여 준다. 그래서 **키만 넣으면 다시 배포하지 않아도 바로 켜진다.**
+`worker/chat.js` 는 Cloudflare Worker(`worker/index.js`)로 사이트와 같이 배포된다(`/api/chat`, 같은 출처). `site.json` 의 `chat_endpoint` 는 이미 `"/api/chat"` 이다. 화면은 도우미를 열 때 `GET /api/chat` 으로 키가 있는지 먼저 묻고, 없으면(`ready:false`) 탐구 질문만 보여 준다. 그래서 **키만 넣으면 다시 배포하지 않아도 바로 켜진다.**
 
 기본 모델은 **xAI Grok** (`grok-4.7`, Responses API, `reasoning.effort: low`, `store:false` 로 대화를 xAI 서버에 남기지 않음). Grok 키가 없고 Anthropic 키만 있으면 Claude(`claude-opus-5-5`)로 답한다.
 

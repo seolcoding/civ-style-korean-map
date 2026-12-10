@@ -1,7 +1,7 @@
 // Cloudflare Worker entrypoint for KanKan Korea (칸칸대한민국).
-// Serves /api/chat via functions/api/chat.js (runWorkerFirst: ["/api/chat"]);
+// Serves /api/chat via worker/chat.js (runWorkerFirst: ["/api/chat"]);
 // all other requests are served directly by Workers Static Assets.
-import { onRequestGet, onRequestPost } from "../functions/api/chat.js";
+import { onRequestGet, onRequestPost } from "./chat.js";
 
 export default {
   async fetch(request, env) {

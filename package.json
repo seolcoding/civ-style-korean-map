@@ -1,7 +1,7 @@
 {
   "name": "kankan-korea-functions",
   "private": true,
-  "description": "Cloudflare Worker (worker/index.js + functions/api/chat.js) and static assets build via cf CLI.",
+  "description": "Cloudflare Worker (worker/index.js + worker/chat.js) and static assets build via cf CLI.",
   "type": "module",
   "scripts": {
     "build:web": "node tools/build_web.mjs dist",

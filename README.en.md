@@ -51,7 +51,7 @@ Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt 
 
 No server-side computation for the map. A Python pipeline (`scripts/`) turns public APIs into static files (`web/data/`); the browser draws them with plain Canvas 2D and no build step. First paint ~1 s, interactive ~3 s. About 250 Playwright tests cover data integrity, lenses, mobile and sharing, and every merge auto-deploys to Cloudflare Pages after the tests and a post-deploy smoke test.
 
-The only server code is the map assistant, a Cloudflare Pages Function (`functions/api/chat.js`) that sends the question plus a short text description of the current screen to the xAI Responses API (`store: false`). It turns on as soon as `XAI_API_KEY` is set; Claude is supported as a fallback.
+The only server code is the map assistant, a Cloudflare Worker (`worker/index.js`, `worker/chat.js`) that sends the question plus a short text description of the current screen to the xAI Responses API (`store: false`). It turns on as soon as `XAI_API_KEY` is set; Claude is supported as a fallback.
 
 ```bash
 git clone https://github.com/seolcoding/civ-style-korean-map.git
