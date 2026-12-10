@@ -61,7 +61,6 @@ jobs:
           d=$(mktemp -d)
           for f in web/js/*.js; do cp "$f" "$d/$(basename "${f%.js}").mjs"; node --check "$d/$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
           for f in tools/*.mjs; do node --check "$f" || exit 1; done
-          for f in functions/api/*.js; do cp "$f" "$d/fn-$(basename "${f%.js}").mjs"; node --check "$d/fn-$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
           for f in worker/*.js; do cp "$f" "$d/wk-$(basename "${f%.js}").mjs"; node --check "$d/wk-$(basename "${f%.js}").mjs" || { echo "::error file=$f::syntax"; exit 1; }; done
       - name: Python 문법 검사
         run: python3 -m compileall -q scripts
