@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW = ROOT / "raw" / "heritage"
 OUT = ROOT / "scripts" / "heritage_geocode.json"
 KINDS = {"13": "사적", "15": "명승", "16": "천연기념물", "11": "국보"}
-UA = "civ-style-korean-map heritage geocoder (https://github.com/seolcoding/civ-style-korean-map)"
+UA = "kankan-korea heritage geocoder (https://github.com/seolcoding/kankan-korea)"
 SIDO = {"서울": "서울특별시", "부산": "부산광역시", "대구": "대구광역시", "인천": "인천광역시", "광주": "광주광역시", "대전": "대전광역시",
         "울산": "울산광역시", "세종": "세종특별자치시", "경기": "경기도", "강원": "강원", "충북": "충청북도", "충남": "충청남도",
         "전북": "전북", "전남": "전라남도", "경북": "경상북도", "경남": "경상남도", "제주": "제주특별자치도"}

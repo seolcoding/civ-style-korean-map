@@ -10,7 +10,7 @@ Post after a minimal English UI exists, otherwise visitors bounce. r/dataisbeaut
 
 **Comment**:
 Interactive version: https://kankan.seolcoding.com/?ref=reddit
-Inspired by Andrej Karpathy's usaciv. Data: Statistics Korea (KOSIS, SGIS), Bank of Korea ECOS, Ministry of Land apartment transactions, © OpenStreetMap contributors. Each 1 km hex carries population, jobs, terrain; 230 municipalities act as "cities". Open source (MIT): https://github.com/seolcoding/civ-style-korean-map
+Inspired by Andrej Karpathy's usaciv. Data: Statistics Korea (KOSIS, SGIS), Bank of Korea ECOS, Ministry of Land apartment transactions, © OpenStreetMap contributors. Each 1 km hex carries population, jobs, terrain; 230 municipalities act as "cities". Open source (MIT): https://github.com/seolcoding/kankan-korea
 
 ## r/dataisbeautiful
 

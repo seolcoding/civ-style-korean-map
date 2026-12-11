@@ -24,4 +24,4 @@
 기사용 맞춤 장면이나 지도 임베드가 필요하시면 회신 주세요. 출처 표기만 해 주시면 캡처는 자유롭게 쓰셔도 됩니다. (지자체·기업 로고는 각 권리자의 상표이니 캡처에 들어간 경우 참고 부탁드립니다.)
 
 설코딩 드림
-문의: 지도 안 "정보 · 문의" 또는 https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md
+문의: 지도 안 "정보 · 문의" 또는 https://github.com/seolcoding/kankan-korea/issues/new?template=inquiry.md

@@ -43,7 +43,7 @@ web/data/curriculum.json                 학년 모드와 도우미가 읽는 �
 기본 모델은 **xAI Grok** (`grok-4.7`, Responses API, `reasoning.effort: low`, `store:false` 로 대화를 xAI 서버에 남기지 않음). Grok 키가 없고 Anthropic 키만 있으면 Claude(`claude-opus-5-5`)로 답한다.
 
 1. [xAI Console](https://console.x.ai) 에서 API 키를 만든다 (사용량만큼 요금이 나간다. 월 사용 한도를 걸어 두길 권한다).
-2. Cloudflare 대시보드 → Workers & Pages → `kankan-korea` → Settings → Variables and Secrets → `XAI_API_KEY` 를 **Secret** 으로 추가 (Production, Preview 각각).
+2. Cloudflare 대시보드 → Workers & Pages → Worker `kankan-korea` → Settings → Variables and Secrets → `XAI_API_KEY` 를 **Secret** 으로 추가 (Production, Preview 각각).
 3. (권장) Security → WAF → Rate limiting rules 에 `/api/chat` 경로를 IP 당 분당 10회 정도로 막는다.
 
 환경변수: `CHAT_PROVIDER` (`grok` | `claude`, 비우면 Grok 키 우선), `GROK_MODEL` (기본 `grok-4.7`), `CHAT_MODEL` (Claude 모델), `ANTHROPIC_API_KEY` (Claude 를 쓸 때). 답 길이는 1,200 토큰 이하.

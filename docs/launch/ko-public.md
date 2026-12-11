@@ -60,7 +60,7 @@ https://kankan.seolcoding.com
 설코딩 1인이 AI 코딩 도구(Claude Code 등)를 활용해 기획, 데이터 가공, 개발을 했습니다. 공공 API에서 받은 자료를 Python 스크립트로 가공해 정적 파일로 만들고, 브라우저가 그 파일을 받아 지도를 그립니다. 약 250개의 자동 테스트로 데이터와 화면을 점검합니다. 소스 코드와 데이터 가공 스크립트는 GitHub에 공개되어 있어 누구나 과정을 확인하고 다시 만들어 볼 수 있습니다.
 
 - 주소: https://kankan.seolcoding.com
-- 저장소: https://github.com/seolcoding/civ-style-korean-map
+- 저장소: https://github.com/seolcoding/kankan-korea
 
 ## 5. 양식 칸에 그대로 넣을 항목
 
@@ -70,7 +70,7 @@ https://kankan.seolcoding.com
 | 주소 | https://kankan.seolcoding.com |
 | 서비스 유형 | 웹 서비스 (공공데이터 시각화 지도, PC·모바일 브라우저) |
 | 개발자 | 설코딩 |
-| 저장소 주소 | https://github.com/seolcoding/civ-style-korean-map |
+| 저장소 주소 | https://github.com/seolcoding/kankan-korea |
 | 라이선스 | 소스 코드 MIT. 데이터는 각 기관 원자료의 이용 조건(공공누리 제1유형 출처 표시, OpenStreetMap ODbL 등)을 따름 |
 | 한 줄 설명 | 공공데이터를 1km 육각 칸 약 4만 개에 담아 시·군·구 230곳을 비교하는 대한민국 지도 |
 
@@ -116,7 +116,7 @@ https://kankan.seolcoding.com
 
 칸칸대한민국은 설코딩 1인이 AI 코딩 도구(Claude Code 등)와 함께 만든 공공데이터 지도 서비스입니다. 공공 API에서 받은 통계를 Python 스크립트로 가공하고, 빌드 과정 없는 정적 웹앱이 브라우저에서 1km 육각 칸 약 4만 개를 그립니다. 사람은 무엇을 보여 줄지 정하고 데이터와 화면을 검토했으며, 코드 작성과 반복 수정은 AI 코딩 도구와 나누어 했습니다. 약 250개의 자동 테스트와 GitHub Actions 검사(비밀값 검사, 정적 검사, 브라우저 테스트)를 거쳐야 배포되도록 해 혼자서도 품질을 관리했습니다. 지도 도우미는 AI(xAI Grok)가 지금 보는 화면과 학년에 맞춰 답합니다. 소스 코드는 MIT 라이선스로 공개되어 있어 과정 전체를 확인할 수 있습니다.
 
-https://kankan.seolcoding.com · https://github.com/seolcoding/civ-style-korean-map
+https://kankan.seolcoding.com · https://github.com/seolcoding/kankan-korea
 
 ## 7. 해시태그·키워드
 
