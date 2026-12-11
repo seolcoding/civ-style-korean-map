@@ -156,6 +156,11 @@ const pushIn = (page, ms, k) => page.evaluate(([ms, k]) => new Promise((done) =>
     // 5. 틀어 두기 · 이야기 (치킨집이 많은 동네)
     await page.keyboard.press("Escape");
     await settle(page, 800);
+    // the topic sheet is still open under the closed 도우미; picking the topic already on screen closes it
+    if (await page.locator('#lens-dock .lens-btn[data-id="temp"]').isVisible() && await unit.locator(".unit-ask").first().isVisible()) {
+      await page.locator('#lens-dock .lens-btn[data-id="temp"]').first().tap();
+      await settle(page, 1000);
+    }
     await southKorea(page, 1.45, 0.06);
     await settle(page, 800);
     await record(page, "tour", async (mark) => {

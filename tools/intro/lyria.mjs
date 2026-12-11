@@ -1,5 +1,5 @@
 // Background music for the intro video, made with Google's Lyria 3 through the Gemini API.
-//   GEMINI_API_KEY=… node tools/intro/lyria.mjs   → docs/media/intro/kankan-intro-music-lyria.mp3, then node tools/intro/build.mjs
+//   node --env-file=.env tools/intro/lyria.mjs   → docs/media/intro/kankan-intro-music-lyria.mp3, then node tools/intro/build.mjs
 // The key comes from the environment (GEMINI_API_KEY or GOOGLE_API_KEY) or the repository's .env; it is never printed
 // or written anywhere. Call as documented at https://ai.google.dev/gemini-api/docs/music-generation (checked 2026-12-11):
 // POST https://generativelanguage.googleapis.com/v1beta/interactions, model lyria-3-clip-preview (a 30-second clip,

@@ -85,29 +85,34 @@
 ## 쇼츠 영상
 
 - 파일: [`docs/media/intro/kankan-intro-shorts.mp4`](../media/intro/kankan-intro-shorts.mp4)
-- 1080x1920(9:16), 30 fps, 33.2초, H.264 + AAC. 자막은 화면에 구워 넣었고, 아래쪽 18%(쇼츠·릴스 버튼 자리)에는 자막을 두지 않았습니다.
-- 그림: 운영 사이트를 휴대폰 화면(540x960, 2배)으로 띄우고 실제로 검색하고 누른 화면을 녹화했습니다. 일부 구간은 1.3~2배 빠르게 돌렸고, 도우미가 답을 만드는 15초 남짓은 잘라 냈습니다.
-- 소리: 효과음은 `tools/intro/sfx.mjs` 가 사인파와 잡음으로 직접 합성했습니다(외부 음원 없음). 배경음은 Google Lyria(`lyria-3-clip-preview`)로 만들 예정이며, **지금 파일에는 배경음이 아직 없습니다**(Lyria 를 부를 Google 키가 필요). 키를 넣고 `node tools/intro/lyria.mjs` → `node tools/intro/build.mjs` 를 돌리면 같은 파일 이름으로 배경음이 들어간 영상이 다시 만들어집니다.
+- 1080x1920(9:16), 30 fps, 28.0초, H.264 + AAC 스테레오 48kHz. 자막은 화면에 구워 넣었고, 아래쪽 18%(쇼츠·릴스 버튼 자리)에는 자막을 두지 않았습니다.
+- 그림: 운영 사이트를 휴대폰 화면(540x960, 2배)으로 띄워 놓고, 실제로 검색하고 누른 화면을 녹화했습니다. 일부 구간은 1.5~2.4배 빠르게 돌렸고, 도우미가 답을 만드는 15초 남짓은 잘라 냈습니다.
+- 자막: 상자가 튀어나오고 낱말이 하나씩 올라오며, 핵심 낱말과 숫자는 노란 칩으로 튀어 들어옵니다. 마지막 장면까지 모든 장면에 자막이 있습니다.
+- 소리
+  - 배경음: Google Lyria 3 (`lyria-3-clip-preview`, Gemini API)로 2026-12-11에 만든 28.7초 곡입니다([`kankan-intro-music-lyria.mp3`](../media/intro/kankan-intro-music-lyria.mp3), 모델·날짜·프롬프트 기록은 [`kankan-intro-music-lyria.txt`](../media/intro/kankan-intro-music-lyria.txt)). 효과음이 날 때마다 배경음이 잠깐 줄어들고(사이드체인), 끝에서 1.6초 동안 페이드아웃합니다.
+  - 프롬프트: "Instrumental only, no vocals. A bright, playful and bouncy 30-second background track for a vertical short video that shows a colourful hexagon map of Korea. Upbeat around 118 BPM, major key, marimba and pizzicato strings leading, light plucky synth, finger snaps and soft claps, a warm bass line. Curious and cheerful like a puzzle game, with small playful accents every few bars, building a little toward the end and finishing on a clear final hit at 30 seconds."
+  - 효과음: `tools/intro/sfx.mjs` 가 사인파와 잡음으로 직접 합성했습니다(외부 음원 없음).
+  - 음량: 두 번에 걸쳐 정규화해 통합 음량 -14 LUFS, 트루 피크 -1.5 dBTP 이하입니다(클리핑 없음).
 - 자막 글꼴: Pretendard(SIL Open Font License 1.1), 사이트와 같은 글꼴입니다.
 
 ### 장면별 자막 대본
 
 | 시간(초) | 화면 | 자막 | 효과음 |
 | --- | --- | --- | --- |
-| 0.0–3.0 | 전국 지도로 천천히 다가감 | 우리 동네는 / 전국 **몇 등**일까? | 상승음, 팝 |
-| 3.2–5.9 | 검색창에 "해운대구"를 침 | 동네 이름만 / 쳐 보세요 | 팝, 타자 소리, 누름 |
-| 5.9–7.7 | 해운대구 도시 패널(#51 인구 /230) | 해운대구 / 인구 전국 **51위** | 팝, 종소리 |
-| 7.7–9.6 | 닮은 도시 칸(수성구 대구 92) | 닮은 도시는 / **대구 수성구** | 누름, 팝 |
-| 9.7–15.0 | 출산율 → 아파트값 → 치킨집 → 응급실 거리 | 주제 90개 가까이 / **출산율** → **아파트값** → **치킨집** → **응급실 거리** | 장면 전환, 주제마다 누름·팝 |
-| 15.1–18.4 | 시간 여행 인구밀도, 2008년부터 해마다 | **2008**년부터 / **2026**년까지 | 장면 전환, 팝 |
-| 18.4–19.6 | "변화" 켬 | 늘어난 곳, 줄어든 곳 / **한눈에** | 누름, 팝 |
-| 19.7–22.8 | 5학년 교과서 단원, 연평균 기온, 질문 누름 | **5학년** 교과서 / 주제만 골라서 | 장면 전환, 누름 |
-| 22.8–25.3 | 지도 도우미의 답 | AI 도우미가 / **눈높이**에 맞춰 답해요 | 팝, 종소리 |
-| 25.5–26.9 | 틀어 두기 → 이야기 "치킨집이 많은 동네" | 틀어 두면 / 지도가 **알아서** | 장면 전환, 누름 |
-| 26.9–30.0 | 평창군 도시 뷰(인구 1만 명당 치킨집 17.3곳) | 인구 대비 치킨집 1위는 / **평창군** | 팝, 종소리 |
-| 30.0–33.2 | 마지막 장면 | 우리 동네는 몇 등일까? / 지금 찾아보세요 / **칸칸 대한민국** / kankan.seolcoding.com / 공공데이터를 1km 육각 칸에 담은 지도 · 만든 곳 설코딩 | 장면 전환, 세 음 마무리 |
+| 0.0–2.7 | 전국 지도로 천천히 다가감 | 우리 동네, / 전국 **몇 등**일까? | 상승음, 팝 |
+| 2.7–4.6 | 검색창에 "해운대구"를 침 | 이름만 치면 / **끝** | 장면 전환, 팝, 타자 소리, 누름 |
+| 4.6–6.1 | 해운대구 도시 패널(#51 인구 /230) | 해운대구는 / 인구 전국 **51위** | 팝, 종소리 |
+| 6.1–7.7 | 닮은 도시 칸(수성구 대구 92) | 해운대구랑 닮은 곳 / **대구 수성구** | 누름, 팝 |
+| 7.7–12.3 | 출산율 → 아파트값 → 치킨집 → 응급실 거리 | 누르는 대로 지도가 바뀐다 / **출산율** → **아파트값** → **치킨집** → **응급실 거리** | 장면 전환, 주제마다 누름·팝 |
+| 12.3–15.2 | 시간 여행 인구밀도, 2008년부터 해마다 | **2008** → **2026** / 18년이 몇 초 만에 | 장면 전환, 팝 |
+| 15.2–16.3 | "변화" 켬 | 어디가 늘고 / 어디가 **줄었을까**? | 누름, 팝 |
+| 16.3–18.8 | 5학년 교과서 단원, 연평균 기온, 질문 누름 | **5학년** 교과서 지도만 / 쏙 골라 줘요 | 장면 전환, 누름 |
+| 18.8–21.0 | 지도 도우미의 답 | 궁금하면 물어봐요 / **AI 도우미** | 팝, 종소리 |
+| 21.0–22.4 | 틀어 두기 → 이야기 "치킨집이 많은 동네" | 틀어만 두면 / 지도가 **알아서** | 장면 전환, 누름 |
+| 22.4–25.0 | 평창군 도시 뷰(인구 1만 명당 치킨집 17.3곳) | 인구 대비 치킨집 1위? / **평창군** | 팝, 종소리 |
+| 25.0–28.0 | 마지막 장면 | 우리 동네는 몇 등일까? / **칸칸 대한민국** / **kankan.seolcoding.com** / 지금 우리 동네를 검색해 보세요 · 공공데이터 지도 · 만든 곳 설코딩 | 장면 전환, 세 음 마무리 |
 
-굵은 글씨는 노란색으로 강조한 부분, `/` 는 줄바꿈입니다.
+굵은 글씨는 노란 칩으로 강조한 부분, `/` 는 줄바꿈입니다. "18년"은 화면의 2008~2026 에서 센 햇수입니다.
 
 ### 올릴 때 제목·설명 예시
 
@@ -144,8 +149,8 @@ https://kankan.seolcoding.com/?ref=shorts
 cd tests && npm ci && npx playwright install chromium && cd ..
 node tools/intro/shoot.mjs                  # 스크린샷 전부 (기능 하나만: node tools/intro/shoot.mjs search mobile)
 node tools/intro/record.mjs                 # 영상용 세로 화면 녹화 → tools/intro/.work/ (커밋하지 않음)
-GEMINI_API_KEY=… node tools/intro/lyria.mjs # 배경음 (Lyria 3, 키가 있을 때) → docs/media/intro/kankan-intro-music-lyria.mp3
-node tools/intro/build.mjs                  # 자막·효과음·배경음을 얹어 kankan-intro-shorts.mp4
+node --env-file=.env tools/intro/lyria.mjs  # 배경음을 새로 만들 때만 (Lyria 3, .env 의 GEMINI_API_KEY) → docs/media/intro/kankan-intro-music-lyria.mp3
+node tools/intro/build.mjs                  # 자막·효과음·배경음을 얹고 -14 LUFS 로 맞춰 kankan-intro-shorts.mp4
 ```
 
 - 찍기 전에 첫 방문 안내 두 개("장면" 안내 패널, 위쪽 한 줄 안내)를 이미 본 것으로 두어 지도를 가리지 않게 합니다. 처음 몇 초 동안 주제 목록이 비어 있으므로 목록이 찰 때까지 기다립니다.
