@@ -1,0 +1,5 @@
+model: lyria-3-clip-preview
+date: 2026-12-11
+prompt: Instrumental only, no vocals. A bright, playful and bouncy 30-second background track for a vertical short video that shows a colourful hexagon map of Korea. Upbeat around 118 BPM, major key, marimba and pizzicato strings leading, light plucky synth, finger snaps and soft claps, a warm bass line. Curious and cheerful like a puzzle game, with small playful accents every few bars, building a little toward the end and finishing on a clear final hit at 30 seconds.
+
+<instrumental>
