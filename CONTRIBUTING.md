@@ -4,8 +4,8 @@
 
 ## 브랜치
 
-- `main`: 배포되는 브랜치입니다(Cloudflare Pages 프로덕션). 직접 push 할 수 없고 PR 로만 바뀝니다.
-- `dev`: 작업 브랜치입니다(Cloudflare Pages 프리뷰). **PR 은 `dev` 로 보내 주세요.** 모아서 `dev` → `main` 으로 올립니다.
+- `main`: 배포되는 브랜치입니다(Cloudflare Workers 프로덕션, https://kankan.seolcoding.com). 직접 push 할 수 없고 PR 로만 바뀝니다.
+- `dev`: 작업 브랜치입니다(Cloudflare Workers 프리뷰). **PR 은 `dev` 로 보내 주세요.** 모아서 `dev` → `main` 으로 올립니다.
 
 ## 개발 환경
 

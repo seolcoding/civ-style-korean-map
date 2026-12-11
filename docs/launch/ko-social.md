@@ -5,7 +5,7 @@
 1/
 공공데이터로 대한민국을 전략 게임 지도처럼 만들어 봤습니다.
 1km 육각 칸 4만 개, 시·군·구 230곳. 우리 동네는 전국 몇 위일까요?
-https://kankan-korea.pages.dev/?ref=x
+https://kankan.seolcoding.com/?ref=x
 [demo.gif]
 
 2/
@@ -30,4 +30,4 @@ https://github.com/seolcoding/civ-style-korean-map
 
 언론사 데이터 기사, 수업 자료, 기관 맞춤 지도로 쓰고 싶으신 분은 지도 안 "정보 · 문의" 로 연락 주세요.
 
-https://kankan-korea.pages.dev/?ref=linkedin
+https://kankan.seolcoding.com/?ref=linkedin

@@ -1,5 +1,5 @@
 // 비교 단위 (auto / 시도 / 시군구 / 칸), static share pages /c/<id>/ and /s/<id>/, sitemap, 동 search.
-const { test, expect, openApp, badTokens } = require("../fixtures");
+const { test, expect, openApp, badTokens, local } = require("../fixtures");
 const ready = (p) => p.waitForFunction(() => window.__app && !document.getElementById("loading"));
 
 test("비교 단위: 버튼마다 지도·범례가 바뀌고 해시 u= 에 남고, 시도 단위에서 누르면 시도 패널", async ({ page, errors }) => {
@@ -53,7 +53,7 @@ test("정적 공유 페이지 /c/<id>/ 와 /s/<id>/: 메타가 도시·장면에
   for (const c of cities.slice(0, 20)) {
     const html = await (await request.get(`/c/${c.id}/`)).text();
     const img = html.match(/property="og:image" content="([^"]*)"/)?.[1];
-    if (img && !(await request.get(img)).ok()) problems.push(`/c/${c.id}/ og:image ${img} missing`);
+    if (img && !(await request.get(local(img))).ok()) problems.push(`/c/${c.id}/ og:image ${img} missing`);
   }
   expect(problems.slice(0, 20)).toEqual([]);
   // a visitor lands on /c/<id>/ and ends up on the map with that city open

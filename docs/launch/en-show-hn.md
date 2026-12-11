@@ -5,7 +5,7 @@ Post on a US weekday morning (Korea 10 PM to midnight). Stay around for the firs
 **Title** (≤ 80 chars):
 Show HN: A strategy-game style map of South Korea built from public data
 
-**URL**: https://kankan-korea.pages.dev/?ref=hn
+**URL**: https://kankan.seolcoding.com/?ref=hn
 
 **First comment**:
 

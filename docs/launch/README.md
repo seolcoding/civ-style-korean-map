@@ -13,7 +13,7 @@
 
 ## 공통 원칙
 
-- 링크에 `?ref=채널명` 을 붙여 유입을 구분합니다 (예: `https://kankan-korea.pages.dev/?ref=geeknews`). 도메인을 옮기면 새 주소로 바꿉니다.
+- 링크에 `?ref=채널명` 을 붙여 유입을 구분합니다 (예: `https://kankan.seolcoding.com/?ref=geeknews`). 도메인을 옮기면 새 주소로 바꿉니다.
 - 이미지는 앱의 공유 카드(9:16, 4:5)와 `docs/media/demo.gif` 를 씁니다.
 - "Civilization" 은 상품명처럼 쓰지 않고 "문명(전략 게임) 스타일" 로만 설명합니다. 원작과 무관하다는 문장을 넣습니다.
 - 출처: 통계청·SGIS·한국은행 등 공공데이터(공공누리 제1유형), © OpenStreetMap 기여자.

@@ -4,7 +4,7 @@
 
 ## 여는 법
 
-- 처음 한 번: `https://kankan-korea.pages.dev/#studio=<열쇠>` 로 연다. 열쇠는 주소창에서 바로 지워진다.
+- 처음 한 번: `https://kankan.seolcoding.com/#studio=<열쇠>` 로 연다. 열쇠는 주소창에서 바로 지워진다.
 - 그 뒤로는 같은 브라우저에서 `#studio` 만 붙여도 열린다 (브라우저 저장소에 기억).
 - 열쇠는 저장소에 없다. `web/site.json` 의 `studio_lock` 에 SHA-256 값만 있다. 열쇠를 바꾸려면
   `printf %s '새열쇠' | sha256sum` 결과를 그 칸에 넣는다.

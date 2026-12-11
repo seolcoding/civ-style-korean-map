@@ -1,5 +1,5 @@
 // @smoke — run against a deployed site right after each deploy (ci.yml "배포 후 스모크 테스트"):
-//   CIV_URL=https://kankan-korea.pages.dev CIV_BUILD=<hash> npx playwright test --grep @smoke
+//   CIV_URL=https://kankan.seolcoding.com CIV_BUILD=<hash> npx playwright test --grep @smoke
 // Excluded from the normal run (playwright.config.js grepInvert). Reads only; no network mocks.
 const { test, expect, wholeCountry } = require("../fixtures");
 const BASE = process.env.CIV_URL, BUILD = process.env.CIV_BUILD;
