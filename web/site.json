@@ -8,15 +8,15 @@
   "not_affiliated": "이 서비스는 Firaxis Games, 2K, Sid Meier's Civilization 시리즈와 관련이 없습니다.",
   "license_note": "통계청 KOSIS·SGIS 자료는 공공누리 제1유형(출처 표시)에 따라 이용했습니다. 지도 요소 일부는 © OpenStreetMap 기여자(ODbL).",
   "logo_note": "지자체·기업·기관 로고는 각 권리자의 상표이며 식별 목적으로만 표시합니다. 삭제나 수정을 원하시면 오류 신고로 알려 주세요. 요청하시면 바로 반영합니다.",
-  "report_url": "https://github.com/seolcoding/civ-style-korean-map/issues/new",
+  "report_url": "https://github.com/seolcoding/kankan-korea/issues/new",
   "credits": {
     "maker": "설코딩",
     "handle": "seolcoding",
     "maker_url": "https://github.com/seolcoding",
-    "repo_url": "https://github.com/seolcoding/civ-style-korean-map",
+    "repo_url": "https://github.com/seolcoding/kankan-korea",
     "note": "기획·데이터 가공·개발을 혼자 맡고 있습니다. 코드는 MIT 라이선스로 공개되어 있습니다."
   },
-  "contact_url": "https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md",
+  "contact_url": "https://github.com/seolcoding/kankan-korea/issues/new?template=inquiry.md",
   "contact_email": "ssalssi1@gmail.com",
   "contact_note": "제휴·협업·강연·데이터 활용 문의, 새 기능 제안을 받습니다.",
   "donate_url": "",

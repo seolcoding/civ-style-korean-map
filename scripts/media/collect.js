@@ -7,7 +7,7 @@
  *
  * 쓰는 법 (Chrome 개발자 도구 콘솔, 또는 Claude in Chrome 의 javascript 실행):
  *   1) 탭을 연다:  https://www.khs.go.kr/robots.txt          (국가유산청)
- *   2) 붙여넣기:   eval(await (await fetch('https://raw.githubusercontent.com/seolcoding/civ-style-korean-map/dev/scripts/media/collect.js')).text())
+ *   2) 붙여넣기:   eval(await (await fetch('https://raw.githubusercontent.com/seolcoding/kankan-korea/dev/scripts/media/collect.js')).text())
  *                  (CSP 로 eval 이 막히면 이 파일 내용을 그대로 붙여넣는다)
  *   3) await KK.load();  await KK.khs();  KK.save('khs')
  *   4) 탭을 https://commons.wikimedia.org/robots.txt 로 옮겨 1~2 반복 후
@@ -21,7 +21,7 @@
  */
 (() => {
   const BRANCH = (window.KK_BRANCH || 'dev');
-  const RAW = `https://raw.githubusercontent.com/seolcoding/civ-style-korean-map/${BRANCH}/scripts/media/targets.json`;
+  const RAW = `https://raw.githubusercontent.com/seolcoding/kankan-korea/${BRANCH}/scripts/media/targets.json`;
   const KK = (window.KK = window.KK || { res: {}, log: [] });
   const now = () => new Date().toISOString();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

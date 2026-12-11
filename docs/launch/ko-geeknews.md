@@ -16,7 +16,7 @@ Andrej Karpathy 의 usaciv(미국 공공데이터로 만든 문명 스타일 지
 - 서버 없이 정적 파일만으로 동작합니다. 빌드 도구 없는 Canvas 2D, 첫 화면 약 1초
 - 데이터 파이프라인(Python)과 Playwright 테스트까지 MIT 로 공개했습니다
 
-소스: https://github.com/seolcoding/civ-style-korean-map
+소스: https://github.com/seolcoding/kankan-korea
 
 데이터 오류나 보고 싶은 지표가 있으면 알려 주세요. 지도 오른쪽 아래 "정보 · 문의" 에서 보던 화면 그대로 신고할 수 있습니다.
 

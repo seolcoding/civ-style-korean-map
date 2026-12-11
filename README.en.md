@@ -54,8 +54,8 @@ No server-side computation for the map. A Python pipeline (`scripts/`) turns pub
 The only server code is the map assistant, a Cloudflare Worker (`worker/index.js`, `worker/chat.js`) that sends the question plus a short text description of the current screen to the xAI Responses API (`store: false`). It turns on as soon as `XAI_API_KEY` is set; Claude is supported as a fallback.
 
 ```bash
-git clone https://github.com/seolcoding/civ-style-korean-map.git
-cd civ-style-korean-map/web && python3 -m http.server 8765
+git clone https://github.com/seolcoding/kankan-korea.git
+cd kankan-korea/web && python3 -m http.server 8765
 ```
 
 ## About the author
@@ -64,7 +64,7 @@ Donghun Seol ([@seolcoding](https://github.com/seolcoding), [seolcoding.com](htt
 
 ## Contact
 
-Partnerships, embeds for news stories, classroom use, custom maps: [open an inquiry](https://github.com/seolcoding/civ-style-korean-map/issues/new?template=inquiry.md), email ssalssi1@gmail.com, or use "정보 · 문의" in the bottom-right of the map.
+Partnerships, embeds for news stories, classroom use, custom maps: [open an inquiry](https://github.com/seolcoding/kankan-korea/issues/new?template=inquiry.md), email ssalssi1@gmail.com, or use "정보 · 문의" in the bottom-right of the map.
 
 ## License
 
