@@ -18,7 +18,7 @@ https://kankan.seolcoding.com/?ref=x
 
 4/
 Karpathy 의 usaciv 에서 영감을 받았고, 통계청·SGIS·한국은행 공개 데이터로 처음부터 만들었습니다. 코드는 MIT 로 공개.
-https://github.com/seolcoding/civ-style-korean-map
+https://github.com/seolcoding/kankan-korea
 
 (X 에서는 4번에 @karpathy 를 언급해도 좋습니다. 원작 링크 https://karpathy.ai/usaciv/ 를 함께.)
 

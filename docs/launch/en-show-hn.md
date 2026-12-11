@@ -16,7 +16,7 @@ Hi HN. After seeing Karpathy's usaciv (US public data as a Civ-style map), I reb
 - Data: Statistics Korea (KOSIS, SGIS 1 km grid), Bank of Korea ECOS, apartment transaction records, © OpenStreetMap contributors
 - No server: a Python pipeline precomputes static files; the browser draws with plain Canvas 2D, no build step. First paint ~1 s, interactive ~3 s
 - ~110 Playwright tests covering data integrity, lenses, mobile and sharing
-- Code is MIT: https://github.com/seolcoding/civ-style-korean-map
+- Code is MIT: https://github.com/seolcoding/kankan-korea
 
 The UI is Korean-first; [an English toggle covers the main labels / English is coming]. Happy to talk about the hex gridding, the data joins, or performance.
 
