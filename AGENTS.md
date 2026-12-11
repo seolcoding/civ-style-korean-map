@@ -3,7 +3,7 @@
 AI 코딩 에이전트(Grok Build, Claude Code 등)와 사람이 함께 쓰는 저장소 규칙입니다. 자세한 기여 안내는 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 프로젝트
-- 공공데이터를 1km 육각 칸 약 4만 개에 담은 대한민국 전략 게임풍 지도. 운영: https://kankan-korea.pages.dev
+- 공공데이터를 1km 육각 칸 약 4만 개에 담은 대한민국 전략 게임풍 지도. 운영: https://kankan.seolcoding.com
 - `web/`: 빌드 없는 정적 웹앱 (Canvas 2D ES 모듈, `web/js/`). 데이터는 `web/data/` (Python 파이프라인 `scripts/` 가 만듦)
 - `worker/index.js`, `worker/chat.js`: 유일한 서버 코드. 지도 도우미 챗봇 (xAI Grok `grok-4.7`, Responses API, `XAI_API_KEY`)
 - `tests/`: Playwright 스위트 (약 250개). `tools/`: 공유 페이지·3D 세계유산 굽기 (Node)

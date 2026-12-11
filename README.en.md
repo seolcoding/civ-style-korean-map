@@ -1,6 +1,6 @@
 # KanKan Korea — a strategy-game style map of South Korea from public data
 
-**▶ Try it: https://kankan-korea.pages.dev** (Korean UI)
+**▶ Try it: https://kankan.seolcoding.com** (Korean UI)
 
 Population, jobs, housing prices, fertility and commuting flows. Public data from Statistics Korea (KOSIS, SGIS), the Bank of Korea and other agencies is packed into **~40,000 one-kilometre hexagons**, so you can browse South Korea like a strategy-game map.
 
@@ -25,7 +25,7 @@ Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usaciv/) and rebuilt 
 | Share | Copy a link, post to X, or save a 9:16 / 4:5 card; the recipient sees the same view |
 | City view | Open any district as a tilted diorama with its own landmarks, traffic and boats |
 | World Heritage | Click a heritage site to see a 3D model being built block by block, then turn it |
-| Lean back | **틀어 두기** ("leave it playing") tours the map by itself: a slow drive around the country, or a captioned story through the featured scenes. Direct links: [`?play=drive`](https://kankan-korea.pages.dev/?play=drive), [`?play=story`](https://kankan-korea.pages.dev/?play=story) |
+| Lean back | **틀어 두기** ("leave it playing") tours the map by itself: a slow drive around the country, or a captioned story through the featured scenes. Direct links: [`?play=drive`](https://kankan.seolcoding.com/?play=drive), [`?play=story`](https://kankan.seolcoding.com/?play=story) |
 | Real 3D | In the Haeundae district panel, **실사 3D** opens photo-textured 3D buildings from VWorld (Korea's national 3D map). VWorld only serves Korean IPs, so buildings do not load from abroad |
 | Ask the map | The **도우미** (map assistant) answers questions about what is on screen, at a chosen school-grade level, powered by **xAI Grok** (`grok-4.7`) |
 

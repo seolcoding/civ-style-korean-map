@@ -1,7 +1,7 @@
 // Viral-readiness scenarios. Each test encodes a behaviour that drives sharing of map/data visualisations on social
 // media (see docs in tests/VIRAL.md): people locate themselves, compare ranks, screenshot or link a view, and open
 // that link on a phone inside KakaoTalk/Instagram. A failing test here is a missing requirement as often as a bug.
-const { test, expect, openApp, badTokens } = require("../fixtures");
+const { test, expect, openApp, badTokens, local } = require("../fixtures");
 
 const KAKAO_UA = "Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36 KAKAOTALK 10.8.0";
 const INSTA_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0";
@@ -84,7 +84,7 @@ test.describe("카톡·인스타 링크 미리보기", () => {
     const missing = ["og:title", "og:description", "og:image", "twitter:card", "description"].filter((k) => !meta[k]);
     expect(missing, "missing share meta tags").toEqual([]);
     expect(meta["og:title"].length, "카카오톡은 긴 제목을 자른다").toBeLessThanOrEqual(40);
-    const img = await request.get(new URL(meta["og:image"], page.url()).href);
+    const img = await request.get(local(new URL(meta["og:image"], page.url()).href));
     expect(img.ok(), "og:image loads").toBeTruthy();
     const size = await page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, new URL(meta["og:image"], page.url()).href);
     expect(size[0], "og:image width ≥ 1200").toBeGreaterThanOrEqual(1200);

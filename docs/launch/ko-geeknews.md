@@ -4,7 +4,7 @@
 
 Show GN: 칸칸대한민국 – 공공데이터 4만 칸으로 그린 전략 게임 스타일 대한민국 지도
 
-**링크**: https://kankan-korea.pages.dev/?ref=geeknews
+**링크**: https://kankan.seolcoding.com/?ref=geeknews
 
 **본문**
 
