@@ -21,4 +21,4 @@
 
 ## 배포 사이트 점검
 
-`CIV_URL=https://kankan-korea.pages.dev CIV_RELEASE=1 npx playwright test --workers=3` — 같은 스위트를 실제 배포 주소로 돌린다(로컬 서버를 띄우지 않음). perf.json 에 응답 압축 방식(encodings)도 남는다.
+`CIV_URL=https://kankan.seolcoding.com CIV_RELEASE=1 npx playwright test --workers=3` — 같은 스위트를 실제 배포 주소로 돌린다(로컬 서버를 띄우지 않음). perf.json 에 응답 압축 방식(encodings)도 남는다.

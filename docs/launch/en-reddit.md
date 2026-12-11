@@ -9,7 +9,7 @@ Post after a minimal English UI exists, otherwise visitors bounce. r/dataisbeaut
 **Image**: full-country hex map (no city logos in the crop)
 
 **Comment**:
-Interactive version: https://kankan-korea.pages.dev/?ref=reddit
+Interactive version: https://kankan.seolcoding.com/?ref=reddit
 Inspired by Andrej Karpathy's usaciv. Data: Statistics Korea (KOSIS, SGIS), Bank of Korea ECOS, Ministry of Land apartment transactions, © OpenStreetMap contributors. Each 1 km hex carries population, jobs, terrain; 230 municipalities act as "cities". Open source (MIT): https://github.com/seolcoding/civ-style-korean-map
 
 ## r/dataisbeautiful
@@ -18,7 +18,7 @@ Inspired by Andrej Karpathy's usaciv. Data: Statistics Korea (KOSIS, SGIS), Bank
 
 **Image**: commute-flow scene card
 
-**Comment**: Sources: Statistics Korea commuting data, KOSIS, SGIS 1 km grid. Tools: Python pipeline, Canvas 2D in the browser (no server). Interactive: https://kankan-korea.pages.dev/?ref=reddit
+**Comment**: Sources: Statistics Korea commuting data, KOSIS, SGIS 1 km grid. Tools: Python pipeline, Canvas 2D in the browser (no server). Interactive: https://kankan.seolcoding.com/?ref=reddit
 
 ## r/korea
 

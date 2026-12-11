@@ -21,6 +21,6 @@
 - 연도 슬라이더로 몇 년 사이 어떻게 바뀌었는지도 볼 수 있습니다
 - 회원가입, 광고 없습니다
 
-https://kankan-korea.pages.dev/?ref=community
+https://kankan.seolcoding.com/?ref=community
 
 수치가 이상한 곳이 있으면 지도 오른쪽 아래 "정보 · 문의" 로 알려 주시면 고치겠습니다.
